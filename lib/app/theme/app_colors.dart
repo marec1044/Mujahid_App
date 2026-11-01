@@ -6,7 +6,7 @@ abstract final class AppColors {
   static const cardTeal = Color(0xFF163A3A);
   static const gold = Color(0xFFF4C928);
   static const sand = Color(0xFFE7D4AC);
-  static const lightBackground = Color(0xFFFAF7F0);
+  static const lightBackground = Color(0xFFFFFFFF);
   static const white = Color(0xFFFFFFFF);
   static const darkText = Color(0xFF173D3C);
   static const secondaryText = Color(0xFF9DB5B0);
