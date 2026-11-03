@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mujahid/features/auth/presentation/pages/reset_password_page.dart';
 
 import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/auth/presentation/pages/register_page.dart';
 import 'app_routes.dart';
 
 final appRouter = GoRouter(
@@ -11,6 +14,21 @@ final appRouter = GoRouter(
       path: AppRoutes.home,
       name: 'home',
       builder: (context, state) => const HomePage(),
+    ),
+    GoRoute(
+      path: AppRoutes.login,
+      name: 'login',
+      builder: (context, state) => const LoginPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.register,
+      name: 'register',
+      builder: (context, state) => const RegisterPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.resetPassword,
+      name: 'reset-password',
+      builder: (context, state) => const ResetPasswordPage(),
     ),
     for (final route in _featureRoutes)
       GoRoute(
