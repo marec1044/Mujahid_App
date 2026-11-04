@@ -11,4 +11,10 @@ abstract final class AppRoutes {
   static const aiAssistant = '/ai-assistant';
   static const goodDeeds = '/good-deeds';
   static const fajrCompanions = '/fajr-companions';
+
+  // Authentication
+  static const login = '/login';
+  static const register = '/register';
+  static const resetPassword = '/reset-password';
+  static const onboarding = '/onboarding';
 }

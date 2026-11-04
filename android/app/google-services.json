@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "9741459483",
+    "project_id": "mujahid-d69ae",
+    "storage_bucket": "mujahid-d69ae.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:9741459483:android:052df3a66af4d1443698be",
+        "android_client_info": {
+          "package_name": "com.example.mujahid"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "9741459483-41uoqoh5khovd651otbafgap37bvb1o8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.mujahid",
+            "certificate_hash": "c5d43ae7204a767b101f28940b74bd1df8af6b8d"
+          }
+        },
+        {
+          "client_id": "9741459483-or358tk7kpqjoikkml02fo5ppbq87d75.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAfApZgjWta1Y6Nerj3gfBxxrPm90wFJe8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "9741459483-or358tk7kpqjoikkml02fo5ppbq87d75.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "9741459483-29qck2ggsel1ke85quc9nrv9stm6ul2c.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.mujahid"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
