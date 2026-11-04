@@ -73,6 +73,7 @@ flutter:
           weight: 700
 
   assets:
+    - assets/images/app/
     - assets/images/logo.png
     - assets/images/logo_text.png
     - assets/images/mosque_night.png

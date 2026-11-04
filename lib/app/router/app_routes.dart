@@ -1,5 +1,6 @@
 abstract final class AppRoutes {
   static const home = '/';
+  static const settings = '/settings';
   static const prayer = '/prayer';
   static const quran = '/quran';
   static const adhkar = '/adhkar';
