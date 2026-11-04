@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mujahid/app/router/app_routes.dart';
 import 'package:mujahid/app/theme/app_colors.dart';
 import 'package:mujahid/features/onboarding/presentation/widgets/splash_decoration.dart';
 

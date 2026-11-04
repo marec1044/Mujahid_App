@@ -56,11 +56,7 @@ class AuthTextField extends StatelessWidget {
             : null,
         suffixIcon: suffixIcon != null
             ? IconButton(
-                icon: Icon(
-                  suffixIcon,
-                  color: AppColors.primary,
-                  size: 22,
-                ),
+                icon: Icon(suffixIcon, color: AppColors.primary, size: 22),
                 onPressed: onToggleVisibility,
                 constraints: const BoxConstraints(),
                 padding: EdgeInsets.zero,

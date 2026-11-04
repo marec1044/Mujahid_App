@@ -77,28 +77,28 @@ class _OnboardingPageState extends State<OnboardingPage> {
             children: [
               Expanded(
                 child: PageView.builder(
-                controller: _pageController,
-                itemCount: OnboardingData.pages.length,
-                onPageChanged: (index) {
-                  setState(() => _currentPage = index);
-                },
-                itemBuilder: (context, index) {
-                  return _buildPage(OnboardingData.pages[index]);
-                },
+                  controller: _pageController,
+                  itemCount: OnboardingData.pages.length,
+                  onPageChanged: (index) {
+                    setState(() => _currentPage = index);
+                  },
+                  itemBuilder: (context, index) {
+                    return _buildPage(OnboardingData.pages[index]);
+                  },
+                ),
               ),
-            ),
 
-            _buildPageIndicator(),
+              _buildPageIndicator(),
 
-            const SizedBox(height: 24),
+              const SizedBox(height: 24),
 
-            _buildActionButton(),
+              _buildActionButton(),
 
-            const SizedBox(height: 12),
-          ],
+              const SizedBox(height: 12),
+            ],
+          ),
         ),
       ),
-    ),
     );
   }
 
