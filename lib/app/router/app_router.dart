@@ -1,14 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mujahid/features/auth/presentation/pages/reset_password_page.dart';
-
+import 'package:mujahid/features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import 'app_routes.dart';
 
 final appRouter = GoRouter(
-  initialLocation: AppRoutes.home,
+  initialLocation: AppRoutes.onboarding,
+  redirect: (context, state) async {
+    final prefs = await SharedPreferences.getInstance();
+    final completed = prefs.getBool('onboarding_completed') ?? false;
+
+    final isOnboarding = state.matchedLocation == AppRoutes.onboarding;
+    final isAuth = [
+      AppRoutes.login,
+      AppRoutes.register,
+      AppRoutes.resetPassword,
+    ].contains(state.matchedLocation);
+
+    if (!completed && !isOnboarding && !isAuth) {
+      return AppRoutes.onboarding;
+    }
+    if (completed && isOnboarding) {
+      return AppRoutes.login;
+    }
+    return null;
+  },
   routes: [
     GoRoute(
       path: AppRoutes.home,
@@ -29,6 +49,11 @@ final appRouter = GoRouter(
       path: AppRoutes.resetPassword,
       name: 'reset-password',
       builder: (context, state) => const ResetPasswordPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.onboarding,
+      name: 'onboarding',
+      builder: (context, state) => const OnboardingPage(),
     ),
     for (final route in _featureRoutes)
       GoRoute(
