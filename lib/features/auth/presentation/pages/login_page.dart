@@ -1,8 +1,15 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:mujahid/app/router/app_routes.dart';
 import 'package:mujahid/app/theme/app_colors.dart';
+import 'package:mujahid/features/auth/data/datasources/firebase_auth_datasource.dart';
+import 'package:mujahid/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:mujahid/features/auth/domain/exceptions/auth_exception.dart';
+import 'package:mujahid/features/auth/domain/validators/auth_validator.dart';
 import 'package:mujahid/features/auth/presentation/widgets/auth_text_field.dart';
+import 'package:mujahid/features/auth/presentation/widgets/google_g_icon.dart';
 import 'package:mujahid/features/onboarding/presentation/widgets/splash_decoration.dart';
 
 class LoginPage extends StatefulWidget {
@@ -13,11 +20,125 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+  final AuthRepositoryImpl _authRepository = AuthRepositoryImpl(
+    dataSource: FirebaseAuthDataSource(
+      firebaseAuth: FirebaseAuth.instance,
+      googleSignIn: GoogleSignIn.instance,
+    ),
+  );
+
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
   bool _obscurePassword = true;
-  bool _rememberMe = true;
+  bool _isLoading = false;
+  bool _submitted = false;
+  String? _globalError;
+
+  bool get _isFormValid =>
+      AuthValidator.validateEmail(_emailController.text) == null &&
+      AuthValidator.validatePassword(_passwordController.text) == null;
+
+  /// Empty-field ("required") errors only appear after a submit attempt;
+  /// once the user types, the field revalidates live on every change.
+  String? _fieldError(String? error, TextEditingController controller) {
+    if (error == null) return null;
+    if (!_submitted && controller.text.isEmpty) return null;
+    return error;
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _showSuccess() {
+    if (!mounted) return;
+    context.go(AppRoutes.home);
+  }
+
+  void _showError(Object error) {
+    if (!mounted) return;
+    setState(() {
+      _globalError = error is AuthException
+          ? error.message
+          : 'حدث خطأ غير معروف';
+    });
+  }
+
+  Future<void> _handleLogin() async {
+    setState(() => _submitted = true);
+    if (!_isFormValid || _isLoading) return;
+
+    setState(() {
+      _isLoading = true;
+      _globalError = null;
+    });
+
+    try {
+      await _authRepository.loginWithEmail(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+      _showSuccess();
+    } catch (e) {
+      _showError(e);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    if (_isLoading) return;
+
+    setState(() {
+      _isLoading = true;
+      _globalError = null;
+    });
+
+    try {
+      final user = await _authRepository.loginWithGoogle();
+      if (user == null) return; // User cancelled — not an error.
+      _showSuccess();
+    } catch (e) {
+      _showError(e);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Widget _errorText(String? message) {
+    if (message == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: Text(
+          message,
+          style: const TextStyle(
+            color: AppColors.primary,
+            fontSize: 12,
+            fontFamily: 'Cairo',
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final emailError = _fieldError(
+      AuthValidator.validateEmail(_emailController.text),
+      _emailController,
+    );
+    final passwordError = _fieldError(
+      AuthValidator.validatePassword(_passwordController.text),
+      _passwordController,
+    );
+
     return Scaffold(
       backgroundColor: AppColors.lightBackground,
       body: SplashDecoration(
@@ -28,14 +149,12 @@ class _LoginPageState extends State<LoginPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const SizedBox(height: 20),
-                // Logo
                 Image.asset(
                   'assets/images/logo_text.png',
                   width: 120,
                   height: 120,
                 ),
                 const SizedBox(height: 32),
-                // Title
                 const Text(
                   'مرحبًا بك مجددًا',
                   textAlign: TextAlign.center,
@@ -48,7 +167,6 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                // Subtitle
                 const Text(
                   'سعداء بعودتك',
                   textAlign: TextAlign.center,
@@ -60,87 +178,114 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 36),
-                // Email / phone field
                 AuthTextField(
-                  hintText: 'البريد الإلكتروني أو رقم الهاتف',
+                  controller: _emailController,
+                  hintText: 'البريد الإلكتروني',
                   prefixIcon: Icons.person_outline,
+                  keyboardType: TextInputType.emailAddress,
+                  enabled: !_isLoading,
+                  onChanged: (_) => setState(() {}),
                 ),
+                _errorText(emailError),
                 const SizedBox(height: 16),
-                // Password field
                 AuthTextField(
+                  controller: _passwordController,
                   hintText: 'كلمة المرور',
                   prefixIcon: Icons.lock_outline,
                   suffixIcon: Icons.visibility_outlined,
                   obscureText: _obscurePassword,
+                  enabled: !_isLoading,
                   onToggleVisibility: () {
                     setState(() => _obscurePassword = !_obscurePassword);
                   },
+                  onChanged: (_) => setState(() {}),
                 ),
-                const SizedBox(height: 20),
-                // Remember me row
-                Row(
-                  children: [
-                    Checkbox(
-                      value: _rememberMe,
-                      activeColor: AppColors.primary,
-                      checkColor: AppColors.white,
-                      onChanged: (value) =>
-                          setState(() => _rememberMe = value ?? false),
-                    ),
-                    const Text(
-                      'تذكرني',
-                      style: TextStyle(
-                        color: AppColors.darkText,
-                        fontSize: 14,
-                        fontFamily: 'Cairo',
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
+                _errorText(passwordError),
                 const SizedBox(height: 30),
-                // Login button
                 SizedBox(
                   width: double.infinity,
                   height: 56,
                   child: ElevatedButton(
-                    onPressed: () {},
+                    onPressed:
+                        _isLoading || !_isFormValid ? null : _handleLogin,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: AppColors.white,
-                      disabledBackgroundColor: AppColors.primary.withValues(
-                        alpha: .6,
-                      ),
+                      disabledBackgroundColor:
+                          AppColors.primary.withValues(alpha: .6),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),
                       elevation: 0,
                     ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    child: _isLoading
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.white,
+                            ),
+                          )
+                        : const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                size: 16,
+                                color: AppColors.white,
+                              ),
+                              SizedBox(width: 8),
+                              Text(
+                                'تسجيل الدخول',
+                                style: TextStyle(
+                                  color: AppColors.white,
+                                  fontSize: 18,
+                                  fontFamily: 'Cairo',
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ),
+                if (_globalError != null) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Row(
                       children: [
-                        Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          size: 16,
-                          color: AppColors.white,
+                        const Icon(
+                          Icons.error_outline,
+                          color: AppColors.primary,
+                          size: 20,
                         ),
-                        SizedBox(width: 8),
-                        Text(
-                          'تسجيل الدخول',
-                          style: TextStyle(
-                            color: AppColors.white,
-                            fontSize: 18,
-                            fontFamily: 'Cairo',
-                            fontWeight: FontWeight.w700,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _globalError!,
+                            style: const TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 14,
+                              fontFamily: 'Cairo',
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                ),
+                ],
                 const SizedBox(height: 24),
-                // Divider "أو"
                 Row(
                   children: [
                     Expanded(
@@ -164,7 +309,34 @@ class _LoginPageState extends State<LoginPage> {
                   ],
                 ),
                 const SizedBox(height: 24),
-                // Create account button (outlined)
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: OutlinedButton.icon(
+                    onPressed: _isLoading ? null : _handleGoogleSignIn,
+                    icon: const GoogleGIcon(size: 20),
+                    label: const Text(
+                      'تسجيل الدخول عبر جوجل',
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 16,
+                        fontFamily: 'Cairo',
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(
+                        color: AppColors.primary,
+                        width: 1.5,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
                   height: 56,
@@ -198,10 +370,7 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: 30),
                 GestureDetector(
-                  onTap: () {
-                    debugPrint('Reset route: ${AppRoutes.resetPassword}');
-                    context.push(AppRoutes.resetPassword);
-                  },
+                  onTap: () => context.push(AppRoutes.resetPassword),
                   child: const Text(
                     'نسيت كلمة المرور؟',
                     style: TextStyle(

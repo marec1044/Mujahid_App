@@ -13,6 +13,7 @@ class AuthTextField extends StatelessWidget {
     this.keyboardType,
     this.textInputAction,
     this.onSubmitted,
+    this.onChanged,
     this.validator,
     this.enabled = true,
   });
@@ -25,6 +26,7 @@ class AuthTextField extends StatelessWidget {
   final VoidCallback? onToggleVisibility;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
+  final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final String? Function(String?)? validator;
   final bool enabled;
@@ -38,6 +40,7 @@ class AuthTextField extends StatelessWidget {
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       onFieldSubmitted: onSubmitted,
+      onChanged: onChanged,
       validator: validator,
       style: const TextStyle(
         color: AppColors.darkText,

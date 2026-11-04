@@ -1,8 +1,15 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:mujahid/app/router/app_routes.dart';
 import 'package:mujahid/app/theme/app_colors.dart';
+import 'package:mujahid/features/auth/data/datasources/firebase_auth_datasource.dart';
+import 'package:mujahid/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:mujahid/features/auth/domain/exceptions/auth_exception.dart';
+import 'package:mujahid/features/auth/domain/validators/auth_validator.dart';
 import 'package:mujahid/features/auth/presentation/widgets/auth_text_field.dart';
+import 'package:mujahid/features/auth/presentation/widgets/google_g_icon.dart';
 import 'package:mujahid/features/onboarding/presentation/widgets/splash_decoration.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -13,12 +20,150 @@ class RegisterPage extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<RegisterPage> {
+  final AuthRepositoryImpl _authRepository = AuthRepositoryImpl(
+    dataSource: FirebaseAuthDataSource(
+      firebaseAuth: FirebaseAuth.instance,
+      googleSignIn: GoogleSignIn.instance,
+    ),
+  );
+
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _agreeToTerms = false;
+  bool _isLoading = false;
+  bool _submitted = false;
+  String? _globalError;
+
+  bool get _isFormValid =>
+      AuthValidator.validateName(_nameController.text) == null &&
+      AuthValidator.validateEmail(_emailController.text) == null &&
+      AuthValidator.validatePassword(_passwordController.text) == null &&
+      AuthValidator.validateConfirmPassword(
+            _confirmPasswordController.text,
+            _passwordController.text,
+          ) ==
+          null &&
+      _agreeToTerms;
+
+  /// Empty-field ("required") errors only appear after a submit attempt;
+  /// once the user types, the field revalidates live on every change.
+  String? _fieldError(String? error, TextEditingController controller) {
+    if (error == null) return null;
+    if (!_submitted && controller.text.isEmpty) return null;
+    return error;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  void _showSuccess() {
+    if (!mounted) return;
+    context.go(AppRoutes.home);
+  }
+
+  void _showError(Object error) {
+    if (!mounted) return;
+    setState(() {
+      _globalError = error is AuthException
+          ? error.message
+          : 'حدث خطأ غير معروف';
+    });
+  }
+
+  Future<void> _handleRegister() async {
+    setState(() => _submitted = true);
+    if (!_isFormValid || _isLoading) return;
+
+    setState(() {
+      _isLoading = true;
+      _globalError = null;
+    });
+
+    try {
+      await _authRepository.registerWithEmail(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+        displayName: _nameController.text.trim(),
+      );
+      _showSuccess();
+    } catch (e) {
+      _showError(e);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    if (_isLoading) return;
+
+    setState(() {
+      _isLoading = true;
+      _globalError = null;
+    });
+
+    try {
+      final user = await _authRepository.loginWithGoogle();
+      if (user == null) return; // User cancelled — not an error.
+      _showSuccess();
+    } catch (e) {
+      _showError(e);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Widget _errorText(String? message) {
+    if (message == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: Text(
+          message,
+          style: const TextStyle(
+            color: AppColors.primary,
+            fontSize: 12,
+            fontFamily: 'Cairo',
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final nameError = _fieldError(
+      AuthValidator.validateName(_nameController.text),
+      _nameController,
+    );
+    final emailError = _fieldError(
+      AuthValidator.validateEmail(_emailController.text),
+      _emailController,
+    );
+    final passwordError = _fieldError(
+      AuthValidator.validatePassword(_passwordController.text),
+      _passwordController,
+    );
+    final confirmPasswordError = _fieldError(
+      AuthValidator.validateConfirmPassword(
+        _confirmPasswordController.text,
+        _passwordController.text,
+      ),
+      _confirmPasswordController,
+    );
+
     return Scaffold(
       backgroundColor: AppColors.lightBackground,
       body: SplashDecoration(
@@ -29,14 +174,12 @@ class _RegisterPageState extends State<RegisterPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const SizedBox(height: 20),
-                // Logo
                 Image.asset(
                   'assets/images/logo_text.png',
                   width: 120,
                   height: 120,
                 ),
                 const SizedBox(height: 32),
-                // Title
                 const Text(
                   'إنشاء حساب جديد',
                   textAlign: TextAlign.center,
@@ -49,7 +192,6 @@ class _RegisterPageState extends State<RegisterPage> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                // Subtitle
                 const Text(
                   'أنشئ حسابك لتبدأ رحلتك مع مجاهد',
                   textAlign: TextAlign.center,
@@ -61,44 +203,55 @@ class _RegisterPageState extends State<RegisterPage> {
                   ),
                 ),
                 const SizedBox(height: 36),
-                // Full name field
                 AuthTextField(
+                  controller: _nameController,
                   hintText: 'الاسم الكامل',
                   prefixIcon: Icons.person_outline,
+                  enabled: !_isLoading,
+                  onChanged: (_) => setState(() {}),
                 ),
+                _errorText(nameError),
                 const SizedBox(height: 16),
-                // Email field
                 AuthTextField(
+                  controller: _emailController,
                   hintText: 'البريد الإلكتروني',
                   prefixIcon: Icons.email_outlined,
                   keyboardType: TextInputType.emailAddress,
+                  enabled: !_isLoading,
+                  onChanged: (_) => setState(() {}),
                 ),
+                _errorText(emailError),
                 const SizedBox(height: 16),
-                // Password field
                 AuthTextField(
+                  controller: _passwordController,
                   hintText: 'كلمة المرور',
                   prefixIcon: Icons.lock_outline,
                   suffixIcon: Icons.visibility_outlined,
                   obscureText: _obscurePassword,
+                  enabled: !_isLoading,
                   onToggleVisibility: () {
                     setState(() => _obscurePassword = !_obscurePassword);
                   },
+                  onChanged: (_) => setState(() {}),
                 ),
+                _errorText(passwordError),
                 const SizedBox(height: 16),
-                // Confirm password field
                 AuthTextField(
+                  controller: _confirmPasswordController,
                   hintText: 'تأكيد كلمة المرور',
                   prefixIcon: Icons.lock_outline,
                   suffixIcon: Icons.visibility_outlined,
                   obscureText: _obscureConfirmPassword,
+                  enabled: !_isLoading,
                   onToggleVisibility: () {
                     setState(
                       () => _obscureConfirmPassword = !_obscureConfirmPassword,
                     );
                   },
+                  onChanged: (_) => setState(() {}),
                 ),
+                _errorText(confirmPasswordError),
                 const SizedBox(height: 20),
-                // Agree to terms row
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -106,69 +259,137 @@ class _RegisterPageState extends State<RegisterPage> {
                       value: _agreeToTerms,
                       activeColor: AppColors.primary,
                       checkColor: AppColors.white,
-                      onChanged: (value) =>
-                          setState(() => _agreeToTerms = value ?? false),
+                      onChanged: _isLoading
+                          ? null
+                          : (value) =>
+                              setState(() => _agreeToTerms = value ?? false),
                     ),
-                    Expanded(
-                      child: RichText(
-                        text: TextSpan(
-                          style: TextStyle(
-                            color: AppColors.darkText,
-                            fontSize: 14,
-                            fontFamily: 'Cairo',
-                            fontWeight: FontWeight.w500,
-                          ),
-                          children: [
-                            TextSpan(text: 'أوافق على الشروط والأحكام'),
-                          ],
+                    const Expanded(
+                      child: Text(
+                        'أوافق على الشروط والأحكام',
+                        style: TextStyle(
+                          color: AppColors.darkText,
+                          fontSize: 14,
+                          fontFamily: 'Cairo',
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 30),
-                // Create account button
                 SizedBox(
                   width: double.infinity,
                   height: 56,
                   child: ElevatedButton(
-                    onPressed: _agreeToTerms ? () {} : null,
+                    onPressed:
+                        _isLoading || !_isFormValid ? null : _handleRegister,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: AppColors.white,
-                      disabledBackgroundColor: AppColors.primary.withValues(
-                        alpha: .6,
-                      ),
+                      disabledBackgroundColor:
+                          AppColors.primary.withValues(alpha: .6),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),
                       elevation: 0,
                     ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'إنشاء الحساب',
-                          style: TextStyle(
-                            color: AppColors.white,
-                            fontSize: 18,
-                            fontFamily: 'Cairo',
-                            fontWeight: FontWeight.w700,
+                    child: _isLoading
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.white,
+                            ),
+                          )
+                        : const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'إنشاء الحساب',
+                                style: TextStyle(
+                                  color: AppColors.white,
+                                  fontSize: 18,
+                                  fontFamily: 'Cairo',
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Icon(
+                                Icons.arrow_forward_ios,
+                                size: 16,
+                                color: AppColors.white,
+                              ),
+                            ],
                           ),
+                  ),
+                ),
+                if (_globalError != null) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          color: AppColors.primary,
+                          size: 20,
                         ),
-                        SizedBox(width: 8),
-                        Icon(
-                          Icons.arrow_forward_ios,
-                          size: 16,
-                          color: AppColors.white,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _globalError!,
+                            style: const TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 14,
+                              fontFamily: 'Cairo',
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
+                ],
+                const SizedBox(height: 30),
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: OutlinedButton.icon(
+                    onPressed: _isLoading ? null : _handleGoogleSignIn,
+                    icon: const GoogleGIcon(size: 20),
+                    label: const Text(
+                      'تسجيل الدخول عبر جوجل',
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 16,
+                        fontFamily: 'Cairo',
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(
+                        color: AppColors.primary,
+                        width: 1.5,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 30),
-                // Already have account? login
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
