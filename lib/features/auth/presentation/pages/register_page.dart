@@ -179,7 +179,7 @@ class _RegisterPageState extends State<RegisterPage> {
               children: [
                 const SizedBox(height: 20),
                 Image.asset(
-                  'assets/images/logo_text.png',
+                  'assets/images/features/auth/logo_text.png',
                   width: 120,
                   height: 120,
                 ),

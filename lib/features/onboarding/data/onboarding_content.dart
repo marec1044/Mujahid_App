@@ -33,7 +33,7 @@ abstract final class OnboardingData {
     OnboardingContent(
       title: 'رحلتك تبدأ بخطوة',
       subtitle: 'مُجاهِد رفيق دربك في عبادتك، ومجاهدة نفسك، وبناء مستقبل أفضل.',
-      image: 'assets/images/illustration_1.png',
+      image: 'assets/images/features/auth/illustration_1.png',
       highlightText: 'كل خطوة خير، تقرّبك',
       highlightIcon: Icons.auto_awesome_rounded,
       buttonText: 'ابدأ رحلتك',
@@ -44,7 +44,7 @@ abstract final class OnboardingData {
     OnboardingContent(
       title: 'رفيق يعينك على الخير',
       subtitle: 'استعن بمساعد مُجاهِد الذكي، واكتشف فرص التطوع والخير من حولك.',
-      image: 'assets/images/illustration_5.png',
+      image: 'assets/images/features/auth/illustration_5.png',
       features: [
         OnboardingFeature(icon: Icons.eco_outlined, label: 'فرص التطوع'),
         OnboardingFeature(
@@ -59,7 +59,7 @@ abstract final class OnboardingData {
       title: 'لا تجعل الفجر رحلة وحدك',
       subtitle:
           'انضم إلى صحبة الفجر، وتواصل مع أصدقائك، واستفد من تنبيهات ومكالمات الإيقاظ.',
-      image: 'assets/images/illustration_4.png',
+      image: 'assets/images/features/auth/illustration_4.png',
       features: [
         OnboardingFeature(
           icon: Icons.phone_in_talk_outlined,
@@ -77,7 +77,7 @@ abstract final class OnboardingData {
     OnboardingContent(
       title: 'جاهد نفسك، وتغلّب على عاداتك',
       subtitle: 'اختر معركتك، وحدد أهدافك، وخض التحديات، وتابع تقدمك.',
-      image: 'assets/images/illustration_3.png',
+      image: 'assets/images/features/auth/illustration_3.png',
       highlightText:
           'يكتشف مُجاهِد تشغيل الموسيقى ويقترح استبدالها بتلاوة من القرآن الكريم.',
       highlightIcon: Icons.music_note_rounded,
@@ -89,7 +89,7 @@ abstract final class OnboardingData {
       title: 'عبادتك أقرب، أينما كنت',
       subtitle:
           'تابع صلاتك، واعرف القبلة، واقرأ القرآن، واستمع للقراء، وحافظ على أذكارك وختمتك.',
-      image: 'assets/images/illustration_2.png',
+      image: 'assets/images/features/auth/illustration_2.png',
       buttonText: 'ابدأ رحلتك',
       features: [
         OnboardingFeature(

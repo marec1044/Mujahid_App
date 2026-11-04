@@ -14,7 +14,7 @@ class SplashDecoration extends StatelessWidget {
           // Mihrab outline
           Positioned.fill(
             child: Image.asset(
-              'assets/images/Mihrab outline.png',
+              'assets/images/features/auth/Mihrab outline.png',
               fit: BoxFit.cover,
               width: double.infinity,
               height: double.infinity,
@@ -25,7 +25,7 @@ class SplashDecoration extends StatelessWidget {
             top: 20,
             right: 6,
             child: Image.asset(
-              'assets/images/Geometric ornament.png',
+              'assets/images/features/auth/Geometric ornament.png',
               width: 48,
               height: 48,
               color: AppColors.sand.withValues(alpha: 0.35),
@@ -36,7 +36,7 @@ class SplashDecoration extends StatelessWidget {
             top: 20,
             left: 6,
             child: Image.asset(
-              'assets/images/Geometric ornament.png',
+              'assets/images/features/auth/Geometric ornament.png',
               width: 48,
               height: 48,
               color: AppColors.sand.withValues(alpha: 0.35),
@@ -47,7 +47,7 @@ class SplashDecoration extends StatelessWidget {
             bottom: 72,
             right: 6,
             child: Image.asset(
-              'assets/images/Geometric ornament.png',
+              'assets/images/features/auth/Geometric ornament.png',
               width: 48,
               height: 48,
               color: AppColors.sand.withValues(alpha: 0.35),
@@ -58,7 +58,7 @@ class SplashDecoration extends StatelessWidget {
             bottom: 72,
             left: 6,
             child: Image.asset(
-              'assets/images/Geometric ornament.png',
+              'assets/images/features/auth/Geometric ornament.png',
               width: 48,
               height: 48,
               color: AppColors.sand.withValues(alpha: 0.35),

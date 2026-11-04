@@ -120,7 +120,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             children: [
               const SizedBox(height: 12),
               Image.asset(
-                'assets/images/logo_text.png',
+                'assets/images/features/auth/logo_text.png',
                 width: 76,
                 height: 76,
                 fit: BoxFit.contain,

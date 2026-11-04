@@ -110,7 +110,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               const SizedBox(height: 10),
               // Logo
               Image.asset(
-                'assets/images/logo_text.png',
+                'assets/images/features/auth/logo_text.png',
                 width: 110,
                 height: 110,
               ),
@@ -311,7 +311,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 child: Align(
                   alignment: Alignment.bottomCenter,
                   child: Image.asset(
-                    'assets/images/illustration_7.png',
+                    'assets/images/features/auth/illustration_7.png',
                     width: double.infinity,
                     height: 360,
                     fit: BoxFit.cover,

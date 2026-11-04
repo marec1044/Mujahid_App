@@ -73,20 +73,28 @@ flutter:
           weight: 700
 
   assets:
+    - assets/
+    - assets/animations/
+    - assets/fonts/
+    - assets/icons/
+    - assets/images/
     - assets/images/app/
-    - assets/images/logo.png
-    - assets/images/logo_text.png
-    - assets/images/mosque_night.png
-    - assets/images/mountain_dawn.png
-    - assets/images/illustration_1.png
-    - assets/images/illustration_2.png
-    - assets/images/illustration_3.png
-    - assets/images/illustration_4.png
-    - assets/images/illustration_5.png
-    - assets/images/illustration_6.png
-    - assets/images/illustration_7.png
-    - assets/images/Mihrab outline.png
-    - assets/images/Geometric ornament.png
+    - assets/images/features/
+    - assets/images/features/adhkar/
+    - assets/images/features/ai_assistant/
+    - assets/images/features/auth/
+    - assets/images/features/challenge/
+    - assets/images/features/fajr_companions/
+    - assets/images/features/good_deeds/
+    - assets/images/features/home/
+    - assets/images/features/intelligent_reminders/
+    - assets/images/features/journey/
+    - assets/images/features/prayer/
+    - assets/images/features/privacy/
+    - assets/images/features/quran/
+    - assets/images/features/smart_detection/
+    - assets/team_reference/
+    - assets/team_reference/mujahid-assets/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
@@ -116,6 +124,6 @@ flutter:
 
 flutter_native_splash:
   color: "#E7D4AC"
-  image: assets/images/logo_text.png
+  image: assets/images/features/auth/logo_text.png
   android: true
   ios: true
