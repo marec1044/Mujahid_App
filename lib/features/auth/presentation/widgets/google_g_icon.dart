@@ -13,10 +13,11 @@ class GoogleGIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // No child: with a child, CustomPaint ignores [size] and sizes itself to
+    // the child (a 0x0 child made the icon invisible).
     return CustomPaint(
       size: Size.square(size),
       painter: const _GoogleGPainter(),
-      child: const SizedBox.square(dimension: 0),
     );
   }
 }
@@ -46,7 +47,11 @@ class _GoogleGPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 24, size.height / 24);
+    // Uniform scale + centering so the logo keeps its aspect ratio even if
+    // the parent constrains the box to a non-square size.
+    final double side = min(size.width, size.height);
+    canvas.translate((size.width - side) / 2, (size.height - side) / 2);
+    canvas.scale(side / 24);
 
     // Yellow — left side.
     _arc(canvas, 153.4, 53.2, const Color(0xFFFBBC05));

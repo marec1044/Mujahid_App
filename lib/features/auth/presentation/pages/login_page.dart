@@ -32,6 +32,7 @@ class _LoginPageState extends State<LoginPage> {
 
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
   bool _submitted = false;
   String? _globalError;
 
@@ -93,10 +94,11 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _handleGoogleSignIn() async {
-    if (_isLoading) return;
+    // Independent loading state: blocks duplicate Google taps only.
+    if (_isGoogleLoading) return;
 
     setState(() {
-      _isLoading = true;
+      _isGoogleLoading = true;
       _globalError = null;
     });
 
@@ -107,7 +109,7 @@ class _LoginPageState extends State<LoginPage> {
     } catch (e) {
       _showError(e);
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) setState(() => _isGoogleLoading = false);
     }
   }
 
@@ -319,8 +321,18 @@ class _LoginPageState extends State<LoginPage> {
                   width: double.infinity,
                   height: 56,
                   child: OutlinedButton.icon(
-                    onPressed: _isLoading ? null : _handleGoogleSignIn,
-                    icon: const GoogleGIcon(size: 20),
+                    onPressed:
+                        _isGoogleLoading ? null : _handleGoogleSignIn,
+                    icon: _isGoogleLoading
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.primary,
+                            ),
+                          )
+                        : const GoogleGIcon(size: 20),
                     label: const Text(
                       'تسجيل الدخول عبر جوجل',
                       style: TextStyle(
