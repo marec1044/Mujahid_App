@@ -1,6 +1,12 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mujahid/features/auth/data/datasources/firebase_auth_datasource.dart';
+import 'package:mujahid/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:mujahid/features/auth/presentation/pages/reset_password_page.dart';
 import 'package:mujahid/features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
@@ -8,24 +14,56 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import 'app_routes.dart';
 
+/// Single repository instance used by the router to observe auth state.
+final _authRepository = AuthRepositoryImpl(
+  dataSource: FirebaseAuthDataSource(
+    firebaseAuth: FirebaseAuth.instance,
+    googleSignIn: GoogleSignIn.instance,
+  ),
+);
+
 final appRouter = GoRouter(
   initialLocation: AppRoutes.onboarding,
+  refreshListenable: GoRouterRefreshStream(_authRepository.authStateChanges()),
   redirect: (context, state) async {
+    // Firebase auth state is the only source of truth for session status;
+    // SharedPreferences is used solely for the onboarding flag.
     final prefs = await SharedPreferences.getInstance();
     final completed = prefs.getBool('onboarding_completed') ?? false;
 
-    final isOnboarding = state.matchedLocation == AppRoutes.onboarding;
-    final isAuth = [
+    // The first emission restores the persisted Firebase session, so this is
+    // the authoritative auth state at startup (avoids flashing Login).
+    final user = await _authRepository.authStateChanges().first;
+    final isAuthenticated = user != null;
+
+    final location = state.matchedLocation;
+    final isOnboarding = location == AppRoutes.onboarding;
+    final isAuthRoute = [
       AppRoutes.login,
       AppRoutes.register,
       AppRoutes.resetPassword,
-    ].contains(state.matchedLocation);
+    ].contains(location);
 
-    if (!completed && !isOnboarding && !isAuth) {
+    // 1) Onboarding first — behaviour unchanged for new users.
+    if (!completed && !isOnboarding && !isAuthRoute) {
       return AppRoutes.onboarding;
     }
     if (completed && isOnboarding) {
+      return isAuthenticated ? AppRoutes.home : AppRoutes.login;
+    }
+    if (isOnboarding) {
+      return null;
+    }
+
+    // 2) Auth-state guard: Home requires a user, Login requires no user.
+    if (!isAuthenticated && !isAuthRoute) {
       return AppRoutes.login;
+    }
+    if (isAuthenticated &&
+        (location == AppRoutes.login ||
+            location == AppRoutes.register ||
+            location == AppRoutes.onboarding)) {
+      return AppRoutes.home;
     }
     return null;
   },
@@ -63,6 +101,23 @@ final appRouter = GoRouter(
       ),
   ],
 );
+
+/// Re-emits router redirects whenever [stream] produces an event.
+class GoRouterRefreshStream extends ChangeNotifier {
+  GoRouterRefreshStream(Stream<dynamic> stream) {
+    _subscription = stream.asBroadcastStream().listen((_) {
+      notifyListeners();
+    });
+  }
+
+  late final StreamSubscription<dynamic> _subscription;
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
+}
 
 const _featureRoutes = <({String name, String path})>[
   (name: 'prayer', path: AppRoutes.prayer),

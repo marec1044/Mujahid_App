@@ -1,6 +1,12 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:mujahid/app/theme/app_colors.dart';
+import 'package:mujahid/features/auth/data/datasources/firebase_auth_datasource.dart';
+import 'package:mujahid/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:mujahid/features/auth/domain/exceptions/auth_exception.dart';
+import 'package:mujahid/features/auth/domain/validators/auth_validator.dart';
 import 'package:mujahid/features/onboarding/presentation/widgets/splash_decoration.dart';
 
 class ResetPasswordPage extends StatefulWidget {
@@ -11,6 +17,69 @@ class ResetPasswordPage extends StatefulWidget {
 }
 
 class _ResetPasswordPageState extends State<ResetPasswordPage> {
+  final AuthRepositoryImpl _authRepository = AuthRepositoryImpl(
+    dataSource: FirebaseAuthDataSource(
+      firebaseAuth: FirebaseAuth.instance,
+      googleSignIn: GoogleSignIn.instance,
+    ),
+  );
+
+  final _emailController = TextEditingController();
+
+  bool _isLoading = false;
+  bool _submitted = false;
+  String? _globalError;
+  String? _successMessage;
+
+  /// The "required" error only shows after a submit attempt; once the user
+  /// types, the field revalidates live on every change.
+  String? get _emailError {
+    final error = AuthValidator.validateEmail(_emailController.text);
+    if (error == null) return null;
+    if (!_submitted && _emailController.text.isEmpty) return null;
+    return error;
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleSendResetLink() async {
+    setState(() {
+      _submitted = true;
+      _globalError = null;
+      _successMessage = null;
+    });
+
+    final emailError = AuthValidator.validateEmail(_emailController.text);
+    if (emailError != null || _isLoading) return;
+
+    setState(() => _isLoading = true);
+
+    try {
+      await _authRepository.sendPasswordResetEmail(
+        email: _emailController.text.trim(),
+      );
+      if (!mounted) return;
+      setState(() {
+        _successMessage =
+            'تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني';
+      });
+    } catch (e) {
+      debugPrint('Password reset error: $e');
+      if (!mounted) return;
+      setState(() {
+        _globalError = e is AuthException
+            ? e.message
+            : 'حدث خطأ غير معروف';
+      });
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -79,11 +148,15 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: TextFormField(
+                  controller: _emailController,
+                  enabled: !_isLoading,
+                  keyboardType: TextInputType.emailAddress,
                   style: const TextStyle(
                     color: AppColors.darkText,
                     fontFamily: 'Cairo',
                     fontWeight: FontWeight.w600,
                   ),
+                  onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     hintText: 'البريد الإلكتروني أو رقم الهاتف',
                     hintStyle: TextStyle(
@@ -104,11 +177,17 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: AppColors.border, width: 1),
+                      borderSide: BorderSide(
+                        color: AppColors.border,
+                        width: 1,
+                      ),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: AppColors.border, width: 1),
+                      borderSide: BorderSide(
+                        color: AppColors.border,
+                        width: 1,
+                      ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -120,6 +199,26 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   ),
                 ),
               ),
+              if (_emailError != null)
+                Padding(
+                  padding: const EdgeInsets.only(
+                    top: 6,
+                    left: 24,
+                    right: 24,
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      _emailError!,
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 12,
+                        fontFamily: 'Cairo',
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
               const SizedBox(height: 28),
               // Send link button (لازق في الانبوت بمسافة صغيرة ومناسبة)
               Padding(
@@ -128,27 +227,85 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   width: double.infinity,
                   height: 56,
                   child: ElevatedButton(
-                    onPressed: () {},
+                    onPressed: _isLoading ? null : _handleSendResetLink,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: AppColors.white,
+                      disabledBackgroundColor: AppColors.primary.withValues(
+                        alpha: .6,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),
                       elevation: 0,
                     ),
-                    child: const Text(
-                      'إرسال الرابط',
-                      style: TextStyle(
-                        color: AppColors.white,
-                        fontSize: 18,
-                        fontFamily: 'Cairo',
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.white,
+                            ),
+                          )
+                        : const Text(
+                            'إرسال الرابط',
+                            style: TextStyle(
+                              color: AppColors.white,
+                              fontSize: 18,
+                              fontFamily: 'Cairo',
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                   ),
                 ),
               ),
+              if (_successMessage != null || _globalError != null)
+                Padding(
+                  padding: const EdgeInsets.only(
+                    top: 16,
+                    left: 24,
+                    right: 24,
+                  ),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: _successMessage != null
+                          ? AppColors.primary.withValues(alpha: 0.08)
+                          : AppColors.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _successMessage != null
+                              ? Icons.check_circle_outline
+                              : Icons.error_outline,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _successMessage ?? _globalError!,
+                            style: TextStyle(
+                              color: _successMessage != null
+                                  ? AppColors.darkText
+                                  : AppColors.primary,
+                              fontSize: 14,
+                              fontFamily: 'Cairo',
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               // Bottom illustration ثابتة في الأسفل تماماً كما في التصميم الأصلي
               Expanded(
                 child: Align(

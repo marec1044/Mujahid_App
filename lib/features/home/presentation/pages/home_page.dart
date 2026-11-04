@@ -32,12 +32,24 @@ class _HomePageState extends State<HomePage> {
 
     try {
       await _authRepository.logout();
+      // Session is cleared: the router's auth guard also forces Login.
       if (mounted) context.go(AppRoutes.login);
     } on AuthException catch (e) {
+      debugPrint('Logout error: ${e.message}');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.message),
+            backgroundColor: AppColors.primary,
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('Logout error: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('حدث خطأ غير معروف'),
             backgroundColor: AppColors.primary,
           ),
         );
@@ -57,11 +69,6 @@ class _HomePageState extends State<HomePage> {
           children: [
             const Text('Hello Mujahid!', style: TextStyle(fontSize: 28)),
             const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: () => context.go(AppRoutes.login),
-              child: const Text('Open Login'),
-            ),
-            const SizedBox(height: 16),
             // Temporary logout button for testing
             ElevatedButton(
               onPressed: _isLoading ? null : _handleLogout,

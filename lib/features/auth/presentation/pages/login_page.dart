@@ -61,6 +61,8 @@ class _LoginPageState extends State<LoginPage> {
 
   void _showError(Object error) {
     if (!mounted) return;
+    // Debug visibility only — contains no passwords or tokens.
+    debugPrint('Login error: $error');
     setState(() {
       _globalError = error is AuthException
           ? error.message
@@ -192,7 +194,9 @@ class _LoginPageState extends State<LoginPage> {
                   controller: _passwordController,
                   hintText: 'كلمة المرور',
                   prefixIcon: Icons.lock_outline,
-                  suffixIcon: Icons.visibility_outlined,
+                  suffixIcon: _obscurePassword
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
                   obscureText: _obscurePassword,
                   enabled: !_isLoading,
                   onToggleVisibility: () {
@@ -206,13 +210,15 @@ class _LoginPageState extends State<LoginPage> {
                   width: double.infinity,
                   height: 56,
                   child: ElevatedButton(
-                    onPressed:
-                        _isLoading || !_isFormValid ? null : _handleLogin,
+                    onPressed: _isLoading || !_isFormValid
+                        ? null
+                        : _handleLogin,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: AppColors.white,
-                      disabledBackgroundColor:
-                          AppColors.primary.withValues(alpha: .6),
+                      disabledBackgroundColor: AppColors.primary.withValues(
+                        alpha: .6,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),
