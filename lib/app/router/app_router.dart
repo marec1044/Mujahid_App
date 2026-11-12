@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../../features/ai_assistant/presentation/pages/assistant_chat_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
@@ -8,8 +9,15 @@ import '../../shared/widgets/feature_page_shell.dart';
 import '../../shared/widgets/mujahid_bottom_navigation_bar.dart';
 import 'app_routes.dart';
 
+const _previewAssistantAtStartup = bool.fromEnvironment(
+  'PREVIEW_AI_ASSISTANT',
+  defaultValue: true,
+);
+
 final appRouter = GoRouter(
-  initialLocation: AppRoutes.home,
+  initialLocation: _previewAssistantAtStartup
+      ? AppRoutes.aiAssistant
+      : AppRoutes.home,
   routes: [
     GoRoute(
       path: AppRoutes.home,
@@ -35,8 +43,9 @@ final appRouter = GoRouter(
       GoRoute(
         path: route.path,
         name: route.name,
-        builder: (context, state) =>
-            FeaturePageShell(currentDestination: route.destination),
+        builder: (context, state) => route.destination == MujahidDestination.ai
+            ? const AssistantChatPage()
+            : FeaturePageShell(currentDestination: route.destination),
       ),
   ],
 );
