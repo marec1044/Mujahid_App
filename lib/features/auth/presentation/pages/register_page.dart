@@ -136,7 +136,7 @@ class _RegisterPageState extends State<RegisterPage> {
         child: Text(
           message,
           style: const TextStyle(
-            color: AppColors.primary,
+            color: AppColors.error,
             fontSize: 12,
             fontFamily: 'Cairo',
             fontWeight: FontWeight.w500,
@@ -342,17 +342,17 @@ class _RegisterPageState extends State<RegisterPage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
+                      color: AppColors.error.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.3),
+                        color: AppColors.error.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.error_outline,
-                          color: AppColors.primary,
+                          color: AppColors.error,
                           size: 20,
                         ),
                         const SizedBox(width: 8),
@@ -360,7 +360,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           child: Text(
                             _globalError!,
                             style: const TextStyle(
-                              color: AppColors.primary,
+                              color: AppColors.error,
                               fontSize: 14,
                               fontFamily: 'Cairo',
                               fontWeight: FontWeight.w500,

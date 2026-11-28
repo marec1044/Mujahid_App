@@ -273,10 +273,12 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     decoration: BoxDecoration(
                       color: _successMessage != null
                           ? AppColors.primary.withValues(alpha: 0.08)
-                          : AppColors.primary.withValues(alpha: 0.1),
+                          : AppColors.error.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.3),
+                        color: _successMessage != null
+                            ? AppColors.primary.withValues(alpha: 0.3)
+                            : AppColors.error.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Row(
@@ -285,7 +287,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                           _successMessage != null
                               ? Icons.check_circle_outline
                               : Icons.error_outline,
-                          color: AppColors.primary,
+                          color: _successMessage != null
+                              ? AppColors.primary
+                              : AppColors.error,
                           size: 20,
                         ),
                         const SizedBox(width: 8),
@@ -295,7 +299,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                             style: TextStyle(
                               color: _successMessage != null
                                   ? AppColors.darkText
-                                  : AppColors.primary,
+                                  : AppColors.error,
                               fontSize: 14,
                               fontFamily: 'Cairo',
                               fontWeight: FontWeight.w600,
