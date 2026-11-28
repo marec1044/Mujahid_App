@@ -151,19 +151,14 @@ class _BattleSelectionPageState extends State<BattleSelectionPage> {
                                       height: 56,
                                       child: OutlinedButton.icon(
                                         onPressed: () async {
+                                          final router = GoRouter.of(context);
                                           setState(() => _selectedBattle = type);
                                           await _controller.startJourney(type);
                                           if (!mounted) return;
                                           if (_controller.activeJourney != null) {
                                             // Navigate to the journey home
                                             // screen after starting a journey.
-                                            WidgetsBinding.instance.addPostFrameCallback(
-                                              (_) {
-                                                if (mounted) {
-                                                  context.go(AppRoutes.journeyHome);
-                                                }
-                                              },
-                                            );
+                                            router.go(AppRoutes.journeyHome);
                                           }
                                         },
                                         icon: const Icon(
