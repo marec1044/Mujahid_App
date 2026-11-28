@@ -7,6 +7,7 @@ import '../../domain/entities/battle_type.dart';
 import '../../domain/services/battle_type_display.dart';
 import '../../domain/use_cases/get_active_journey_use_case.dart';
 import '../../domain/use_cases/get_journey_stats_use_case.dart';
+import '../../domain/use_cases/get_progress_history_use_case.dart';
 import '../../domain/use_cases/get_today_progress_use_case.dart';
 import '../../domain/use_cases/start_journey_use_case.dart';
 import '../../domain/use_cases/toggle_goal_completion_use_case.dart';
@@ -30,6 +31,7 @@ class _BattleSelectionPageState extends State<BattleSelectionPage> {
     toggleGoalCompletion: ToggleGoalCompletion(_repository),
     watchActiveJourney: WatchActiveJourney(_repository),
     getJourneyStats: GetJourneyStats(_repository),
+    getProgressHistory: GetProgressHistory(_repository),
   );
 
   BattleType? _selectedBattle;

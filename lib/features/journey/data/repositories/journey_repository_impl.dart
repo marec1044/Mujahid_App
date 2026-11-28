@@ -16,7 +16,9 @@ import '../../domain/services/battle_goals_provider.dart';
 /// end-to-end before a real persistence layer (local DB / Firebase) is added.
 /// All state lives in memory and is lost on app restart.
 class JourneyRepositoryImpl implements JourneyRepository {
-  JourneyRepositoryImpl();
+  JourneyRepositoryImpl._internal();
+  static final JourneyRepositoryImpl instance = JourneyRepositoryImpl._internal();
+  factory JourneyRepositoryImpl() => instance;
 
   Journey? _activeJourney;
   final Map<String, List<DailyProgress>> _progressByJourney = {};

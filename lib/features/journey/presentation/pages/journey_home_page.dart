@@ -9,10 +9,12 @@ import '../../data/repositories/journey_repository_impl.dart';
 import '../controllers/journey_controller.dart';
 import '../../domain/use_cases/get_active_journey_use_case.dart';
 import '../../domain/use_cases/get_journey_stats_use_case.dart';
+import '../../domain/use_cases/get_progress_history_use_case.dart';
 import '../../domain/use_cases/get_today_progress_use_case.dart';
 import '../../domain/use_cases/start_journey_use_case.dart';
 import '../../domain/use_cases/toggle_goal_completion_use_case.dart';
 import '../../domain/use_cases/watch_active_journey_use_case.dart';
+import '../widgets/streak_strip.dart';
 
 class JourneyHomePage extends StatefulWidget {
   const JourneyHomePage({super.key});
@@ -30,6 +32,7 @@ class _JourneyHomePageState extends State<JourneyHomePage> {
     toggleGoalCompletion: ToggleGoalCompletion(_repository),
     watchActiveJourney: WatchActiveJourney(_repository),
     getJourneyStats: GetJourneyStats(_repository),
+    getProgressHistory: GetProgressHistory(_repository),
   );
 
   @override
@@ -290,57 +293,14 @@ class _JourneyHomePageState extends State<JourneyHomePage> {
                         );
                       }),
                       const SizedBox(height: 30),
-                      // Reminders placeholder
-                      // TODO: DayCompletionState (completed/partial/missed) is
-                      // computed in toggle_goal_completion_use_case.dart via
-                      // calculateDayCompletionState() and stored in
-                      // DailyProgress.state, but not yet visually displayed on
-                      // this page. Deferred to a future Streak screen (JN-05).
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.sand.withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: AppColors.border,
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'تذكيرات',
-                              style: TextStyle(
-                                color: AppColors.darkText,
-                                fontSize: 16,
-                                fontFamily: 'Cairo',
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              'تذكير: لا تنسَ أهداف اليوم',
-                              style: TextStyle(
-                                color: AppColors.secondaryText,
-                                fontSize: 14,
-                                fontFamily: 'Cairo',
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              '// TODO: Real push notifications — separate task, needs lib/core/notifications/ shared infrastructure built first. Placeholder text only for now.',
-                              style: TextStyle(
-                                color: AppColors.secondaryText,
-                                fontSize: 10,
-                                fontFamily: 'Cairo',
-                                fontStyle: FontStyle.italic,
-                              ),
-                            ),
-                          ],
-                        ),
+                      // Streak strip
+                      StreakStrip(
+                        history: _controller.progressHistory,
+                        startDate: journey.startDate,
+                        currentStreak: _controller.currentStreak,
                       ),
+                      const SizedBox(height: 30),
+                      // Reminders placeholder
                     ],
                   );
                 },
