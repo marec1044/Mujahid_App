@@ -8,6 +8,7 @@ import '../../domain/services/battle_type_display.dart';
 import '../../data/repositories/journey_repository_impl.dart';
 import '../controllers/journey_controller.dart';
 import '../../domain/use_cases/get_active_journey_use_case.dart';
+import '../../domain/use_cases/get_journey_stats_use_case.dart';
 import '../../domain/use_cases/get_today_progress_use_case.dart';
 import '../../domain/use_cases/start_journey_use_case.dart';
 import '../../domain/use_cases/toggle_goal_completion_use_case.dart';
@@ -28,6 +29,7 @@ class _JourneyHomePageState extends State<JourneyHomePage> {
     getTodayProgress: GetTodayProgress(_repository),
     toggleGoalCompletion: ToggleGoalCompletion(_repository),
     watchActiveJourney: WatchActiveJourney(_repository),
+    getJourneyStats: GetJourneyStats(_repository),
   );
 
   @override
@@ -159,7 +161,7 @@ class _JourneyHomePageState extends State<JourneyHomePage> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'اليوم ${journey.totalDaysElapsed}',
+                        'اليوم ${_controller.totalDaysElapsed}',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: AppColors.secondaryText,
