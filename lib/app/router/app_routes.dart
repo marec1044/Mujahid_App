@@ -13,6 +13,10 @@ abstract final class AppRoutes {
   static const goodDeeds = '/good-deeds';
   static const fajrCompanions = '/fajr-companions';
 
+  // Journey (جاهد نفسك)
+  static const journeyHome = '/journey-home';
+  static const battleSelection = '/battle-selection';
+
   // Authentication
   static const login = '/login';
   static const register = '/register';

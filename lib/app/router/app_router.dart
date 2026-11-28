@@ -9,6 +9,8 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/journey/presentation/pages/battle_selection_page.dart';
+import '../../features/journey/presentation/pages/journey_home_page.dart';
 import '../../shared/widgets/feature_page_shell.dart';
 import '../../shared/widgets/mujahid_bottom_navigation_bar.dart';
 import 'app_routes.dart';
@@ -56,6 +58,16 @@ final appRouter = GoRouter(
       path: AppRoutes.resetPassword,
       name: 'reset-password',
       builder: (context, state) => const ResetPasswordPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.battleSelection,
+      name: 'battle-selection',
+      builder: (context, state) => const BattleSelectionPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.journeyHome,
+      name: 'journey-home',
+      builder: (context, state) => const JourneyHomePage(),
     ),
     for (final route in _featureRoutes)
       GoRoute(

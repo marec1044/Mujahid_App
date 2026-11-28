@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/services/battle_goals_provider.dart';
 import '../../domain/services/battle_type_display.dart';
@@ -109,9 +110,7 @@ class _JourneyHomePageState extends State<JourneyHomePage> {
                           height: 56,
                           child: ElevatedButton(
                             onPressed: () {
-                              // TODO: Wire up router: '/battle-selection'
-                              // route not yet registered. Separate upcoming step.
-                              context.go('/battle-selection');
+                              context.go(AppRoutes.battleSelection);
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primary,

@@ -151,13 +151,12 @@ class _BattleSelectionPageState extends State<BattleSelectionPage> {
                                           await _controller.startJourney(type);
                                           if (!mounted) return;
                                           if (_controller.activeJourney != null) {
-                                            // TODO: Navigate to the actual journey
-                                            // screen once it is built (JN-02).
-                                            // For now, placeholder route to home.
+                                            // Navigate to the journey home
+                                            // screen after starting a journey.
                                             WidgetsBinding.instance.addPostFrameCallback(
                                               (_) {
                                                 if (mounted) {
-                                                  context.go(AppRoutes.home);
+                                                  context.go(AppRoutes.journeyHome);
                                                 }
                                               },
                                             );

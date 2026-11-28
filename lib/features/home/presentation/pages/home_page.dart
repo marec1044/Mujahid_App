@@ -1153,6 +1153,11 @@ class _ServicesGrid extends StatelessWidget {
       route: AppRoutes.challenge,
     ),
     (
+      title: 'جاهد نفسك',
+      icon: Icons.flag_rounded,
+      route: AppRoutes.journeyHome,
+    ),
+    (
       title: 'مساعد AI',
       icon: Icons.auto_awesome_outlined,
       route: AppRoutes.aiAssistant,
