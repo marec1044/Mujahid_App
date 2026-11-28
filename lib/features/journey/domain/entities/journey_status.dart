@@ -1,0 +1,4 @@
+enum JourneyStatus {
+  active,
+  abandoned,
+}
