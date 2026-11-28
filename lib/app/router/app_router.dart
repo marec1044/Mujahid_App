@@ -1,6 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../features/ai_assistant/presentation/pages/assistant_chat_page.dart';
+import '../../features/auth/data/datasources/firebase_auth_datasource.dart';
+import '../../features/auth/data/repositories/auth_repository_impl.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
@@ -8,16 +12,30 @@ import '../../features/home/presentation/pages/home_page.dart';
 import '../../shared/widgets/feature_page_shell.dart';
 import '../../shared/widgets/mujahid_bottom_navigation_bar.dart';
 import 'app_routes.dart';
+import 'go_router_refresh_stream.dart';
 
-const _previewAssistantAtStartup = bool.fromEnvironment(
-  'PREVIEW_AI_ASSISTANT',
-  defaultValue: true,
+final _authRepository = AuthRepositoryImpl(
+  dataSource: FirebaseAuthDataSource(
+    firebaseAuth: FirebaseAuth.instance,
+    googleSignIn: GoogleSignIn.instance,
+  ),
 );
 
+final _goRouterRefreshStream = GoRouterRefreshStream();
+
 final appRouter = GoRouter(
-  initialLocation: _previewAssistantAtStartup
-      ? AppRoutes.aiAssistant
-      : AppRoutes.home,
+  initialLocation: AppRoutes.login,
+  refreshListenable: _goRouterRefreshStream,
+  redirect: (context, state) {
+    final isAuthenticated = _authRepository.currentUser != null;
+    final isAuthRoute = state.matchedLocation == AppRoutes.login ||
+        state.matchedLocation == AppRoutes.register ||
+        state.matchedLocation == AppRoutes.resetPassword;
+
+    if (!isAuthenticated && !isAuthRoute) return AppRoutes.login;
+    if (isAuthenticated && isAuthRoute) return AppRoutes.home;
+    return null;
+  },
   routes: [
     GoRoute(
       path: AppRoutes.home,
