@@ -1152,11 +1152,7 @@ class _ServicesGrid extends StatelessWidget {
       icon: Icons.calendar_month_outlined,
       route: AppRoutes.challenge,
     ),
-    (
-      title: 'جاهد نفسك',
-      icon: Icons.flag_rounded,
-      route: AppRoutes.journeyHome,
-    ),
+    (title: 'جاهد نفسك', icon: Icons.flag_rounded, route: AppRoutes.journey),
     (
       title: 'مساعد AI',
       icon: Icons.auto_awesome_outlined,

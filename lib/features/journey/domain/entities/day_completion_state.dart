@@ -1,5 +1,1 @@
-enum DayCompletionState {
-  completed,
-  partial,
-  missed,
-}
+enum DayCompletionState { completed, partial, missed }

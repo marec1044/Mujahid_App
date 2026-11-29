@@ -16,6 +16,7 @@ abstract final class AppRoutes {
   // Journey (جاهد نفسك)
   static const journeyHome = '/journey-home';
   static const battleSelection = '/battle-selection';
+  static const journeyProgressHistory = '/journey-progress-history';
 
   // Authentication
   static const login = '/login';

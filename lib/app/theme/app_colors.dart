@@ -12,4 +12,6 @@ abstract final class AppColors {
   static const secondaryText = Color(0xFF9DB5B0);
   static const border = Color(0xFFE6E6E6);
   static const Color error = Color(0xFFD32F2F);
+  static const Color success = Color(0xFF4CAF50);
+  static const Color warning = Color(0xFFFFB74D);
 }

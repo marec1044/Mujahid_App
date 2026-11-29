@@ -5,15 +5,15 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/battle_type.dart';
 import '../../domain/services/battle_type_display.dart';
-import '../../domain/use_cases/get_active_journey_use_case.dart';
-import '../../domain/use_cases/get_journey_stats_use_case.dart';
-import '../../domain/use_cases/get_progress_history_use_case.dart';
-import '../../domain/use_cases/get_today_progress_use_case.dart';
-import '../../domain/use_cases/start_journey_use_case.dart';
-import '../../domain/use_cases/toggle_goal_completion_use_case.dart';
-import '../../domain/use_cases/watch_active_journey_use_case.dart';
-import '../../data/repositories/journey_repository_impl.dart';
-import '../controllers/journey_controller.dart';
+import '../widgets/journey_background.dart';
+import '../widgets/journey_compact_header.dart';
+
+const _darkSurface = Color(0xFF171F1F);
+const _darkSurfaceRaised = Color(0xFF1E2828);
+const _darkBorder = Color(0xFF2C3837);
+const _darkText = Color(0xFFF2F6F5);
+const _darkSecondaryText = Color(0xFFB4C2BE);
+const _darkMutedText = Color(0xFF8B9B96);
 
 class BattleSelectionPage extends StatefulWidget {
   const BattleSelectionPage({super.key});
@@ -23,215 +23,301 @@ class BattleSelectionPage extends StatefulWidget {
 }
 
 class _BattleSelectionPageState extends State<BattleSelectionPage> {
-  final _repository = JourneyRepositoryImpl();
-  late final JourneyController _controller = JourneyController(
-    getActiveJourney: GetActiveJourney(_repository),
-    startJourney: StartJourney(_repository),
-    getTodayProgress: GetTodayProgress(_repository),
-    toggleGoalCompletion: ToggleGoalCompletion(_repository),
-    watchActiveJourney: WatchActiveJourney(_repository),
-    getJourneyStats: GetJourneyStats(_repository),
-    getProgressHistory: GetProgressHistory(_repository),
-  );
-
   BattleType? _selectedBattle;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadActiveJourney();
-  }
-
-  Future<void> _loadActiveJourney() async {
-    await _controller.loadActiveJourney();
-    if (!mounted) return;
-    if (_controller.activeJourney != null) {
-      context.go(AppRoutes.home);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  static const List<_BattleOption> _battles = [
+    _BattleOption(
+      type: BattleType.maintainPrayer,
+      icon: Icons.mosque_outlined,
+      color: Color(0xFF0B4B4A),
+    ),
+    _BattleOption(
+      type: BattleType.dailyQuran,
+      icon: Icons.menu_book_outlined,
+      color: Color(0xFF1B5E20),
+    ),
+    _BattleOption(
+      type: BattleType.quitBadHabit,
+      icon: Icons.block_outlined,
+      color: Color(0xFFC62828),
+    ),
+    _BattleOption(
+      type: BattleType.reduceSocialMedia,
+      icon: Icons.phone_android_outlined,
+      color: Color(0xFF5C6BC0),
+    ),
+    _BattleOption(
+      type: BattleType.wakeForFajr,
+      icon: Icons.wb_twilight_outlined,
+      color: Color(0xFFE65100),
+    ),
+    _BattleOption(
+      type: BattleType.morningEveningAdhkar,
+      icon: Icons.auto_awesome_outlined,
+      color: Color(0xFF455A64),
+    ),
+    _BattleOption(
+      type: BattleType.stopWastingTime,
+      icon: Icons.timer_outlined,
+      color: Color(0xFF6A1B9A),
+    ),
+    _BattleOption(
+      type: BattleType.followSunnah,
+      icon: Icons.favorite_outline,
+      color: Color(0xFFAD1457),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: AppColors.lightBackground,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      backgroundColor: Colors.transparent,
+      body: JourneyBackground(
+        child: SafeArea(
+          bottom: false,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 20),
-              Text(
-                'أريد أن...',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.darkText,
-                  fontSize: 30,
-                  fontFamily: 'Cairo',
-                  fontWeight: FontWeight.w700,
-                  height: 1.3,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'اختر الخطوة التي تريد العمل عليها',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.secondaryText,
-                  fontSize: 16,
-                  fontFamily: 'Cairo',
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 36),
-              AnimatedBuilder(
-                animation: _controller,
-                builder: (context, _) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (_controller.errorMessage != null) ...[
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.error.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: AppColors.error.withValues(alpha: 0.3),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.error_outline,
-                                color: AppColors.error,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  _controller.errorMessage!,
-                                  style: const TextStyle(
-                                    color: AppColors.error,
-                                    fontSize: 14,
-                                    fontFamily: 'Cairo',
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                      ],
-                      Expanded(
-                        child: _controller.isLoading
-                            ? const Center(
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: AppColors.primary,
-                                ),
-                              )
-                            : ListView.builder(
-                                itemCount: BattleType.values.length,
-                                itemBuilder: (context, index) {
-                                  final type = BattleType.values[index];
-                                  final isSelected = _selectedBattle == type;
-                                  return Padding(
-                                    padding: const EdgeInsets.only(bottom: 12),
-                                    child: SizedBox(
-                                      width: double.infinity,
-                                      height: 56,
-                                      child: OutlinedButton.icon(
-                                        onPressed: () async {
-                                          final router = GoRouter.of(context);
-                                          setState(() => _selectedBattle = type);
-                                          await _controller.startJourney(type);
-                                          if (!mounted) return;
-                                          if (_controller.activeJourney != null) {
-                                            // Navigate to the journey home
-                                            // screen after starting a journey.
-                                            router.go(AppRoutes.journeyHome);
-                                          }
-                                        },
-                                        icon: const Icon(
-                                          Icons.play_circle_outline,
-                                          color: AppColors.primary,
-                                          size: 24,
-                                        ),
-                                        label: Row(
-                                          mainAxisAlignment: MainAxisAlignment.start,
-                                          children: [
-                                            Expanded(
-                                              child: Column(
-                                                mainAxisAlignment: MainAxisAlignment.center,
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    type.arabicLabel,
-                                                    style: TextStyle(
-                                                      color: isSelected
-                                                          ? AppColors.primary
-                                                          : AppColors.darkText,
-                                                      fontSize: 16,
-                                                      fontFamily: 'Cairo',
-                                                      fontWeight: FontWeight.w700,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 2),
-                                                  Text(
-                                                    type.arabicSubtitle,
-                                                    style: TextStyle(
-                                                      color: AppColors.secondaryText,
-                                                      fontSize: 12,
-                                                      fontFamily: 'Cairo',
-                                                      fontWeight: FontWeight.w500,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            if (isSelected)
-                                              const Icon(
-                                                Icons.check_circle,
-                                                color: AppColors.primary,
-                                                size: 20,
-                                              ),
-                                          ],
-                                        ),
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: AppColors.primary,
-                                          side: BorderSide(
-                                            color: isSelected
-                                                ? AppColors.primary
-                                                : AppColors.border,
-                                            width: isSelected ? 2 : 1.5,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(12),
-                                          ),
-                                          backgroundColor: isSelected
-                                              ? AppColors.primary.withValues(alpha: 0.05)
-                                              : AppColors.lightBackground,
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                      ),
-                    ],
-                  );
+              JourneyCompactHeader(
+                title: 'أريد أن...',
+                subtitle: 'اختر الخطوة التي تريد البدء بها',
+                showBackButton: true,
+                onBackPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go(AppRoutes.journey);
+                  }
                 },
               ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: GridView.builder(
+                    padding: const EdgeInsets.only(bottom: 18),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 10,
+                          childAspectRatio: 1.38,
+                        ),
+                    itemCount: _battles.length,
+                    itemBuilder: (context, index) {
+                      final battle = _battles[index];
+                      final isSelected = _selectedBattle == battle.type;
+
+                      return _BattleCard(
+                        option: battle,
+                        isSelected: isSelected,
+                        onTap: () {
+                          setState(() {
+                            _selectedBattle = battle.type;
+                          });
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton(
+                    onPressed: _selectedBattle == null
+                        ? null
+                        : () => context.push(
+                            AppRoutes.journeyHome,
+                            extra: _selectedBattle,
+                          ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _selectedBattle == null
+                          ? (isDark ? _darkSurfaceRaised : AppColors.border)
+                          : AppColors.primary,
+                      foregroundColor: _selectedBattle == null
+                          ? (isDark ? _darkMutedText : AppColors.secondaryText)
+                          : AppColors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      disabledBackgroundColor: isDark
+                          ? _darkSurfaceRaised
+                          : AppColors.border,
+                      disabledForegroundColor: isDark
+                          ? _darkMutedText
+                          : AppColors.secondaryText,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          _selectedBattle == null
+                              ? 'اختر معركة للبدء'
+                              : 'ابدأ رحلتي',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontFamily: 'Cairo',
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const Icon(Icons.arrow_back_rounded, size: 20),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BattleOption {
+  final BattleType type;
+  final IconData icon;
+  final Color color;
+
+  const _BattleOption({
+    required this.type,
+    required this.icon,
+    required this.color,
+  });
+
+  String get label => type.arabicLabel;
+  String get subtitle => type.arabicSubtitle;
+}
+
+class _BattleCard extends StatelessWidget {
+  final _BattleOption option;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _BattleCard({
+    required this.option,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        color: isSelected
+            ? AppColors.primary.withValues(alpha: 0.96)
+            : (isDark ? _darkSurface : AppColors.white.withValues(alpha: 0.86)),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isSelected
+              ? AppColors.gold.withValues(alpha: isDark ? 0.55 : 0.75)
+              : (isDark
+                    ? _darkBorder
+                    : AppColors.border.withValues(alpha: 0.45)),
+          width: isSelected ? 1.4 : 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.24)
+                : Colors.transparent,
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppColors.white.withValues(alpha: 0.12)
+                        : (isDark
+                              ? _darkSurfaceRaised
+                              : AppColors.primary.withValues(alpha: 0.045)),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isSelected
+                          ? AppColors.gold.withValues(alpha: 0.35)
+                          : (isDark
+                                ? _darkBorder
+                                : AppColors.border.withValues(alpha: 0.38)),
+                    ),
+                  ),
+                  child: Icon(
+                    option.icon,
+                    color: isSelected
+                        ? AppColors.gold
+                        : (isDark ? _darkSecondaryText : option.color),
+                    size: 19,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  option.label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isSelected
+                        ? AppColors.white
+                        : (isDark ? _darkText : AppColors.darkText),
+                    fontSize: 12.5,
+                    fontFamily: 'Cairo',
+                    fontWeight: FontWeight.w700,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  option.subtitle,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isSelected
+                        ? AppColors.white.withValues(alpha: 0.76)
+                        : (isDark
+                              ? _darkSecondaryText
+                              : AppColors.secondaryText),
+                    fontSize: 10,
+                    fontFamily: 'Cairo',
+                    fontWeight: FontWeight.w500,
+                    height: 1.35,
+                  ),
+                ),
+                if (isSelected) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    width: 18,
+                    height: 3,
+                    decoration: BoxDecoration(
+                      color: AppColors.gold,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),

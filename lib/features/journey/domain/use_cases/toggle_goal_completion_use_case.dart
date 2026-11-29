@@ -14,19 +14,12 @@ class ToggleGoalCompletion {
     required bool isCompleted,
     required List<Goal> goals,
   }) async {
-    await _repository.toggleGoalCompletion(
-      journeyId,
-      goalId,
-      isCompleted,
-    );
+    await _repository.toggleGoalCompletion(journeyId, goalId, isCompleted);
 
     final progress = await _repository.getTodayProgress(journeyId);
     if (progress == null) return null;
 
-    final state = calculateDayCompletionState(
-      goals,
-      progress.goalCompletions,
-    );
+    final state = calculateDayCompletionState(goals, progress.goalCompletions);
 
     return DailyProgress(
       journeyId: progress.journeyId,

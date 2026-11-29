@@ -1,4 +1,1 @@
-enum JourneyStatus {
-  active,
-  abandoned,
-}
+enum JourneyStatus { active, abandoned }
