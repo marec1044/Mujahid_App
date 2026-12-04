@@ -31,6 +31,7 @@ dependencies:
   flutter:
     sdk: flutter
   shared_preferences: ^2.3.3
+  flutter_svg: ^2.3.2
 
 
   # The following adds the Cupertino Icons font to your application.
@@ -52,6 +53,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
   flutter_native_splash: ^2.4.4
 
 # For information on the generic Dart part of this file, see the
@@ -128,7 +130,30 @@ flutter:
   # see https://flutter.dev/to/font-from-package
 
 flutter_native_splash:
-  color: "#E7D4AC"
-  image: assets/images/features/auth/logo_text.png
+  color: "#04110C"
   android: true
   ios: true
+  android_12:
+    color: "#04110C"
+    image: assets/images/app/native-splash-blank.png
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/images/app/app-icon.png
+  remove_alpha_ios: true
+  adaptive_icon_background: "#020805"
+  adaptive_icon_foreground: assets/images/app/app-icon.png
+  adaptive_icon_foreground_inset: 0
+  web:
+    generate: true
+    image_path: assets/images/app/app-icon.png
+    background_color: "#020805"
+    theme_color: "#020805"
+  windows:
+    generate: true
+    image_path: assets/images/app/app-icon.png
+    icon_size: 200
+  macos:
+    generate: true
+    image_path: assets/images/app/app-icon.png
