@@ -5,20 +5,20 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../shared/widgets/feature_page_shell.dart';
 import '../../shared/widgets/mujahid_bottom_navigation_bar.dart';
 import 'app_routes.dart';
 
-const _previewAssistantAtStartup = bool.fromEnvironment(
-  'PREVIEW_AI_ASSISTANT',
-  defaultValue: true,
-);
-
 final appRouter = GoRouter(
-  initialLocation: _previewAssistantAtStartup
-      ? AppRoutes.aiAssistant
-      : AppRoutes.home,
+  initialLocation: AppRoutes.splash,
   routes: [
+    GoRoute(
+      path: AppRoutes.splash,
+      name: 'splash',
+      builder: (context, state) =>
+          SplashPage(returnTo: state.uri.queryParameters['returnTo']),
+    ),
     GoRoute(
       path: AppRoutes.home,
       name: 'home',
