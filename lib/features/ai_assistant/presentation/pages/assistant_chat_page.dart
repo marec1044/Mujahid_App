@@ -369,7 +369,13 @@ class _ConversationHistoryState extends State<_ConversationHistory> {
             onChanged: widget.onSearch,
             decoration: InputDecoration(
               hintText: 'ابحث في المحادثات والرسائل',
-              prefixIcon: const Icon(Icons.search_rounded),
+              hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant.withValues(alpha: .55),
+              ),
+              prefixIcon: Icon(
+                Icons.search_rounded,
+                color: scheme.onSurfaceVariant.withValues(alpha: .6),
+              ),
               suffixIcon: state.historyQuery.isEmpty
                   ? null
                   : IconButton(
@@ -425,7 +431,7 @@ class _ConversationHistoryState extends State<_ConversationHistory> {
                   textAlign: TextAlign.center,
                   textDirection: TextDirection.rtl,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                    color: scheme.onSurfaceVariant.withValues(alpha: .6),
                   ),
                 ),
               ),
@@ -454,6 +460,12 @@ class _ConversationHistoryState extends State<_ConversationHistory> {
                           subtitle: Text(
                             '${conversation.messages.length} رسالة • ${formatAssistantArabicDateTime(conversation.updatedAt)}',
                             textDirection: TextDirection.rtl,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 11.5,
+                              color: scheme.onSurfaceVariant.withValues(
+                                alpha: .6,
+                              ),
+                            ),
                           ),
                           onTap: state.status == AssistantStatus.sending
                               ? null
@@ -494,14 +506,17 @@ class _ConversationHistoryState extends State<_ConversationHistory> {
                             }
                           }
                         },
-                        itemBuilder: (context) => const [
-                          PopupMenuItem(
+                        itemBuilder: (context) => [
+                          const PopupMenuItem(
                             value: 'rename',
                             child: Text('إعادة التسمية'),
                           ),
                           PopupMenuItem(
                             value: 'delete',
-                            child: Text('حذف المحادثة'),
+                            child: Text(
+                              'حذف المحادثة',
+                              style: TextStyle(color: scheme.error),
+                            ),
                           ),
                         ],
                       ),
@@ -512,6 +527,24 @@ class _ConversationHistoryState extends State<_ConversationHistory> {
             ),
         ],
       ),
+    );
+  }
+
+  ButtonStyle _dialogActionStyle(
+    BuildContext context, {
+    required bool destructive,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    return FilledButton.styleFrom(
+      backgroundColor: scheme.secondaryContainer,
+      foregroundColor: destructive
+          ? scheme.error
+          : (isDark ? scheme.onSurface : scheme.primary),
+      side: BorderSide(color: scheme.outlineVariant),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      textStyle: theme.textTheme.labelLarge,
     );
   }
 
@@ -547,7 +580,8 @@ class _ConversationHistoryState extends State<_ConversationHistory> {
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('إلغاء'),
           ),
-          FilledButton(
+          FilledButton.tonal(
+            style: _dialogActionStyle(dialogContext, destructive: false),
             onPressed: () {
               if (formKey.currentState?.validate() ?? false) {
                 formKey.currentState!.save();
@@ -573,6 +607,7 @@ class _ConversationHistoryState extends State<_ConversationHistory> {
               child: const Text('إلغاء'),
             ),
             FilledButton.tonal(
+              style: _dialogActionStyle(dialogContext, destructive: true),
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('حذف'),
             ),
