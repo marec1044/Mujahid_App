@@ -57,8 +57,8 @@ class AssistantMessageComposer extends StatelessWidget {
         ? scheme.primary.withValues(alpha: .30)
         : const Color(0xFFE3E8E5);
     final hintColor = isDark
-        ? scheme.onSurface.withValues(alpha: .55)
-        : const Color(0xFF66767C).withValues(alpha: .4);
+        ? scheme.onSurface.withValues(alpha: .42)
+        : const Color(0xFF66767C).withValues(alpha: .36);
 
     return SafeArea(
       top: false,

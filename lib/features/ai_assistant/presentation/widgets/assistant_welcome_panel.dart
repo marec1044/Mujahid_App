@@ -142,7 +142,7 @@ class _AssistantWelcomeBackgroundState extends State<AssistantWelcomeBackground>
     _controller = AnimationController(
       vsync: this,
       // دورة كاملة بطيئة جدًا (أسرع مكوّن يكمل دورتين خلالها)
-      duration: const Duration(seconds: 100),
+      duration: const Duration(seconds: 60),
     );
   }
 
