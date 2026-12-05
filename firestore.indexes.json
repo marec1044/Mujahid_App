@@ -1,0 +1,17 @@
+{
+  "indexes": [
+    {"collectionGroup":"friendRequests","queryScope":"COLLECTION","fields":[{"fieldPath":"toUid","order":"ASCENDING"},{"fieldPath":"status","order":"ASCENDING"},{"fieldPath":"createdAt","order":"DESCENDING"}]},
+    {"collectionGroup":"friendRequests","queryScope":"COLLECTION","fields":[{"fieldPath":"fromUid","order":"ASCENDING"},{"fieldPath":"status","order":"ASCENDING"},{"fieldPath":"createdAt","order":"DESCENDING"}]},
+    {"collectionGroup":"groupInvitations","queryScope":"COLLECTION","fields":[{"fieldPath":"toUid","order":"ASCENDING"},{"fieldPath":"createdAt","order":"DESCENDING"}]},
+    {"collectionGroup":"fajrGroups","queryScope":"COLLECTION","fields":[{"fieldPath":"memberUids","arrayConfig":"CONTAINS"},{"fieldPath":"updatedAt","order":"DESCENDING"}]},
+    {"collectionGroup":"fajrSchedules","queryScope":"COLLECTION","fields":[{"fieldPath":"ownerUid","order":"ASCENDING"},{"fieldPath":"groupId","order":"ASCENDING"}]},
+    {"collectionGroup":"fajrTriggers","queryScope":"COLLECTION","fields":[{"fieldPath":"status","order":"ASCENDING"},{"fieldPath":"scheduledAt","order":"ASCENDING"}]},
+    {"collectionGroup":"fajrTriggers","queryScope":"COLLECTION","fields":[{"fieldPath":"scheduleId","order":"ASCENDING"},{"fieldPath":"status","order":"ASCENDING"}]},
+    {"collectionGroup":"fajrTriggers","queryScope":"COLLECTION","fields":[{"fieldPath":"groupId","order":"ASCENDING"},{"fieldPath":"targetUid","order":"ASCENDING"},{"fieldPath":"status","order":"ASCENDING"}]},
+    {"collectionGroup":"fajrLocalTriggers","queryScope":"COLLECTION","fields":[{"fieldPath":"scheduleId","order":"ASCENDING"},{"fieldPath":"status","order":"ASCENDING"}]},
+    {"collectionGroup":"fajrLocalTriggers","queryScope":"COLLECTION","fields":[{"fieldPath":"expiresAt","order":"ASCENDING"}]},
+    {"collectionGroup":"fajrSessions","queryScope":"COLLECTION","fields":[{"fieldPath":"groupId","order":"ASCENDING"},{"fieldPath":"createdAt","order":"DESCENDING"}]},
+    {"collectionGroup":"fajrSessions","queryScope":"COLLECTION","fields":[{"fieldPath":"status","order":"ASCENDING"},{"fieldPath":"expiresAt","order":"ASCENDING"}]}
+  ],
+  "fieldOverrides": []
+}

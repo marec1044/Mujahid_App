@@ -30,6 +30,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_svg: ^2.3.2
   shared_preferences: ^2.3.3
 
 
@@ -41,6 +42,13 @@ dependencies:
   firebase_core: ^5.1.0
   firebase_auth: ^7.0.1
   google_sign_in: ^7.2.0
+  share_plus: ^13.3.1
+  cloud_firestore: ^7.1.0
+  firebase_messaging: ^17.0.1
+  cloud_functions: ^7.0.1
+  adhan: ^2.0.0+1
+  geolocator: ^14.0.1
+  hijri: 3.0.1
 
 dev_dependencies:
   flutter_test:
@@ -52,6 +60,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
   flutter_native_splash: ^2.4.4
 
 # For information on the generic Dart part of this file, see the
@@ -70,13 +79,6 @@ flutter:
       fonts:
         - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
           weight: 400
-    - family: Cairo
-      fonts:
-        - asset: assets/fonts/Cairo-Variable.ttf
-          weight: 200
-        - asset: assets/fonts/Cairo-Variable.ttf
-          weight: 700
-
   assets:
     - assets/
     - assets/animations/
@@ -84,6 +86,7 @@ flutter:
     - assets/icons/
     - assets/images/
     - assets/images/app/
+    - assets/images/app/music_resistance_hero.png
     - assets/images/features/
     - assets/images/features/adhkar/
     - assets/images/features/ai_assistant/
@@ -128,7 +131,30 @@ flutter:
   # see https://flutter.dev/to/font-from-package
 
 flutter_native_splash:
-  color: "#E7D4AC"
-  image: assets/images/features/auth/logo_text.png
+  color: "#04110C"
   android: true
   ios: true
+  android_12:
+    color: "#04110C"
+    image: assets/images/app/native-splash-blank.png
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/images/app/app-icon.png
+  remove_alpha_ios: true
+  adaptive_icon_background: "#020805"
+  adaptive_icon_foreground: assets/images/app/app-icon.png
+  adaptive_icon_foreground_inset: 0
+  web:
+    generate: true
+    image_path: assets/images/app/app-icon.png
+    background_color: "#020805"
+    theme_color: "#020805"
+  windows:
+    generate: true
+    image_path: assets/images/app/app-icon.png
+    icon_size: 200
+  macos:
+    generate: true
+    image_path: assets/images/app/app-icon.png

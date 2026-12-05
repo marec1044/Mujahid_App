@@ -484,7 +484,7 @@ class _SourcesPanel extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: () => _showSources(context, references),
                   icon: const Icon(Icons.library_books_outlined, size: 18),
-                  label: Text('\u{627}\u{644}\u{645}\u{635}\u{627}\u{62f}\u{631} \u{648}\u{627}\u{644}\u{645}\u{631}\u{627}\u{62c}\u{639}' + ' (' + references.length.toString() + ')'),
+                  label: Text('\u{627}\u{644}\u{645}\u{635}\u{627}\u{62f}\u{631} \u{648}\u{627}\u{644}\u{645}\u{631}\u{627}\u{62c}\u{639} (${references.length})'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: scheme.primary,
                     side: BorderSide(color: scheme.primary.withValues(alpha: .35)),
@@ -754,14 +754,11 @@ class _ActionIcon extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
-    this.selected = false,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback onPressed;
-  final bool selected;
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -772,10 +769,7 @@ class _ActionIcon extends StatelessWidget {
       constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
       padding: const EdgeInsets.all(8),
       style: IconButton.styleFrom(
-        foregroundColor: selected ? scheme.primary : scheme.onSurfaceVariant,
-        backgroundColor: selected
-            ? scheme.primary.withValues(alpha: .10)
-            : Colors.transparent,
+        foregroundColor: scheme.onSurfaceVariant,
       ),
       icon: Icon(icon, size: 17),
     );

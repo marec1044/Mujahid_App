@@ -18,7 +18,7 @@ class FeaturePageShell extends StatelessWidget {
         final location = switch (destination) {
           MujahidDestination.home => AppRoutes.home,
           MujahidDestination.settings => AppRoutes.settings,
-          MujahidDestination.prayerCompanions => AppRoutes.fajrCompanions,
+          MujahidDestination.prayer => AppRoutes.prayer,
           MujahidDestination.ai => AppRoutes.aiAssistant,
           MujahidDestination.quran => AppRoutes.quran,
         };

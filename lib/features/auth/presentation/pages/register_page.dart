@@ -138,7 +138,7 @@ class _RegisterPageState extends State<RegisterPage> {
           style: const TextStyle(
             color: AppColors.primary,
             fontSize: 12,
-            fontFamily: 'Cairo',
+            fontFamily: 'IBMPlexSansArabic',
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -190,7 +190,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   style: TextStyle(
                     color: AppColors.darkText,
                     fontSize: 30,
-                    fontFamily: 'Cairo',
+                    fontFamily: 'IBMPlexSansArabic',
                     fontWeight: FontWeight.w700,
                     height: 1.3,
                   ),
@@ -202,7 +202,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   style: TextStyle(
                     color: AppColors.secondaryText,
                     fontSize: 16,
-                    fontFamily: 'Cairo',
+                    fontFamily: 'IBMPlexSansArabic',
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -278,7 +278,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         style: TextStyle(
                           color: AppColors.darkText,
                           fontSize: 14,
-                          fontFamily: 'Cairo',
+                          fontFamily: 'IBMPlexSansArabic',
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -322,7 +322,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                 style: TextStyle(
                                   color: AppColors.white,
                                   fontSize: 18,
-                                  fontFamily: 'Cairo',
+                                  fontFamily: 'IBMPlexSansArabic',
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -362,7 +362,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             style: const TextStyle(
                               color: AppColors.primary,
                               fontSize: 14,
-                              fontFamily: 'Cairo',
+                              fontFamily: 'IBMPlexSansArabic',
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -393,7 +393,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       style: TextStyle(
                         color: AppColors.primary,
                         fontSize: 16,
-                        fontFamily: 'Cairo',
+                        fontFamily: 'IBMPlexSansArabic',
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -418,7 +418,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       style: TextStyle(
                         color: AppColors.darkText,
                         fontSize: 14,
-                        fontFamily: 'Cairo',
+                        fontFamily: 'IBMPlexSansArabic',
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -429,7 +429,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         style: TextStyle(
                           color: AppColors.primary,
                           fontSize: 14,
-                          fontFamily: 'Cairo',
+                          fontFamily: 'IBMPlexSansArabic',
                           fontWeight: FontWeight.w700,
                           decoration: TextDecoration.underline,
                         ),

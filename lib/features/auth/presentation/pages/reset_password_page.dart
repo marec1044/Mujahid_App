@@ -122,7 +122,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 style: TextStyle(
                   color: AppColors.darkText,
                   fontSize: 28,
-                  fontFamily: 'Cairo',
+                  fontFamily: 'IBMPlexSansArabic',
                   fontWeight: FontWeight.w700,
                   height: 1.35,
                 ),
@@ -137,7 +137,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   style: TextStyle(
                     color: AppColors.secondaryText,
                     fontSize: 15,
-                    fontFamily: 'Cairo',
+                    fontFamily: 'IBMPlexSansArabic',
                     fontWeight: FontWeight.w500,
                     height: 1.5,
                   ),
@@ -153,7 +153,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   keyboardType: TextInputType.emailAddress,
                   style: const TextStyle(
                     color: AppColors.darkText,
-                    fontFamily: 'Cairo',
+                    fontFamily: 'IBMPlexSansArabic',
                     fontWeight: FontWeight.w600,
                   ),
                   onChanged: (_) => setState(() {}),
@@ -161,7 +161,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     hintText: 'البريد الإلكتروني أو رقم الهاتف',
                     hintStyle: TextStyle(
                       color: AppColors.secondaryText,
-                      fontFamily: 'Cairo',
+                      fontFamily: 'IBMPlexSansArabic',
                       fontWeight: FontWeight.w500,
                     ),
                     suffixIcon: const Icon(
@@ -213,7 +213,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                       style: const TextStyle(
                         color: AppColors.primary,
                         fontSize: 12,
-                        fontFamily: 'Cairo',
+                        fontFamily: 'IBMPlexSansArabic',
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -253,7 +253,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                             style: TextStyle(
                               color: AppColors.white,
                               fontSize: 18,
-                              fontFamily: 'Cairo',
+                              fontFamily: 'IBMPlexSansArabic',
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -297,7 +297,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                                   ? AppColors.darkText
                                   : AppColors.primary,
                               fontSize: 14,
-                              fontFamily: 'Cairo',
+                              fontFamily: 'IBMPlexSansArabic',
                               fontWeight: FontWeight.w600,
                             ),
                           ),

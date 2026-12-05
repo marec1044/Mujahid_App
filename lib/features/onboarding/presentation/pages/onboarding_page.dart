@@ -131,7 +131,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppColors.darkText,
-                  fontFamily: 'Cairo',
+                  fontFamily: 'IBMPlexSansArabic',
                   fontSize: titleSize,
                   fontWeight: FontWeight.w700,
                   height: 1.5,
@@ -143,7 +143,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: AppColors.secondaryText,
-                  fontFamily: 'Cairo',
+                  fontFamily: 'IBMPlexSansArabic',
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                   height: 1.8,
@@ -200,7 +200,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
               text,
               textAlign: TextAlign.start,
               style: const TextStyle(
-                fontFamily: 'Cairo',
+                fontFamily: 'IBMPlexSansArabic',
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: AppColors.darkText,
@@ -280,7 +280,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     Text(
                       currentPage.buttonText,
                       style: const TextStyle(
-                        fontFamily: 'Cairo',
+                        fontFamily: 'IBMPlexSansArabic',
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
                         color: AppColors.white,
@@ -328,7 +328,7 @@ class _FeatureItem extends StatelessWidget {
           textAlign: TextAlign.center,
           style: const TextStyle(
             color: AppColors.darkText,
-            fontFamily: 'Cairo',
+            fontFamily: 'IBMPlexSansArabic',
             fontSize: 11,
             fontWeight: FontWeight.w600,
           ),

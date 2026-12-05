@@ -1,5 +1,7 @@
 abstract final class AppRoutes {
-  static const home = '/';
+  static const root = '/';
+  static const splash = '/splash';
+  static const home = '/home';
   static const settings = '/settings';
   static const prayer = '/prayer';
   static const quran = '/quran';
