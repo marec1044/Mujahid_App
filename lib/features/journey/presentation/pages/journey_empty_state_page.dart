@@ -4,14 +4,44 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/feature_page_shell.dart';
+import '../journey_mock_data.dart';
 import '../widgets/journey_background.dart';
 import '../widgets/journey_compact_header.dart';
 
-class JourneyEmptyStatePage extends StatelessWidget {
+class JourneyEmptyStatePage extends StatefulWidget {
   const JourneyEmptyStatePage({super.key});
 
   @override
+  State<JourneyEmptyStatePage> createState() => _JourneyEmptyStatePageState();
+}
+
+class _JourneyEmptyStatePageState extends State<JourneyEmptyStatePage> {
+  bool _redirectScheduled = false;
+
+  void _scheduleRedirectToHome() {
+    if (_redirectScheduled) return;
+    _redirectScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.go(AppRoutes.journeyHome, extra: journeyMockStartedBattle);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final route = ModalRoute.of(context);
+    final isCurrent = route?.isCurrent ?? true;
+    if (journeyMockHasStarted) {
+      // Never show the first-time empty state once a journey has started this
+      // session, even while the route is animating out.
+      if (isCurrent) _scheduleRedirectToHome();
+      // Avoid flashing the empty state while the redirect is pending.
+      return const FeaturePageShell(
+        currentDestination: null,
+        child: SizedBox.shrink(),
+      );
+    }
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
 

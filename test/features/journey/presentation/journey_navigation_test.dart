@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mujahid/app/router/app_routes.dart';
 import 'package:mujahid/features/journey/domain/entities/battle_type.dart';
+import 'package:mujahid/features/journey/presentation/journey_mock_data.dart';
 import 'package:mujahid/features/journey/presentation/pages/battle_selection_page.dart';
 import 'package:mujahid/features/journey/presentation/pages/journey_empty_state_page.dart';
 import 'package:mujahid/features/journey/presentation/pages/journey_home_page.dart';
@@ -62,6 +63,8 @@ Future<void> _back(WidgetTester tester) async {
 }
 
 void main() {
+  setUp(resetJourneyMockHistory);
+
   Future<GoRouter> pumpJourney(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1200, 2400);
     tester.view.devicePixelRatio = 1;
@@ -102,11 +105,12 @@ void main() {
 
     expect(router.state.uri.path, AppRoutes.journeyHome);
     expect(find.text('أقرأ قرآنًا يوميًا'), findsWidgets);
-    expect(find.text('قراءة جزء من القرآن'), findsOneWidget);
+    expect(find.text('قراءة جزء من القرآن كل يوم'), findsOneWidget);
+    expect(find.text('هل التزمت بمعركتك اليوم؟'), findsOneWidget);
     expect(find.text('فروض الصلاة'), findsNothing);
   });
 
-  testWidgets('Back returns through every Journey screen in reverse order', (
+  testWidgets('Back returns through Journey and re-entry opens Journey Home', (
     tester,
   ) async {
     final router = await pumpJourney(tester);
@@ -135,9 +139,77 @@ void main() {
     expect(find.text('أريد أن...'), findsOneWidget);
 
     await _back(tester);
-    expect(router.state.uri.path, AppRoutes.journey);
-    expect(find.text('لم تبدأ رحلتك بعد'), findsOneWidget);
+    await _frames(tester);
+    // Once a journey has started this session, re-entering Journey opens
+    // Journey Home instead of the first-time empty state.
+    expect(router.state.uri.path, AppRoutes.journeyHome);
+    expect(find.text('رحلتك الحالية'), findsOneWidget);
+    expect(find.text('لم تبدأ رحلتك بعد'), findsNothing);
   });
+
+  testWidgets('re-entering Journey after starting opens Journey Home', (
+    tester,
+  ) async {
+    final router = await pumpJourney(tester);
+
+    await tester.tap(find.text('ENTER_JOURNEY'));
+    await _frames(tester);
+    await tester.tap(find.text('اختر معركتك الأولى'));
+    await _frames(tester);
+    await tester.tap(find.text('أحافظ على الصلاة').first);
+    await _frames(tester);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'ابدأ رحلتي'));
+    await _frames(tester);
+    expect(router.state.uri.path, AppRoutes.journeyHome);
+
+    // Go back to Home and enter Journey again in the same app session.
+    router.go(AppRoutes.home);
+    await _frames(tester);
+    await tester.tap(find.text('ENTER_JOURNEY'));
+    await _frames(tester);
+
+    expect(router.state.uri.path, AppRoutes.journeyHome);
+    expect(find.text('رحلتك الحالية'), findsOneWidget);
+    expect(find.text('لم تبدأ رحلتك بعد'), findsNothing);
+    expect(find.text('أحافظ على الصلاة'), findsWidgets);
+  });
+
+  testWidgets(
+    'acknowledged relapse stays acknowledged after leaving/returning',
+    (tester) async {
+      final router = await pumpJourney(tester);
+
+      await tester.tap(find.text('ENTER_JOURNEY'));
+      await _frames(tester);
+      await tester.tap(find.text('اختر معركتك الأولى'));
+      await _frames(tester);
+      await tester.tap(find.text('أحافظ على الصلاة').first);
+      await _frames(tester);
+      await tester.tap(find.widgetWithText(ElevatedButton, 'ابدأ رحلتي'));
+      await _frames(tester);
+
+      await tester.tap(find.text('لم أستطع اليوم'));
+      await _frames(tester);
+      expect(find.text('لطيف مع نفسك، ثابت في طريقك'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'أكمل رحلتي'));
+      await _frames(tester);
+      expect(find.text('رسالة لك اليوم'), findsOneWidget);
+
+      // Leave Journey Home, then start it again from battle selection.
+      await _back(tester);
+      expect(router.state.uri.path, AppRoutes.battleSelection);
+      await tester.tap(find.widgetWithText(ElevatedButton, 'ابدأ رحلتي'));
+      await _frames(tester);
+
+      expect(router.state.uri.path, AppRoutes.journeyHome);
+      expect(journeyMockToday!.status, JourneyDayStatus.missed);
+      expect(find.text('رسالة لك اليوم'), findsOneWidget);
+      expect(find.text('لطيف مع نفسك، ثابت في طريقك'), findsNothing);
+      expect(find.text('سلسلتك القادمة تبدأ غدًا'), findsOneWidget);
+      expect(find.text('11 يومًا من الالتزام'), findsOneWidget);
+    },
+  );
 
   testWidgets('direct Journey Home entry falls back to the default battle', (
     tester,
@@ -163,6 +235,7 @@ void main() {
     await _frames(tester);
 
     expect(find.text('أحافظ على الصلاة'), findsWidgets);
-    expect(find.text('فروض الصلاة'), findsOneWidget);
+    expect(find.text('هل التزمت بمعركتك اليوم؟'), findsOneWidget);
+    expect(find.text('فروض الصلاة'), findsNothing);
   });
 }

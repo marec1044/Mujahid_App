@@ -6,15 +6,19 @@ import '../widgets/journey_background.dart';
 import '../widgets/journey_compact_header.dart';
 
 class JourneyProgressHistoryPage extends StatelessWidget {
-  const JourneyProgressHistoryPage({super.key, this.days = journeyMockHistory});
+  const JourneyProgressHistoryPage({super.key, this.days});
 
-  /// Injectable for testing the supported empty/partial states. Production
-  /// navigation always uses the shared static mock history.
-  final List<JourneyMockDay> days;
+  /// Injectable for testing the empty state and custom fixtures. Production
+  /// navigation always uses the shared mock history.
+  final List<JourneyMockDay>? days;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final history = days ?? journeyMockHistory;
+    // Newest first, so today is always at the top regardless of source order.
+    final ordered = List<JourneyMockDay>.of(history)
+      ..sort((a, b) => b.day.compareTo(a.day));
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: JourneyBackground(
@@ -28,7 +32,7 @@ class JourneyProgressHistoryPage extends StatelessWidget {
                 showBackButton: true,
               ),
               Expanded(
-                child: days.isEmpty
+                child: ordered.isEmpty
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(24),
@@ -45,10 +49,10 @@ class JourneyProgressHistoryPage extends StatelessWidget {
                       )
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-                        itemCount: days.length,
+                        itemCount: ordered.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (context, index) {
-                          return _HistoryRow(day: days[index]);
+                          return _HistoryRow(day: ordered[index]);
                         },
                       ),
               ),
@@ -76,19 +80,20 @@ class _HistoryRow extends StatelessWidget {
         AppColors.success.withValues(alpha: isDark ? 0.18 : 0.12),
         Icons.check_rounded,
       ),
-      JourneyDayStatus.partial => (
-        'جزئي',
-        isDark ? AppColors.warning : const Color(0xFFB7791F),
-        AppColors.warning.withValues(alpha: isDark ? 0.18 : 0.16),
-        Icons.remove_rounded,
-      ),
       JourneyDayStatus.missed => (
-        'فاتك',
+        // Calm neutral wording and colour; no blame, no alarm styling.
+        'لم يكتمل',
         scheme.onSurface.withValues(alpha: 0.62),
         isDark
             ? AppColors.white.withValues(alpha: 0.08)
             : AppColors.border.withValues(alpha: 0.35),
-        Icons.close_rounded,
+        Icons.remove_rounded,
+      ),
+      JourneyDayStatus.pending => (
+        'بانتظار تسجيلك',
+        isDark ? AppColors.gold : const Color(0xFF8A6A00),
+        AppColors.gold.withValues(alpha: isDark ? 0.16 : 0.14),
+        Icons.more_horiz_rounded,
       ),
       JourneyDayStatus.future => (
         'قادم',
@@ -166,48 +171,29 @@ class _HistoryRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 14, color: color),
+                const SizedBox(width: 4),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 11.5,
+                    fontFamily: 'Cairo',
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                  ),
                 ),
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(icon, size: 14, color: color),
-                    const SizedBox(width: 4),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 11.5,
-                        fontFamily: 'Cairo',
-                        fontWeight: FontWeight.w700,
-                        height: 1.2,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${day.completed}/${day.total}',
-                style: TextStyle(
-                  color: scheme.onSurface.withValues(alpha: 0.68),
-                  fontSize: 11.5,
-                  fontFamily: 'Cairo',
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

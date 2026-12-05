@@ -11,6 +11,9 @@ import '../../features/auth/presentation/pages/reset_password_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/journey/presentation/pages/battle_selection_page.dart';
 import '../../features/journey/presentation/pages/journey_empty_state_page.dart';
+import '../../features/challenge/presentation/pages/challenge_intro_page.dart';
+import '../../features/challenge/presentation/pages/challenge_daily_page.dart';
+import '../../features/challenge/presentation/pages/challenge_complete_page.dart';
 import '../../features/journey/domain/entities/battle_type.dart';
 import '../../features/journey/presentation/pages/journey_home_page.dart';
 import '../../features/journey/presentation/pages/journey_progress_history_page.dart';
@@ -33,7 +36,8 @@ final appRouter = GoRouter(
   refreshListenable: _goRouterRefreshStream,
   redirect: (context, state) {
     final isAuthenticated = _authRepository.currentUser != null;
-    final isAuthRoute = state.matchedLocation == AppRoutes.login ||
+    final isAuthRoute =
+        state.matchedLocation == AppRoutes.login ||
         state.matchedLocation == AppRoutes.register ||
         state.matchedLocation == AppRoutes.resetPassword;
 
@@ -63,14 +67,14 @@ final appRouter = GoRouter(
       builder: (context, state) => const ResetPasswordPage(),
     ),
     GoRoute(
-      path: AppRoutes.battleSelection,
-      name: 'battle-selection',
-      builder: (context, state) => const BattleSelectionPage(),
-    ),
-    GoRoute(
       path: AppRoutes.journey,
       name: 'journey',
       builder: (context, state) => const JourneyEmptyStatePage(),
+    ),
+    GoRoute(
+      path: AppRoutes.battleSelection,
+      name: 'battle-selection',
+      builder: (context, state) => const BattleSelectionPage(),
     ),
     GoRoute(
       path: AppRoutes.journeyHome,
@@ -85,6 +89,21 @@ final appRouter = GoRouter(
       path: AppRoutes.journeyProgressHistory,
       name: 'journey-progress-history',
       builder: (context, state) => const JourneyProgressHistoryPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.challenge,
+      name: 'challenge',
+      builder: (context, state) => const ChallengeIntroPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.challengeDaily,
+      name: 'challenge-daily',
+      builder: (context, state) => const ChallengeDailyPage(),
+    ),
+    GoRoute(
+      path: AppRoutes.challengeComplete,
+      name: 'challenge-complete',
+      builder: (context, state) => const ChallengeCompletePage(),
     ),
     for (final route in _featureRoutes)
       GoRoute(
@@ -111,7 +130,6 @@ const _featureRoutes =
         destination: MujahidDestination.quran,
       ),
       (name: 'adhkar', path: AppRoutes.adhkar, destination: null),
-      (name: 'challenge', path: AppRoutes.challenge, destination: null),
       (name: 'privacy', path: AppRoutes.privacy, destination: null),
       (
         name: 'smart-detection',

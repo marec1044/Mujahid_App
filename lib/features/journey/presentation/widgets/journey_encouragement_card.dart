@@ -101,33 +101,55 @@ class JourneyEncouragementCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            isRelapse
-                                ? 'لطيف مع نفسك، ثابت في طريقك'
-                                : 'رسالة لك اليوم',
-                            style: TextStyle(
-                              color: isDark
-                                  ? _darkSecondaryText
-                                  : scheme.onSurface.withValues(alpha: 0.68),
-                              fontSize: 11.5,
-                              fontFamily: 'Cairo',
-                              fontWeight: FontWeight.w600,
-                              height: 1.3,
+                          if (isRelapse) ...[
+                            Text(
+                              'تعثّر اليوم لا يمحو ما بنيته.',
+                              style: TextStyle(
+                                color: isDark ? _darkText : scheme.onSurface,
+                                fontSize: 16,
+                                fontFamily: 'Cairo',
+                                fontWeight: FontWeight.w700,
+                                height: 1.6,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            isRelapse
-                                ? 'وقعت النهارده؟ ولا يهمك... ارجع وكمل'
-                                : 'استمر، كل خطوة لها أثر',
-                            style: TextStyle(
-                              color: isDark ? _darkText : scheme.onSurface,
-                              fontSize: 16,
-                              fontFamily: 'Cairo',
-                              fontWeight: FontWeight.w700,
-                              height: 1.6,
+                            const SizedBox(height: 6),
+                            Text(
+                              'وقعت النهارده؟ ولا يهمك... ارجع وكمل.',
+                              style: TextStyle(
+                                color: isDark
+                                    ? _darkSecondaryText
+                                    : scheme.onSurface.withValues(alpha: 0.68),
+                                fontSize: 13,
+                                fontFamily: 'Cairo',
+                                fontWeight: FontWeight.w500,
+                                height: 1.6,
+                              ),
                             ),
-                          ),
+                          ] else ...[
+                            Text(
+                              'رسالة لك اليوم',
+                              style: TextStyle(
+                                color: isDark
+                                    ? _darkSecondaryText
+                                    : scheme.onSurface.withValues(alpha: 0.68),
+                                fontSize: 11.5,
+                                fontFamily: 'Cairo',
+                                fontWeight: FontWeight.w600,
+                                height: 1.3,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'استمر، كل خطوة لها أثر',
+                              style: TextStyle(
+                                color: isDark ? _darkText : scheme.onSurface,
+                                fontSize: 16,
+                                fontFamily: 'Cairo',
+                                fontWeight: FontWeight.w700,
+                                height: 1.6,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

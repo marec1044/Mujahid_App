@@ -4,8 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/battle_type.dart';
-import '../../domain/entities/goal.dart';
-import '../../domain/services/battle_goals_provider.dart';
 import '../../domain/services/battle_type_display.dart';
 import '../journey_mock_data.dart';
 import '../widgets/journey_background.dart';
@@ -16,11 +14,9 @@ import '../widgets/journey_streak_strip.dart';
 // Dark-only palette. Light Mode keeps its existing AppColors/theme values.
 const _darkSurface = Color(0xFF171F1F);
 const _darkSurfaceRaised = Color(0xFF1E2828);
-const _darkSurfaceMuted = Color(0xFF121919);
 const _darkBorder = Color(0xFF2C3837);
 const _darkText = Color(0xFFF2F6F5);
 const _darkSecondaryText = Color(0xFFB4C2BE);
-const _darkMutedText = Color(0xFF8B9B96);
 
 class JourneyHomePage extends StatefulWidget {
   const JourneyHomePage({super.key, this.battleType});
@@ -35,30 +31,28 @@ class JourneyHomePage extends StatefulWidget {
 
 class _JourneyHomePageState extends State<JourneyHomePage> {
   late final BattleType _battle;
-  late final List<_FakeGoal> _goals;
-  late final Map<String, bool> _completed;
 
   @override
   void initState() {
     super.initState();
     _battle = widget.battleType ?? BattleType.maintainPrayer;
-    final domainGoals = getGoalsForBattle(_battle);
-    _goals = [
-      for (var i = 0; i < domainGoals.length; i++) _goalView(domainGoals[i], i),
-    ];
-    // Static mock starting point: the first three (core) goals are done.
-    _completed = {for (var i = 0; i < _goals.length; i++) _goals[i].id: i < 3};
+    // TEMPORARY: once Journey Home is reached, remember the active battle for
+    // this app session so re-entering Journey does not show the empty state.
+    markJourneyMockStarted(_battle);
   }
 
-  void _toggleGoal(String id) {
-    setState(() => _completed[id] = !(_completed[id] ?? false));
+  void _setToday(JourneyDayStatus status) {
+    setJourneyTodayStatus(status);
+    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
-    final completed = _completed.values.where((done) => done).length;
-    final total = _goals.length;
-    final progress = total == 0 ? 0.0 : completed / total;
+    final today = journeyMockToday;
+    final status = today?.status ?? JourneyDayStatus.pending;
+    final progress = journeyMockConsistency;
+    final completedDays = journeyMockCompletedDays;
+    final elapsedDays = journeyMockElapsedDays;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -84,9 +78,7 @@ class _JourneyHomePageState extends State<JourneyHomePage> {
                           context.go(AppRoutes.home);
                         }
                       },
-                      trailing: _DayChip(
-                        dayNumber: journeyMockHistory.first.day,
-                      ),
+                      trailing: _DayChip(dayNumber: today?.day ?? 1),
                     ),
                   ),
                   SliverToBoxAdapter(
@@ -95,52 +87,48 @@ class _JourneyHomePageState extends State<JourneyHomePage> {
                       child: _JourneySummaryCard(
                         battleLabel: _battle.arabicLabel,
                         description: _battleDescription(_battle),
-                        completed: completed,
-                        total: total,
+                        completedDays: completedDays,
+                        elapsedDays: elapsedDays,
                         progress: progress,
                       ),
                     ),
                   ),
-                  SliverToBoxAdapter(
+                  const SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 26, 20, 14),
-                      child: const _SectionHeader(
-                        title: 'أهداف اليوم',
-                        caption: 'خطوات صغيرة، أثر عميق',
+                      padding: EdgeInsets.fromLTRB(20, 26, 20, 14),
+                      child: _SectionHeader(
+                        title: 'التزامي اليوم',
+                        caption: 'قرار واحد واضح كل يوم',
                       ),
                     ),
                   ),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-                      child: const JourneyEncouragementCard(),
+                      child: _CommitmentCard(
+                        battle: _battle,
+                        status: status,
+                        onChanged: _setToday,
+                      ),
                     ),
                   ),
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-                    sliver: SliverList(
-                      delegate: SliverChildBuilderDelegate((context, index) {
-                        final goal = _goals[index];
-                        final isLast = index == _goals.length - 1;
-                        return Column(
-                          children: [
-                            _GoalTile(
-                              goal: goal,
-                              completed: _completed[goal.id] ?? false,
-                              showDivider: !isLast,
-                              onToggle: () => _toggleGoal(goal.id),
-                            ),
-                            if (!isLast) const SizedBox(height: 8),
-                          ],
-                        );
-                      }, childCount: _goals.length),
-                    ),
-                  ),
-                  // Placed after goals: summary -> message -> goals -> streak stats gives
-                  // a natural "act now, then see progress" flow without crowding the top.
-                  const SliverToBoxAdapter(
+                  SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(20, 0, 20, 36),
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+                      child:
+                          status == JourneyDayStatus.missed &&
+                              !journeyMockRelapseAcknowledged
+                          ? JourneyEncouragementCard(
+                              type: JourneyMessageType.relapse,
+                              onContinue: () =>
+                                  setState(acknowledgeJourneyMockRelapse),
+                            )
+                          : const JourneyEncouragementCard(),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 36),
                       child: JourneyStreakStrip(),
                     ),
                   ),
@@ -207,15 +195,15 @@ class _JourneySummaryCard extends StatelessWidget {
   const _JourneySummaryCard({
     required this.battleLabel,
     required this.description,
-    required this.completed,
-    required this.total,
+    required this.completedDays,
+    required this.elapsedDays,
     required this.progress,
   });
 
   final String battleLabel;
   final String description;
-  final int completed;
-  final int total;
+  final int completedDays;
+  final int elapsedDays;
   final double progress;
 
   @override
@@ -331,8 +319,8 @@ class _JourneySummaryCard extends StatelessWidget {
                   const SizedBox(width: 14),
                   _CompactProgressRing(
                     progress: progress,
-                    completed: completed,
-                    total: total,
+                    completedDays: completedDays,
+                    elapsedDays: elapsedDays,
                   ),
                 ],
               ),
@@ -347,68 +335,98 @@ class _JourneySummaryCard extends StatelessWidget {
 class _CompactProgressRing extends StatelessWidget {
   const _CompactProgressRing({
     required this.progress,
-    required this.completed,
-    required this.total,
+    required this.completedDays,
+    required this.elapsedDays,
   });
 
   final double progress;
-  final int completed;
-  final int total;
+  final int completedDays;
+  final int elapsedDays;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return SizedBox(
-      width: 96,
-      height: 96,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          SizedBox(
-            width: 96,
-            height: 96,
-            child: CircularProgressIndicator(
-              value: progress.clamp(0.0, 1.0),
-              strokeWidth: 7,
-              strokeCap: StrokeCap.round,
-              backgroundColor: isDark
-                  ? _darkBorder.withValues(alpha: 0.95)
-                  : AppColors.sand.withValues(alpha: 0.18),
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.gold),
-            ),
-          ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
+    final disableAnimations = MediaQuery.of(context).disableAnimations;
+    final countLabel =
+        '${_arabicDigits(completedDays)} من ${_arabicDigits(elapsedDays)} يومًا';
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 104,
+          height: 104,
+          child: Stack(
+            alignment: Alignment.center,
             children: [
-              Text(
-                '${(progress * 100).round()}٪',
-                style: TextStyle(
-                  color: isDark ? _darkText : AppColors.white,
-                  fontSize: 21,
-                  fontFamily: 'Cairo',
-                  fontWeight: FontWeight.w800,
-                  height: 1.0,
+              ExcludeSemantics(
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0, end: progress.clamp(0.0, 1.0)),
+                  duration: disableAnimations
+                      ? Duration.zero
+                      : const Duration(milliseconds: 400),
+                  curve: Curves.easeOut,
+                  builder: (context, value, _) => SizedBox(
+                    width: 104,
+                    height: 104,
+                    child: CircularProgressIndicator(
+                      value: value,
+                      strokeWidth: 7,
+                      strokeCap: StrokeCap.round,
+                      backgroundColor: isDark
+                          ? _darkBorder.withValues(alpha: 0.95)
+                          : AppColors.sand.withValues(alpha: 0.18),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        AppColors.gold,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 3),
-              Text(
-                '$completed/$total',
-                style: TextStyle(
-                  color: isDark
-                      ? _darkSecondaryText
-                      : AppColors.sand.withValues(alpha: 0.88),
-                  fontSize: 11.5,
-                  fontFamily: 'Cairo',
-                  fontWeight: FontWeight.w700,
-                  height: 1.2,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Text(
+                  countLabel,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: isDark ? _darkText : AppColors.white,
+                    fontSize: 13.5,
+                    fontFamily: 'Cairo',
+                    fontWeight: FontWeight.w800,
+                    height: 1.25,
+                  ),
                 ),
               ),
             ],
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'أيام التزامك',
+          style: TextStyle(
+            color: isDark
+                ? _darkSecondaryText
+                : AppColors.sand.withValues(alpha: 0.88),
+            fontSize: 11.5,
+            fontFamily: 'Cairo',
+            fontWeight: FontWeight.w600,
+            height: 1.2,
+          ),
+        ),
+      ],
     );
   }
+}
+
+const _arabicIndicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+String _arabicDigits(int value) {
+  final digits = value.abs().toString();
+  final converted = digits
+      .split('')
+      .map((digit) => _arabicIndicDigits[int.parse(digit)])
+      .join();
+  return value < 0 ? '-$converted' : converted;
 }
 
 class _SectionHeader extends StatelessWidget {
@@ -461,51 +479,259 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// Decorative presentation details keyed by the domain goal IDs. All other
-/// battles fall back to a stable icon/subtitle so every battle renders fully.
-const _goalPresentation = <String, ({String subtitle, IconData icon})>{
-  'jn_prayer_fard': (
-    subtitle: 'أداء الصلوات الخمس في وقتها',
-    icon: Icons.mosque_outlined,
-  ),
-  'jn_prayer_fajr': (
-    subtitle: 'أداء صلاة الفجر في وقتها',
-    icon: Icons.wb_twilight_rounded,
-  ),
-  'jn_prayer_quran': (
-    subtitle: 'قراءة جزء واحد يومياً',
-    icon: Icons.menu_book_rounded,
-  ),
-  'jn_prayer_sunnah': (
-    subtitle: 'صلاة السنن القبلية والبعدية',
-    icon: Icons.auto_awesome_rounded,
-  ),
-  'jn_prayer_dhikr': (
-    subtitle: 'أذكار التسبيح والتحميد',
-    icon: Icons.spa_rounded,
-  ),
-};
+/// The single daily interaction: one clear yes/no about today's commitment.
+class _CommitmentCard extends StatelessWidget {
+  const _CommitmentCard({
+    required this.battle,
+    required this.status,
+    required this.onChanged,
+  });
 
-const _fallbackGoalIcons = <IconData>[
-  Icons.check_circle_outlined,
-  Icons.auto_awesome_rounded,
-  Icons.spa_rounded,
-  Icons.menu_book_rounded,
-  Icons.trending_up_rounded,
-];
+  final BattleType battle;
+  final JourneyDayStatus status;
+  final ValueChanged<JourneyDayStatus> onChanged;
 
-_FakeGoal _goalView(Goal goal, int index) {
-  final decoration = _goalPresentation[goal.id];
-  return _FakeGoal(
-    id: goal.id,
-    title: goal.title,
-    subtitle: decoration?.subtitle ?? 'خطوة يومية في رحلتك',
-    icon:
-        decoration?.icon ??
-        _fallbackGoalIcons[index % _fallbackGoalIcons.length],
-    isCore: goal.isCore,
-  );
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
+    final accent = isDark ? AppColors.gold : AppColors.primary;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: isDark ? _darkSurface : scheme.surface.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: isDark
+              ? _darkBorder
+              : scheme.outlineVariant.withValues(alpha: 0.55),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.28)
+                : AppColors.primary.withValues(alpha: 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? _darkSurfaceRaised
+                      : accent.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(
+                    color: isDark
+                        ? _darkBorder
+                        : accent.withValues(alpha: 0.20),
+                  ),
+                ),
+                child: Icon(
+                  _battleIcons[battle] ?? Icons.flag_rounded,
+                  color: isDark ? _darkSecondaryText : accent,
+                  size: 23,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      battle.arabicLabel,
+                      style: TextStyle(
+                        color: isDark ? _darkText : scheme.onSurface,
+                        fontSize: 15.5,
+                        fontFamily: 'Cairo',
+                        fontWeight: FontWeight.w800,
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      battle.arabicSubtitle,
+                      style: TextStyle(
+                        color: isDark
+                            ? _darkSecondaryText
+                            : scheme.onSurface.withValues(alpha: 0.68),
+                        fontSize: 12.5,
+                        fontFamily: 'Cairo',
+                        fontWeight: FontWeight.w500,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Divider(
+            height: 1,
+            color: isDark
+                ? _darkBorder.withValues(alpha: 0.7)
+                : scheme.outlineVariant.withValues(alpha: 0.45),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'هل التزمت بمعركتك اليوم؟',
+            style: TextStyle(
+              color: isDark ? _darkText : scheme.onSurface,
+              fontSize: 14.5,
+              fontFamily: 'Cairo',
+              fontWeight: FontWeight.w700,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _AnswerOption(
+                  key: const ValueKey('journey-answer-yes'),
+                  label: 'نعم، التزمت',
+                  icon: Icons.check_rounded,
+                  positive: true,
+                  selected: status == JourneyDayStatus.completed,
+                  onTap: () => onChanged(JourneyDayStatus.completed),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _AnswerOption(
+                  key: const ValueKey('journey-answer-no'),
+                  label: 'لم أستطع اليوم',
+                  icon: Icons.remove_rounded,
+                  positive: false,
+                  selected: status == JourneyDayStatus.missed,
+                  onTap: () => onChanged(JourneyDayStatus.missed),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
+
+class _AnswerOption extends StatelessWidget {
+  const _AnswerOption({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.positive,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool positive;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
+    // Missed days use a calm neutral treatment — never a red alarm.
+    final selectedColor = positive
+        ? AppColors.success
+        : (isDark
+              ? _darkSecondaryText
+              : scheme.onSurface.withValues(alpha: 0.78));
+    final foreground = selected
+        ? selectedColor
+        : (isDark
+              ? _darkSecondaryText
+              : scheme.onSurface.withValues(alpha: 0.72));
+    final background = selected
+        ? selectedColor.withValues(alpha: isDark ? 0.16 : 0.10)
+        : (isDark
+              ? _darkSurfaceRaised
+              : scheme.surfaceContainerHighest.withValues(alpha: 0.55));
+    final borderColor = selected
+        ? selectedColor.withValues(alpha: isDark ? 0.55 : 0.5)
+        : (isDark
+              ? _darkBorder
+              : scheme.outlineVariant.withValues(alpha: 0.55));
+
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: label,
+      child: ExcludeSemantics(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: borderColor, width: selected ? 1.4 : 1.1),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 12,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, size: 18, color: foreground),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: foreground,
+                          fontSize: 13,
+                          fontFamily: 'Cairo',
+                          fontWeight: FontWeight.w700,
+                          height: 1.2,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+const _battleIcons = <BattleType, IconData>{
+  BattleType.maintainPrayer: Icons.mosque_outlined,
+  BattleType.dailyQuran: Icons.menu_book_outlined,
+  BattleType.quitBadHabit: Icons.block_outlined,
+  BattleType.reduceSocialMedia: Icons.phone_android_outlined,
+  BattleType.wakeForFajr: Icons.wb_twilight_outlined,
+  BattleType.morningEveningAdhkar: Icons.auto_awesome_outlined,
+  BattleType.stopWastingTime: Icons.timer_outlined,
+  BattleType.followSunnah: Icons.favorite_outline,
+};
 
 const _battleDescriptions = <BattleType, String>{
   BattleType.maintainPrayer: 'كل صلاة تقرّبك أكثر إلى الثبات والسكينة.',
@@ -520,308 +746,3 @@ const _battleDescriptions = <BattleType, String>{
 
 String _battleDescription(BattleType battle) =>
     _battleDescriptions[battle] ?? battle.arabicSubtitle;
-
-class _FakeGoal {
-  final String id;
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final bool isCore;
-
-  const _FakeGoal({
-    required this.id,
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.isCore,
-  });
-}
-
-class _GoalTile extends StatelessWidget {
-  final _FakeGoal goal;
-  final bool completed;
-  final bool showDivider;
-  final VoidCallback onToggle;
-
-  const _GoalTile({
-    required this.goal,
-    required this.completed,
-    required this.showDivider,
-    required this.onToggle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scheme = Theme.of(context).colorScheme;
-    final goal = this.goal;
-
-    return Column(
-      children: [
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 240),
-          curve: Curves.easeOutCubic,
-          decoration: BoxDecoration(
-            color: completed
-                ? (isDark
-                      ? _darkSurfaceMuted
-                      : AppColors.primary.withValues(alpha: 0.04))
-                : (goal.isCore
-                      ? (isDark
-                            ? _darkSurface
-                            : scheme.surface.withValues(alpha: 0.92))
-                      : (isDark
-                            ? _darkSurfaceMuted
-                            : scheme.surfaceContainerHighest.withValues(
-                                alpha: 0.55,
-                              ))),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: completed
-                  ? (isDark
-                        ? AppColors.success.withValues(alpha: 0.28)
-                        : AppColors.primary.withValues(alpha: 0.18))
-                  : (goal.isCore
-                        ? (isDark
-                              ? _darkBorder
-                              : AppColors.primary.withValues(alpha: 0.22))
-                        : (isDark
-                              ? _darkBorder.withValues(alpha: 0.75)
-                              : AppColors.gold.withValues(alpha: 0.28))),
-              width: goal.isCore ? 1.4 : 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: isDark
-                    ? Colors.black.withValues(alpha: completed ? 0.20 : 0.30)
-                    : AppColors.primary.withValues(
-                        alpha: completed ? 0.04 : 0.06,
-                      ),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              splashColor: AppColors.primary.withValues(alpha: 0.04),
-              highlightColor: AppColors.primary.withValues(alpha: 0.02),
-              onTap: onToggle,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 16,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    _GoalLeadingIcon(
-                      icon: goal.icon,
-                      completed: completed,
-                      isCore: goal.isCore,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: AnimatedDefaultTextStyle(
-                                  duration: const Duration(milliseconds: 200),
-                                  style: TextStyle(
-                                    color: completed
-                                        ? (isDark
-                                              ? _darkMutedText
-                                              : AppColors.darkText.withValues(
-                                                  alpha: 0.55,
-                                                ))
-                                        : (isDark
-                                              ? _darkText
-                                              : AppColors.darkText),
-                                    fontSize: 15.5,
-                                    fontFamily: 'Cairo',
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.35,
-                                    decoration: completed
-                                        ? TextDecoration.lineThrough
-                                        : TextDecoration.none,
-                                    decorationColor: isDark
-                                        ? _darkMutedText.withValues(alpha: 0.7)
-                                        : AppColors.secondaryText.withValues(
-                                            alpha: 0.7,
-                                          ),
-                                    decorationThickness: 1.4,
-                                  ),
-                                  child: Text(goal.title),
-                                ),
-                              ),
-                              if (!goal.isCore) ...[
-                                const SizedBox(width: 8),
-                                const _OptionalBadge(),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            goal.subtitle,
-                            style: TextStyle(
-                              color: completed
-                                  ? (isDark
-                                        ? _darkSecondaryText.withValues(
-                                            alpha: 0.82,
-                                          )
-                                        : AppColors.secondaryText.withValues(
-                                            alpha: 0.72,
-                                          ))
-                                  : (isDark
-                                        ? _darkSecondaryText
-                                        : AppColors.secondaryText),
-                              fontSize: 12.5,
-                              fontFamily: 'Cairo',
-                              fontWeight: FontWeight.w500,
-                              height: 1.55,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    _CompletionIndicator(completed: completed),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (showDivider)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: Container(
-              height: 1,
-              color: AppColors.border.withValues(alpha: 0.0),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _GoalLeadingIcon extends StatelessWidget {
-  const _GoalLeadingIcon({
-    required this.icon,
-    required this.completed,
-    required this.isCore,
-  });
-
-  final IconData icon;
-  final bool completed;
-  final bool isCore;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent = isCore ? AppColors.primary : AppColors.gold;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      width: 46,
-      height: 46,
-      decoration: BoxDecoration(
-        color: completed
-            ? AppColors.success.withValues(alpha: 0.12)
-            : (isDark ? _darkSurfaceRaised : accent.withValues(alpha: 0.10)),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: completed
-              ? AppColors.success.withValues(alpha: isDark ? 0.30 : 0.35)
-              : (isDark ? _darkBorder : accent.withValues(alpha: 0.28)),
-        ),
-      ),
-      child: Icon(
-        completed ? Icons.check_rounded : icon,
-        size: 22,
-        color: completed
-            ? AppColors.success
-            : (isDark ? _darkSecondaryText : accent),
-      ),
-    );
-  }
-}
-
-class _OptionalBadge extends StatelessWidget {
-  const _OptionalBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: isDark
-            ? _darkSurfaceRaised
-            : AppColors.gold.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isDark ? _darkBorder : AppColors.gold.withValues(alpha: 0.30),
-        ),
-      ),
-      child: Text(
-        'اختياري',
-        style: TextStyle(
-          color: isDark ? _darkSecondaryText : AppColors.gold,
-          fontSize: 10.5,
-          fontFamily: 'Cairo',
-          fontWeight: FontWeight.w700,
-          height: 1.2,
-        ),
-      ),
-    );
-  }
-}
-
-class _CompletionIndicator extends StatelessWidget {
-  const _CompletionIndicator({required this.completed});
-
-  final bool completed;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
-      width: 28,
-      height: 28,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: completed
-            ? (isDark
-                  ? AppColors.success.withValues(alpha: 0.16)
-                  : AppColors.primary)
-            : Colors.transparent,
-        border: Border.all(
-          color: completed
-              ? (isDark
-                    ? AppColors.success.withValues(alpha: 0.60)
-                    : AppColors.primary)
-              : (isDark
-                    ? _darkBorder.withValues(alpha: 0.95)
-                    : AppColors.border.withValues(alpha: 0.9)),
-          width: 1.6,
-        ),
-      ),
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 180),
-        opacity: completed ? 1 : 0,
-        child: Icon(
-          Icons.check_rounded,
-          size: 16,
-          color: isDark ? AppColors.success : Colors.white,
-        ),
-      ),
-    );
-  }
-}
