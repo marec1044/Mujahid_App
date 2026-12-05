@@ -5,6 +5,8 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/fajr_companions/presentation/pages/fajr_companions_page.dart';
+import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../shared/widgets/feature_page_shell.dart';
 import '../../shared/widgets/mujahid_bottom_navigation_bar.dart';
@@ -20,9 +22,19 @@ final appRouter = GoRouter(
           SplashPage(returnTo: state.uri.queryParameters['returnTo']),
     ),
     GoRoute(
+      path: AppRoutes.root,
+      name: 'root',
+      builder: (context, state) => const HomePage(),
+    ),
+    GoRoute(
       path: AppRoutes.home,
       name: 'home',
       builder: (context, state) => const HomePage(),
+    ),
+    GoRoute(
+      path: AppRoutes.onboarding,
+      name: 'onboarding',
+      builder: (context, state) => const OnboardingPage(),
     ),
     GoRoute(
       path: AppRoutes.login,
@@ -45,6 +57,13 @@ final appRouter = GoRouter(
         name: route.name,
         builder: (context, state) => route.destination == MujahidDestination.ai
             ? const AssistantChatPage()
+            : route.name == 'fajr-companions'
+            ? FajrCompanionsPage(
+                openSessionId: state.uri.queryParameters['sessionId'],
+                openSessionExpiresAt: int.tryParse(
+                  state.uri.queryParameters['expiresAt'] ?? '',
+                ),
+              )
             : FeaturePageShell(currentDestination: route.destination),
       ),
   ],
@@ -86,6 +105,6 @@ const _featureRoutes =
       (
         name: 'fajr-companions',
         path: AppRoutes.fajrCompanions,
-        destination: MujahidDestination.prayerCompanions,
+        destination: null,
       ),
     ];

@@ -44,14 +44,14 @@ class AuthTextField extends StatelessWidget {
       validator: validator,
       style: const TextStyle(
         color: AppColors.darkText,
-        fontFamily: 'Cairo',
+        fontFamily: 'IBMPlexSansArabic',
         fontWeight: FontWeight.w600,
       ),
       decoration: InputDecoration(
         hintText: hintText,
         hintStyle: TextStyle(
           color: AppColors.secondaryText,
-          fontFamily: 'Cairo',
+          fontFamily: 'IBMPlexSansArabic',
           fontWeight: FontWeight.w500,
         ),
         prefixIcon: prefixIcon != null

@@ -30,8 +30,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  shared_preferences: ^2.3.3
   flutter_svg: ^2.3.2
+  shared_preferences: ^2.3.3
 
 
   # The following adds the Cupertino Icons font to your application.
@@ -42,6 +42,13 @@ dependencies:
   firebase_core: ^5.1.0
   firebase_auth: ^7.0.1
   google_sign_in: ^7.2.0
+  share_plus: ^13.3.1
+  cloud_firestore: ^7.1.0
+  firebase_messaging: ^17.0.1
+  cloud_functions: ^7.0.1
+  adhan: ^2.0.0+1
+  geolocator: ^14.0.1
+  hijri: 3.0.1
 
 dev_dependencies:
   flutter_test:
@@ -72,13 +79,6 @@ flutter:
       fonts:
         - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
           weight: 400
-    - family: Cairo
-      fonts:
-        - asset: assets/fonts/Cairo-Variable.ttf
-          weight: 200
-        - asset: assets/fonts/Cairo-Variable.ttf
-          weight: 700
-
   assets:
     - assets/
     - assets/animations/
@@ -86,6 +86,7 @@ flutter:
     - assets/icons/
     - assets/images/
     - assets/images/app/
+    - assets/images/app/music_resistance_hero.png
     - assets/images/features/
     - assets/images/features/adhkar/
     - assets/images/features/ai_assistant/

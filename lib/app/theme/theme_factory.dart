@@ -50,7 +50,7 @@ abstract final class ThemeFactory {
       scaffoldBackgroundColor: isDark
           ? AppColors.darkBackground
           : AppColors.lightBackground,
-      fontFamily: 'Cairo',
+      fontFamily: 'IBMPlexSansArabic',
       iconTheme: IconThemeData(color: scheme.primary),
       appBarTheme: AppBarTheme(
         backgroundColor: isDark
