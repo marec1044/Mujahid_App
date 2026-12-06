@@ -1,40 +1,111 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../shared/widgets/feature_page_shell.dart';
-import '../challenge_mock_data.dart';
+import '../../domain/challenge_constants.dart';
+import '../../domain/repositories/challenge_repository.dart';
+import '../../domain/services/challenge_derived.dart';
+import '../challenge_format.dart';
 import '../challenge_widgets.dart';
+import '../state/challenge_cubit.dart';
+import '../state/challenge_state.dart';
+import '../widgets/challenge_cubit_scope.dart';
 
 class ChallengeIntroPage extends StatefulWidget {
-  const ChallengeIntroPage({super.key});
+  const ChallengeIntroPage({super.key, this.uid, this.repository, this.clock});
+
+  /// Test/preview overrides. Production resolves the signed-in uid itself.
+  final String? uid;
+  final ChallengeRepository? repository;
+  final ChallengeClock? clock;
 
   @override
   State<ChallengeIntroPage> createState() => _ChallengeIntroPageState();
 }
 
 class _ChallengeIntroPageState extends State<ChallengeIntroPage> {
-  @override
-  void initState() {
-    super.initState();
-    ensureChallengeMockInitialized();
-  }
-
-  Future<void> _openChallenge(String route) async {
+  Future<void> _openChallenge(BuildContext context, String route) async {
     await context.push(route);
     if (!mounted) return;
     setState(() {});
   }
 
-  void _startChallenge() {
-    startChallengeMock();
-    _openChallenge(AppRoutes.challengeDaily);
+  Future<void> _startChallenge(BuildContext context) async {
+    final cubit = context.read<ChallengeCubit>();
+    await cubit.startChallenge();
+    if (!mounted || cubit.state is ChallengeError) return;
+    if (!context.mounted) return;
+    await _openChallenge(context, AppRoutes.challengeDaily);
+  }
+
+  Future<void> _confirmEndChallenge(BuildContext context) async {
+    final cubit = context.read<ChallengeCubit>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('إنهاء التحدي؟'),
+        content: const Text(
+          'تقدر تبدأ تحديًا جديدًا في أي وقت، وتقدمك الحالي يبقى محفوظًا.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('تراجع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('أنهِ التحدي'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    await cubit.endActiveChallenge();
   }
 
   @override
   Widget build(BuildContext context) {
-    final started = challengeMockHasStarted;
-    final complete = challengeMockIsComplete;
+    return ChallengeCubitScope(
+      uid: widget.uid,
+      repository: widget.repository,
+      clock: widget.clock,
+      builder: (context) => BlocBuilder<ChallengeCubit, ChallengeState>(
+        builder: (context, state) => _scaffold(context, state),
+      ),
+    );
+  }
+
+  Widget _scaffold(BuildContext context, ChallengeState state) {
+    final body = switch (state) {
+      ChallengeLoading() => const ChallengeStatusView(
+        loading: true,
+        icon: Icons.hourglass_empty_rounded,
+        title: 'نحضّر تحديك',
+        message: 'لحظات ونعرض لك حالة تحديك.',
+      ),
+      ChallengeError(:final message) => ChallengeStatusView(
+        icon: Icons.cloud_off_rounded,
+        title: 'تعذّر تحميل تحديك',
+        message: message,
+        actionLabel: 'حاول مرة أخرى',
+        onAction: () => context.read<ChallengeCubit>().retry(),
+      ),
+      ChallengeNotStarted() => ListView(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+        children: _notStarted(context),
+      ),
+      ChallengeInProgress(:final data) => ListView(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+        children: _inProgress(context, data),
+      ),
+      ChallengeCompleted(:final data) => ListView(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+        children: _completed(context, data),
+      ),
+    };
 
     return FeaturePageShell(
       currentDestination: null,
@@ -52,19 +123,7 @@ class _ChallengeIntroPageState extends State<ChallengeIntroPage> {
                   title: 'تحدي ٣٠ يوم',
                   subtitle: 'ثلاثون يومًا من الثبات',
                 ),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-                    children: [
-                      if (!started)
-                        ..._notStarted()
-                      else if (!complete)
-                        ..._inProgress()
-                      else
-                        ..._completed(),
-                    ],
-                  ),
-                ),
+                Expanded(child: body),
               ],
             ),
           ),
@@ -73,7 +132,7 @@ class _ChallengeIntroPageState extends State<ChallengeIntroPage> {
     );
   }
 
-  List<Widget> _notStarted() => [
+  List<Widget> _notStarted(BuildContext context) => [
     const _IntroHeroCard(),
     const SizedBox(height: 26),
     const ChallengeSectionHeader(
@@ -90,22 +149,28 @@ class _ChallengeIntroPageState extends State<ChallengeIntroPage> {
     const SizedBox(height: 14),
     const ChallengeTaskPreviewList(titles: kChallengeTasks),
     const SizedBox(height: 22),
-    ChallengePrimaryButton(label: 'ابدأ التحدي', onPressed: _startChallenge),
-  ];
-
-  List<Widget> _inProgress() => [
-    _ContinueCard(
-      day: challengeMockCurrentDay,
-      totalDone: challengeMockTotalTasksDone,
-      percent: challengeMockOverallPercent,
-      progress: challengeMockOverallProgress,
-      onContinue: () => _openChallenge(AppRoutes.challengeDaily),
+    ChallengePrimaryButton(
+      label: 'ابدأ التحدي',
+      onPressed: () => _startChallenge(context),
     ),
   ];
 
-  List<Widget> _completed() => [
+  List<Widget> _inProgress(BuildContext context, ChallengeData data) => [
+    _ContinueCard(
+      day: data.currentDay,
+      totalDone: data.totalTasksDone,
+      percent: data.overallPercent,
+      progress: data.overallProgress,
+      onContinue: () => _openChallenge(context, AppRoutes.challengeDaily),
+      onEndChallenge: () => _confirmEndChallenge(context),
+    ),
+  ];
+
+  List<Widget> _completed(BuildContext context, ChallengeData data) => [
     _CompletedCard(
-      onViewAchievement: () => _openChallenge(AppRoutes.challengeComplete),
+      onViewAchievement: () =>
+          _openChallenge(context, AppRoutes.challengeComplete),
+      onEndChallenge: () => _confirmEndChallenge(context),
     ),
   ];
 }
@@ -286,6 +351,7 @@ class _ContinueCard extends StatelessWidget {
     required this.percent,
     required this.progress,
     required this.onContinue,
+    required this.onEndChallenge,
   });
 
   final int day;
@@ -293,6 +359,7 @@ class _ContinueCard extends StatelessWidget {
   final int percent;
   final double progress;
   final VoidCallback onContinue;
+  final VoidCallback onEndChallenge;
 
   @override
   Widget build(BuildContext context) {
@@ -363,6 +430,11 @@ class _ContinueCard extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           ChallengePrimaryButton(label: 'أكمل التحدي', onPressed: onContinue),
+          const SizedBox(height: 6),
+          TextButton(
+            onPressed: onEndChallenge,
+            child: const Text('إنهاء التحدي'),
+          ),
         ],
       ),
     );
@@ -370,9 +442,13 @@ class _ContinueCard extends StatelessWidget {
 }
 
 class _CompletedCard extends StatelessWidget {
-  const _CompletedCard({required this.onViewAchievement});
+  const _CompletedCard({
+    required this.onViewAchievement,
+    required this.onEndChallenge,
+  });
 
   final VoidCallback onViewAchievement;
+  final VoidCallback onEndChallenge;
 
   @override
   Widget build(BuildContext context) {
@@ -418,6 +494,11 @@ class _CompletedCard extends StatelessWidget {
           ChallengePrimaryButton(
             label: 'عرض إنجازك',
             onPressed: onViewAchievement,
+          ),
+          const SizedBox(height: 6),
+          TextButton(
+            onPressed: onEndChallenge,
+            child: const Text('إنهاء التحدي'),
           ),
         ],
       ),

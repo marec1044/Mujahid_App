@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/battle_type.dart';
+import '../../domain/repositories/journey_repository.dart';
 import '../../domain/services/battle_type_display.dart';
+import '../../domain/services/journey_derived.dart';
+import '../state/journey_cubit.dart';
+import '../state/journey_state.dart';
 import '../widgets/journey_background.dart';
 import '../widgets/journey_compact_header.dart';
+import '../widgets/journey_cubit_scope.dart';
+import '../widgets/journey_status_view.dart';
 
 const _darkSurface = Color(0xFF171F1F);
 const _darkSurfaceRaised = Color(0xFF1E2828);
@@ -16,7 +23,11 @@ const _darkSecondaryText = Color(0xFFB4C2BE);
 const _darkMutedText = Color(0xFF8B9B96);
 
 class BattleSelectionPage extends StatefulWidget {
-  const BattleSelectionPage({super.key});
+  const BattleSelectionPage({super.key, this.uid, this.repository, this.clock});
+
+  final String? uid;
+  final JourneyRepository? repository;
+  final JourneyClock? clock;
 
   @override
   State<BattleSelectionPage> createState() => _BattleSelectionPageState();
@@ -24,6 +35,7 @@ class BattleSelectionPage extends StatefulWidget {
 
 class _BattleSelectionPageState extends State<BattleSelectionPage> {
   BattleType? _selectedBattle;
+  bool _starting = false;
 
   static const List<_BattleOption> _battles = [
     _BattleOption(
@@ -70,6 +82,22 @@ class _BattleSelectionPageState extends State<BattleSelectionPage> {
 
   @override
   Widget build(BuildContext context) {
+    return JourneyCubitScope(
+      uid: widget.uid,
+      repository: widget.repository,
+      clock: widget.clock,
+      builder: (context) => BlocBuilder<JourneyCubit, JourneyState>(
+        builder: (context, state) {
+          if (state is JourneyError) {
+            return _errorScaffold(context, state.message);
+          }
+          return _selectionScaffold(context);
+        },
+      ),
+    );
+  }
+
+  Widget _selectionScaffold(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -83,13 +111,7 @@ class _BattleSelectionPageState extends State<BattleSelectionPage> {
                 title: 'أريد أن...',
                 subtitle: 'اختر الخطوة التي تريد البدء بها',
                 showBackButton: true,
-                onBackPressed: () {
-                  if (context.canPop()) {
-                    context.pop();
-                  } else {
-                    context.go(AppRoutes.journey);
-                  }
-                },
+                onBackPressed: () => _back(context),
               ),
               Expanded(
                 child: Padding(
@@ -127,12 +149,9 @@ class _BattleSelectionPageState extends State<BattleSelectionPage> {
                   width: double.infinity,
                   height: 56,
                   child: ElevatedButton(
-                    onPressed: _selectedBattle == null
+                    onPressed: _selectedBattle == null || _starting
                         ? null
-                        : () => context.push(
-                            AppRoutes.journeyHome,
-                            extra: _selectedBattle,
-                          ),
+                        : () => _startJourney(context),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _selectedBattle == null
                           ? (isDark ? _darkSurfaceRaised : AppColors.border)
@@ -155,7 +174,9 @@ class _BattleSelectionPageState extends State<BattleSelectionPage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          _selectedBattle == null
+                          _starting
+                              ? 'جارٍ البدء...'
+                              : _selectedBattle == null
                               ? 'اختر معركة للبدء'
                               : 'ابدأ رحلتي',
                           style: const TextStyle(
@@ -176,6 +197,57 @@ class _BattleSelectionPageState extends State<BattleSelectionPage> {
         ),
       ),
     );
+  }
+
+  Widget _errorScaffold(BuildContext context, String message) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: JourneyBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              JourneyCompactHeader(
+                title: 'أريد أن...',
+                subtitle: 'اختر الخطوة التي تريد البدء بها',
+                showBackButton: true,
+                onBackPressed: () => _back(context),
+              ),
+              Expanded(
+                child: JourneyStatusView(
+                  icon: Icons.cloud_off_rounded,
+                  title: 'تعذّر تحميل المعركة',
+                  message: message,
+                  actionLabel: 'حاول مرة أخرى',
+                  onAction: () => context.read<JourneyCubit>().retry(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _back(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.journey);
+    }
+  }
+
+  Future<void> _startJourney(BuildContext context) async {
+    final battle = _selectedBattle;
+    if (battle == null || _starting) return;
+    setState(() => _starting = true);
+    final cubit = context.read<JourneyCubit>();
+    await cubit.startJourney(battle);
+    if (!mounted) return;
+    setState(() => _starting = false);
+    if (cubit.state is! JourneyError && context.mounted) {
+      context.go(AppRoutes.journeyHome);
+    }
   }
 }
 

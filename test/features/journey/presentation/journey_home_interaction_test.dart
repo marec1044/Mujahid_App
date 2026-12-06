@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mujahid/features/journey/data/repositories/fake_journey_repository.dart';
 import 'package:mujahid/features/journey/domain/entities/battle_type.dart';
-import 'package:mujahid/features/journey/presentation/journey_mock_data.dart';
+import 'package:mujahid/features/journey/domain/entities/day_answer.dart';
 import 'package:mujahid/features/journey/presentation/pages/journey_home_page.dart';
+
+import '../test_support.dart';
 
 Future<void> _frames(WidgetTester tester) async {
   for (var i = 0; i < 3; i++) {
@@ -10,15 +13,31 @@ Future<void> _frames(WidgetTester tester) async {
   }
 }
 
+Future<DayAnswer?> _todayAnswer(FakeJourneyRepository repository) async {
+  final journey = await repository.watchActiveJourney().first;
+  if (journey == null) return null;
+  final answers = await repository.watchDayAnswers(journey.id).first;
+  for (final answer in answers) {
+    if (answer.date == DateTime(2026, 12, 5)) return answer;
+  }
+  return null;
+}
+
 Future<void> pumpHome(
   WidgetTester tester, {
   BattleType? battleType,
   Brightness brightness = Brightness.light,
   bool disableAnimations = false,
+  FakeJourneyRepository? repository,
 }) async {
   tester.view.physicalSize = const Size(1200, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final resolvedRepository =
+      repository ??
+      day15Repository(battleType: battleType ?? BattleType.maintainPrayer);
+  if (repository == null) addTearDown(resolvedRepository.dispose);
+
   await tester.pumpWidget(
     MaterialApp(
       theme: ThemeData(brightness: brightness),
@@ -27,22 +46,18 @@ Future<void> pumpHome(
           data: MediaQuery.of(
             context,
           ).copyWith(disableAnimations: disableAnimations),
-          child: JourneyHomePage(battleType: battleType),
+          child: JourneyHomePage(
+            battleType: battleType,
+            uid: 'test-user',
+            repository: resolvedRepository,
+            clock: testClock(),
+          ),
         ),
       ),
     ),
   );
   await _frames(tester);
 }
-
-void setHistory(List<JourneyMockDay> days) {
-  journeyMockHistory
-    ..clear()
-    ..addAll(days);
-}
-
-JourneyMockDay day(int number, JourneyDayStatus status, {String? date}) =>
-    JourneyMockDay(day: number, date: date ?? 'يوم $number', status: status);
 
 /// Reads the `selected` semantics flag of one answer button.
 bool answerSelected(WidgetTester tester, String key) {
@@ -58,8 +73,6 @@ bool answerSelected(WidgetTester tester, String key) {
 }
 
 void main() {
-  setUp(resetJourneyMockHistory);
-
   group('single daily commitment', () {
     testWidgets('today starts pending with one yes/no question, no checklist', (
       tester,
@@ -103,18 +116,24 @@ void main() {
     testWidgets(
       'selection appears only after a tap and switching still works',
       (tester) async {
-        await pumpHome(tester);
+        final repository = day15Repository();
+        addTearDown(repository.dispose);
+        await pumpHome(tester, repository: repository);
 
         await tester.tap(find.text('نعم، التزمت'));
         await _frames(tester);
         expect(answerSelected(tester, 'journey-answer-yes'), isTrue);
         expect(answerSelected(tester, 'journey-answer-no'), isFalse);
+        expect(
+          (await _todayAnswer(repository))?.answer,
+          DayAnswerValue.completed,
+        );
 
         await tester.tap(find.text('لم أستطع اليوم'));
         await _frames(tester);
         expect(answerSelected(tester, 'journey-answer-yes'), isFalse);
         expect(answerSelected(tester, 'journey-answer-no'), isTrue);
-        expect(journeyMockToday!.status, JourneyDayStatus.missed);
+        expect((await _todayAnswer(repository))?.answer, DayAnswerValue.missed);
       },
     );
 
@@ -168,7 +187,6 @@ void main() {
       await tester.tap(find.text('نعم، التزمت'));
       await _frames(tester);
 
-      expect(journeyMockToday!.status, JourneyDayStatus.completed);
       expect(find.text('12 يومًا من الالتزام'), findsOneWidget);
       expect(find.text('سلسلة حالية: 6 أيام'), findsOneWidget);
       expect(find.text('١٢ من ١٥ يومًا'), findsOneWidget);
@@ -184,7 +202,6 @@ void main() {
       await tester.tap(find.text('لم أستطع اليوم'));
       await _frames(tester);
 
-      expect(journeyMockToday!.status, JourneyDayStatus.missed);
       // Total completed days never reset.
       expect(find.text('11 يومًا من الالتزام'), findsOneWidget);
       expect(find.text('سلسلتك القادمة تبدأ غدًا'), findsOneWidget);
@@ -205,7 +222,7 @@ void main() {
       expect(find.text('رسالة لك اليوم'), findsNothing);
     });
 
-    testWidgets('acknowledging relapse persists after re-entering the screen', (
+    testWidgets('acknowledging the relapse message restores the regular card', (
       tester,
     ) async {
       await pumpHome(tester);
@@ -217,18 +234,9 @@ void main() {
       await tester.tap(find.widgetWithText(ElevatedButton, 'أكمل رحلتي'));
       await _frames(tester);
 
-      expect(journeyMockToday!.status, JourneyDayStatus.missed);
       expect(find.text('لطيف مع نفسك، ثابت في طريقك'), findsNothing);
       expect(find.text('رسالة لك اليوم'), findsOneWidget);
       expect(find.text('سلسلتك القادمة تبدأ غدًا'), findsOneWidget);
-
-      // Recreate the screen, as if the user left and came back.
-      await pumpHome(tester);
-      expect(journeyMockToday!.status, JourneyDayStatus.missed);
-      expect(find.text('لطيف مع نفسك، ثابت في طريقك'), findsNothing);
-      expect(find.text('رسالة لك اليوم'), findsOneWidget);
-      expect(find.text('سلسلتك القادمة تبدأ غدًا'), findsOneWidget);
-      expect(find.text('11 يومًا من الالتزام'), findsOneWidget);
     });
 
     testWidgets('completed → missed → completed stays coherent', (
@@ -275,8 +283,9 @@ void main() {
     });
 
     testWidgets('first day pending never divides by zero', (tester) async {
-      setHistory([day(1, JourneyDayStatus.pending)]);
-      await pumpHome(tester);
+      final repository = firstDayRepository();
+      addTearDown(repository.dispose);
+      await pumpHome(tester, repository: repository);
 
       expect(find.text('0 يوم من الالتزام'), findsOneWidget);
       expect(find.text('سلسلة حالية: 0 أيام'), findsOneWidget);
@@ -287,13 +296,9 @@ void main() {
     testWidgets('all past days missed shows calm zeros and no crash', (
       tester,
     ) async {
-      setHistory([
-        day(4, JourneyDayStatus.pending),
-        day(3, JourneyDayStatus.missed),
-        day(2, JourneyDayStatus.missed),
-        day(1, JourneyDayStatus.missed),
-      ]);
-      await pumpHome(tester);
+      final repository = allPastMissedRepository();
+      addTearDown(repository.dispose);
+      await pumpHome(tester, repository: repository);
 
       expect(find.text('0 يوم من الالتزام'), findsOneWidget);
       expect(find.text('سلسلة حالية: 0 أيام'), findsOneWidget);
@@ -313,10 +318,9 @@ void main() {
     });
 
     testWidgets('all days completed shows full consistency', (tester) async {
-      setHistory([
-        for (var i = 5; i >= 1; i--) day(i, JourneyDayStatus.completed),
-      ]);
-      await pumpHome(tester);
+      final repository = allCompletedRepository();
+      addTearDown(repository.dispose);
+      await pumpHome(tester, repository: repository);
 
       expect(find.text('5 أيام من الالتزام'), findsOneWidget);
       expect(find.text('سلسلة حالية: 5 أيام'), findsOneWidget);
@@ -326,10 +330,13 @@ void main() {
     testWidgets('selected battle drives the commitment in dark mode', (
       tester,
     ) async {
+      final repository = day15Repository(battleType: BattleType.wakeForFajr);
+      addTearDown(repository.dispose);
       await pumpHome(
         tester,
         battleType: BattleType.wakeForFajr,
         brightness: Brightness.dark,
+        repository: repository,
       );
 
       expect(find.text('أستيقظ للفجر'), findsWidgets);

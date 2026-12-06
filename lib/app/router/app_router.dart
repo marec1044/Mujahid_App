@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -8,15 +9,17 @@ import '../../features/auth/data/repositories/auth_repository_impl.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
+import '../../features/challenge/presentation/pages/challenge_complete_page.dart';
+import '../../features/challenge/presentation/pages/challenge_daily_page.dart';
+import '../../features/challenge/presentation/pages/challenge_intro_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/journey/domain/entities/battle_type.dart';
 import '../../features/journey/presentation/pages/battle_selection_page.dart';
 import '../../features/journey/presentation/pages/journey_empty_state_page.dart';
-import '../../features/challenge/presentation/pages/challenge_intro_page.dart';
-import '../../features/challenge/presentation/pages/challenge_daily_page.dart';
-import '../../features/challenge/presentation/pages/challenge_complete_page.dart';
-import '../../features/journey/domain/entities/battle_type.dart';
 import '../../features/journey/presentation/pages/journey_home_page.dart';
 import '../../features/journey/presentation/pages/journey_progress_history_page.dart';
+import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../shared/widgets/feature_page_shell.dart';
 import '../../shared/widgets/mujahid_bottom_navigation_bar.dart';
 import 'app_routes.dart';
@@ -32,20 +35,35 @@ final _authRepository = AuthRepositoryImpl(
 final _goRouterRefreshStream = GoRouterRefreshStream();
 
 final appRouter = GoRouter(
-  initialLocation: AppRoutes.login,
+  initialLocation: AppRoutes.splash,
   refreshListenable: _goRouterRefreshStream,
   redirect: (context, state) {
-    final isAuthenticated = _authRepository.currentUser != null;
+    final isSplash = state.matchedLocation == AppRoutes.splash;
     final isAuthRoute =
         state.matchedLocation == AppRoutes.login ||
         state.matchedLocation == AppRoutes.register ||
         state.matchedLocation == AppRoutes.resetPassword;
 
+    // The splash screen owns its own timing and then navigates to the
+    // requested destination. Redirecting it early would skip the intro.
+    if (isSplash) return null;
+
+    // Firebase is initialized asynchronously after the app starts. Until it is
+    // ready, leave routing alone rather than touching FirebaseAuth.
+    if (Firebase.apps.isEmpty) return null;
+
+    final isAuthenticated = _authRepository.currentUser != null;
     if (!isAuthenticated && !isAuthRoute) return AppRoutes.login;
     if (isAuthenticated && isAuthRoute) return AppRoutes.home;
     return null;
   },
   routes: [
+    GoRoute(
+      path: AppRoutes.splash,
+      name: 'splash',
+      builder: (context, state) =>
+          SplashPage(returnTo: state.uri.queryParameters['returnTo']),
+    ),
     GoRoute(
       path: AppRoutes.home,
       name: 'home',
@@ -109,9 +127,11 @@ final appRouter = GoRouter(
       GoRoute(
         path: route.path,
         name: route.name,
-        builder: (context, state) => route.destination == MujahidDestination.ai
-            ? const AssistantChatPage()
-            : FeaturePageShell(currentDestination: route.destination),
+        builder: (context, state) => switch (route.destination) {
+          MujahidDestination.ai => const AssistantChatPage(),
+          MujahidDestination.settings => const SettingsPage(),
+          _ => FeaturePageShell(currentDestination: route.destination),
+        },
       ),
   ],
 );

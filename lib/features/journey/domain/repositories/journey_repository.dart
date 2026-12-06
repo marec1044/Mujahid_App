@@ -1,21 +1,28 @@
 import '../entities/battle_type.dart';
-import '../entities/daily_progress.dart';
+import '../entities/day_answer.dart';
 import '../entities/journey.dart';
 
+/// Persistence contract for the single personal Journey.
+///
+/// Only explicit [DayAnswer]s are stored. Day number, elapsed days, pending,
+/// future and streak are all derived elsewhere from dates.
 abstract interface class JourneyRepository {
-  Future<Journey?> getActiveJourney();
+  /// Streams the most recent active journey, or null when none is active.
+  Stream<Journey?> watchActiveJourney();
 
+  /// Starts a new active journey. Any previously active journey is ended.
   Future<Journey> startJourney(BattleType battleType);
 
-  Future<DailyProgress?> getTodayProgress(String journeyId);
+  /// Ends the current active journey.
+  ///
+  /// Throws [StateError] when no journey is active.
+  Future<void> endActiveJourney();
 
-  Future<void> toggleGoalCompletion(
-    String journeyId,
-    String goalId,
-    bool isCompleted,
-  );
+  /// Records or replaces today's answer for the active journey.
+  ///
+  /// Throws [StateError] when no journey is active.
+  Future<void> answerToday(bool completed);
 
-  Future<List<DailyProgress>> getProgressHistory(String journeyId);
-
-  Stream<Journey?> watchActiveJourney();
+  /// Streams the explicit answers for [journeyId], oldest date first.
+  Stream<List<DayAnswer>> watchDayAnswers(String journeyId);
 }

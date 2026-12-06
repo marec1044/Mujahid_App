@@ -5,7 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mujahid/app/router/app_routes.dart';
 import 'package:mujahid/app/theme/theme_factory.dart';
-import 'package:mujahid/features/challenge/presentation/challenge_mock_data.dart';
+import 'package:mujahid/features/challenge/data/repositories/fake_challenge_repository.dart';
+import 'package:mujahid/features/challenge/domain/challenge_constants.dart';
+import 'package:mujahid/features/challenge/domain/entities/task_record.dart';
+import 'package:mujahid/features/challenge/domain/services/challenge_derived.dart';
+import 'package:mujahid/features/challenge/presentation/challenge_format.dart';
 import 'package:mujahid/features/challenge/presentation/challenge_plural.dart';
 import 'package:mujahid/features/challenge/presentation/challenge_widgets.dart';
 import 'package:mujahid/features/challenge/presentation/pages/challenge_complete_page.dart';
@@ -13,6 +17,69 @@ import 'package:mujahid/features/challenge/presentation/pages/challenge_daily_pa
 import 'package:mujahid/features/challenge/presentation/pages/challenge_intro_page.dart';
 
 final _fixedNow = DateTime(2026, 12, 5, 10, 30);
+
+late FakeChallengeRepository _repository;
+final List<FakeChallengeRepository> _ownedRepositories = [];
+
+DateTime _dateOnly(DateTime value) =>
+    DateTime(value.year, value.month, value.day);
+
+int _previewCompleted(int zeroBasedDay) => switch (zeroBasedDay % 7) {
+  0 || 1 || 2 => 5,
+  3 => 3,
+  4 => 0,
+  5 => 4,
+  _ => 2,
+};
+
+List<TaskRecord> _previewRecords({
+  required int startOffsetDays,
+  bool seedPastDays = true,
+}) {
+  if (!seedPastDays) return const [];
+  return [
+    for (
+      var index = 0;
+      index < startOffsetDays && index < kChallengeDayCount;
+      index++
+    )
+      for (final task in ChallengeTask.values.take(_previewCompleted(index)))
+        TaskRecord(dayIndex: index + 1, task: task, done: true),
+  ];
+}
+
+List<TaskRecord> _fullDay(int dayIndex) => [
+  for (final task in ChallengeTask.values)
+    TaskRecord(dayIndex: dayIndex, task: task, done: true),
+];
+
+FakeChallengeRepository _newRepository() {
+  final repository = FakeChallengeRepository(clock: () => _fixedNow);
+  _ownedRepositories.add(repository);
+  return repository;
+}
+
+void _resetChallenge({
+  int? startOffsetDays,
+  bool seedPastDays = true,
+  Iterable<TaskRecord> extraRecords = const [],
+}) {
+  _repository = _newRepository();
+  if (startOffsetDays == null) return;
+
+  final today = _dateOnly(_fixedNow);
+  final start = DateTime(today.year, today.month, today.day - startOffsetDays);
+  _repository.seedActiveChallenge(
+    startDate: start,
+    records: [
+      ..._previewRecords(
+        startOffsetDays: startOffsetDays,
+        seedPastDays: seedPastDays,
+      ),
+      ...extraRecords,
+    ],
+  );
+}
 
 GoRouter _buildRouter({required String initial}) => GoRouter(
   initialLocation: initial,
@@ -23,15 +90,27 @@ GoRouter _buildRouter({required String initial}) => GoRouter(
     ),
     GoRoute(
       path: AppRoutes.challenge,
-      builder: (_, _) => const ChallengeIntroPage(),
+      builder: (_, _) => ChallengeIntroPage(
+        uid: 'test-user',
+        repository: _repository,
+        clock: () => _fixedNow,
+      ),
     ),
     GoRoute(
       path: AppRoutes.challengeDaily,
-      builder: (_, _) => const ChallengeDailyPage(),
+      builder: (_, _) => ChallengeDailyPage(
+        uid: 'test-user',
+        repository: _repository,
+        clock: () => _fixedNow,
+      ),
     ),
     GoRoute(
       path: AppRoutes.challengeComplete,
-      builder: (_, _) => const ChallengeCompletePage(),
+      builder: (_, _) => ChallengeCompletePage(
+        uid: 'test-user',
+        repository: _repository,
+        clock: () => _fixedNow,
+      ),
     ),
   ],
 );
@@ -117,13 +196,15 @@ void _expectNoChallengeOverflow(WidgetTester tester, String reason) {
 
 void main() {
   setUp(() {
-    setChallengeMockClock(() => _fixedNow);
-    resetChallengeMockState(startOffsetDays: null);
+    _ownedRepositories.clear();
+    _resetChallenge(startOffsetDays: null);
   });
 
   tearDown(() {
-    setChallengeMockClock(null);
-    resetChallengeMockState(startOffsetDays: null);
+    for (final repository in _ownedRepositories) {
+      repository.dispose();
+    }
+    _ownedRepositories.clear();
   });
 
   group('intro states', () {
@@ -192,18 +273,16 @@ void main() {
         await tester.tap(find.text(kChallengeTasks.first));
         await _frames(tester);
         expect(router.state.uri.path, AppRoutes.challenge);
-        expect(challengeMockHasStarted, isFalse);
+        expect(await _repository.watchActiveChallenge().first, isNull);
 
         await tester.tap(find.text('ابدأ التحدي'));
         await _frames(tester);
 
         expect(router.state.uri.path, AppRoutes.challengeDaily);
         expect(find.text('اليوم ١ من ٣٠'), findsOneWidget);
-        expect(challengeMockHasStarted, isTrue);
-        expect(
-          challengeMockTaskState.expand((day) => day).every((done) => !done),
-          isTrue,
-        );
+        final active = await _repository.watchActiveChallenge().first;
+        expect(active, isNotNull);
+        expect(await _repository.watchTaskRecords(active!.id).first, isEmpty);
 
         final tiles = _interactiveTiles(tester);
         expect(tiles.length, kChallengeTasksPerDay);
@@ -214,10 +293,11 @@ void main() {
     testWidgets(
       'in progress shows a compact continue card without the task list',
       (tester) async {
-        resetChallengeMockState(startOffsetDays: 14, seedPastDays: true);
+        _resetChallenge(startOffsetDays: 14);
         await _pump(tester);
 
         expect(find.text('أكمل التحدي'), findsOneWidget);
+        expect(find.text('إنهاء التحدي'), findsOneWidget);
         expect(find.text('اليوم ١٥ من ٣٠'), findsOneWidget);
         expect(find.text('تقدمك الكلي'), findsOneWidget);
         expect(find.byType(ChallengeProgressRing), findsOneWidget);
@@ -233,7 +313,7 @@ void main() {
     );
 
     testWidgets('completed shows only the achievement action', (tester) async {
-      resetChallengeMockState(startOffsetDays: 30, seedPastDays: true);
+      _resetChallenge(startOffsetDays: 30);
       final router = await _pump(tester);
 
       expect(find.text('عرض إنجازك'), findsOneWidget);
@@ -256,10 +336,7 @@ void main() {
     testWidgets('day 30 at 5/5 also shows the achievement action', (
       tester,
     ) async {
-      resetChallengeMockState(startOffsetDays: 29, seedPastDays: true);
-      for (var task = 0; task < kChallengeTasksPerDay; task++) {
-        expect(setChallengeMockTask(29, task, true), isTrue);
-      }
+      _resetChallenge(startOffsetDays: 29, extraRecords: _fullDay(30));
       final router = await _pump(tester);
 
       expect(find.text('عرض إنجازك'), findsOneWidget);
@@ -275,7 +352,7 @@ void main() {
     testWidgets('starts unchecked and updates count, percentage and progress', (
       tester,
     ) async {
-      resetChallengeMockState(startOffsetDays: 0, seedPastDays: false);
+      _resetChallenge(startOffsetDays: 0, seedPastDays: false);
       final router = await _pump(tester, initial: AppRoutes.challengeDaily);
 
       expect(find.text('اليوم ١ من ٣٠'), findsOneWidget);
@@ -305,15 +382,18 @@ void main() {
     });
 
     testWidgets('tapping a task label toggles that task', (tester) async {
-      resetChallengeMockState(startOffsetDays: 0, seedPastDays: false);
+      _resetChallenge(startOffsetDays: 0, seedPastDays: false);
       await _pump(tester, initial: AppRoutes.challengeDaily);
 
-      expect(challengeMockTaskState[0][0], isFalse);
+      final active = (await _repository.watchActiveChallenge().first)!;
+      expect(await _repository.watchTaskRecords(active.id).first, isEmpty);
 
       await tester.tap(find.text(kChallengeTasks.first));
       await _frames(tester);
 
-      expect(challengeMockTaskState[0][0], isTrue);
+      expect(await _repository.watchTaskRecords(active.id).first, [
+        TaskRecord(dayIndex: 1, task: ChallengeTask.prayer, done: true),
+      ]);
       expect(find.text('١ من ٥ مهام'), findsOneWidget);
       expect(find.text('٢٠٪'), findsOneWidget);
     });
@@ -321,7 +401,7 @@ void main() {
     testWidgets('today ring and both progress bars tween to the new values', (
       tester,
     ) async {
-      resetChallengeMockState(startOffsetDays: 0, seedPastDays: false);
+      _resetChallenge(startOffsetDays: 0, seedPastDays: false);
       await _pump(tester, initial: AppRoutes.challengeDaily);
 
       final initialBars = _progressBars(tester);
@@ -359,7 +439,7 @@ void main() {
     testWidgets('progress jumps to the final value when animations are off', (
       tester,
     ) async {
-      resetChallengeMockState(startOffsetDays: 0, seedPastDays: false);
+      _resetChallenge(startOffsetDays: 0, seedPastDays: false);
       await _pump(
         tester,
         initial: AppRoutes.challengeDaily,
@@ -377,7 +457,7 @@ void main() {
     testWidgets('partial past days are neutral and the strip is display-only', (
       tester,
     ) async {
-      resetChallengeMockState(startOffsetDays: 4, seedPastDays: true);
+      _resetChallenge(startOffsetDays: 4);
       await _pump(tester, initial: AppRoutes.challengeDaily);
 
       expect(find.text('مسار الثلاثين يومًا'), findsOneWidget);
@@ -398,10 +478,7 @@ void main() {
     testWidgets('day 30 at 5/5 shows a calm card without auto navigation', (
       tester,
     ) async {
-      resetChallengeMockState(startOffsetDays: 29, seedPastDays: true);
-      for (var task = 0; task < kChallengeTasksPerDay; task++) {
-        expect(setChallengeMockTask(29, task, true), isTrue);
-      }
+      _resetChallenge(startOffsetDays: 29, extraRecords: _fullDay(30));
 
       final router = await _pump(tester, initial: AppRoutes.challengeDaily);
 
@@ -429,7 +506,7 @@ void main() {
     testWidgets('back returns to intro within the challenge stack', (
       tester,
     ) async {
-      resetChallengeMockState(startOffsetDays: 0, seedPastDays: false);
+      _resetChallenge(startOffsetDays: 0, seedPastDays: false);
       final router = await _pump(tester);
 
       await tester.tap(find.text('أكمل التحدي'));
@@ -444,13 +521,50 @@ void main() {
     testWidgets('back falls back to intro when there is no stack', (
       tester,
     ) async {
-      resetChallengeMockState(startOffsetDays: 0, seedPastDays: false);
+      _resetChallenge(startOffsetDays: 0, seedPastDays: false);
       final router = await _pump(tester, initial: AppRoutes.challengeDaily);
 
       await tester.tap(find.byTooltip('رجوع'));
       await _frames(tester);
 
       expect(router.state.uri.path, AppRoutes.challenge);
+    });
+  });
+
+  group('end challenge', () {
+    testWidgets('asks calmly, keeps records, and returns to not started', (
+      tester,
+    ) async {
+      _resetChallenge(startOffsetDays: 14);
+      final active = (await _repository.watchActiveChallenge().first)!;
+      final before = await _repository.watchTaskRecords(active.id).first;
+      await _pump(tester);
+
+      await tester.tap(find.text('إنهاء التحدي'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('إنهاء التحدي؟'), findsOneWidget);
+      expect(
+        find.text(
+          'تقدر تبدأ تحديًا جديدًا في أي وقت، وتقدمك الحالي يبقى محفوظًا.',
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('تراجع'));
+      await tester.pumpAndSettle();
+      expect(find.text('أكمل التحدي'), findsOneWidget);
+      expect(await _repository.watchActiveChallenge().first, isNotNull);
+
+      await tester.tap(find.text('إنهاء التحدي'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('أنهِ التحدي'));
+      await _frames(tester);
+
+      expect(find.text('ابدأ التحدي'), findsOneWidget);
+      expect(await _repository.watchActiveChallenge().first, isNull);
+      // Ending is not deleting: the abandoned run keeps its records.
+      expect(await _repository.watchTaskRecords(active.id).first, before);
     });
   });
 
@@ -468,7 +582,7 @@ void main() {
     testWidgets('daily redirects to complete once day 31 arrives', (
       tester,
     ) async {
-      resetChallengeMockState(startOffsetDays: 30, seedPastDays: true);
+      _resetChallenge(startOffsetDays: 30);
       final router = await _pump(tester, initial: AppRoutes.challengeDaily);
 
       expect(tester.takeException(), isNull);
@@ -491,7 +605,7 @@ void main() {
     testWidgets('complete stays guarded before day 30 is complete', (
       tester,
     ) async {
-      resetChallengeMockState(startOffsetDays: 29, seedPastDays: true);
+      _resetChallenge(startOffsetDays: 29);
       final router = await _pump(tester, initial: AppRoutes.challengeComplete);
 
       expect(tester.takeException(), isNull);
@@ -501,10 +615,14 @@ void main() {
   });
 
   group('complete', () {
-    testWidgets('shows real mock stats with correct Arabic plurals', (
-      tester,
-    ) async {
-      resetChallengeMockState(startOffsetDays: 30, seedPastDays: true);
+    testWidgets('shows real stats with correct Arabic plurals', (tester) async {
+      _resetChallenge(startOffsetDays: 30);
+      final active = (await _repository.watchActiveChallenge().first)!;
+      final records = await _repository.watchTaskRecords(active.id).first;
+      final completedDays = challengeFullyCompletedDays(records);
+      final totalTasks = challengeTotalTasksDone(records);
+      final longestStreak = challengeLongestFullStreak(records);
+
       final router = await _pump(tester, initial: AppRoutes.challengeComplete);
 
       expect(
@@ -515,22 +633,13 @@ void main() {
       expect(find.text('العودة للرئيسية'), findsOneWidget);
       expect(find.textContaining('يوماً'), findsNothing);
 
-      expect(
-        find.text(challengeDaysLabel(challengeMockFullyCompletedDays)),
-        findsOneWidget,
-      );
-      expect(
-        find.text(challengeTasksLabel(challengeMockTotalTasksDone)),
-        findsOneWidget,
-      );
-      expect(
-        find.text(challengeDaysLabel(challengeMockLongestFullStreak)),
-        findsOneWidget,
-      );
+      expect(find.text(challengeDaysLabel(completedDays)), findsOneWidget);
+      expect(find.text(challengeTasksLabel(totalTasks)), findsOneWidget);
+      expect(find.text(challengeDaysLabel(longestStreak)), findsOneWidget);
 
-      expect(challengeMockFullyCompletedDays, greaterThan(0));
-      expect(challengeMockTotalTasksDone, greaterThan(0));
-      expect(challengeMockLongestFullStreak, greaterThan(1));
+      expect(completedDays, greaterThan(0));
+      expect(totalTasks, greaterThan(0));
+      expect(longestStreak, greaterThan(1));
 
       await tester.tap(find.text('العودة للرئيسية'));
       await _frames(tester);
@@ -538,7 +647,7 @@ void main() {
     });
 
     testWidgets('renders the large animated 30 badge', (tester) async {
-      resetChallengeMockState(startOffsetDays: 30, seedPastDays: true);
+      _resetChallenge(startOffsetDays: 30);
       await _pump(tester, initial: AppRoutes.challengeComplete);
 
       expect(find.text('٣٠'), findsOneWidget);
@@ -548,7 +657,7 @@ void main() {
 
   group('theme and direction', () {
     testWidgets('daily renders RTL in dark mode', (tester) async {
-      resetChallengeMockState(startOffsetDays: 14, seedPastDays: true);
+      _resetChallenge(startOffsetDays: 14);
       await _pump(
         tester,
         initial: AppRoutes.challengeDaily,
@@ -562,7 +671,7 @@ void main() {
     });
 
     testWidgets('complete renders RTL in dark mode', (tester) async {
-      resetChallengeMockState(startOffsetDays: 30, seedPastDays: true);
+      _resetChallenge(startOffsetDays: 30);
       await _pump(
         tester,
         initial: AppRoutes.challengeComplete,
@@ -581,7 +690,7 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      resetChallengeMockState(startOffsetDays: 0, seedPastDays: false);
+      _resetChallenge(startOffsetDays: 0, seedPastDays: false);
       await _pump(tester, initial: AppRoutes.challengeDaily);
 
       expect(find.bySemanticsLabel('الصلاة'), findsOneWidget);
@@ -606,7 +715,7 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      resetChallengeMockState(startOffsetDays: 4, seedPastDays: true);
+      _resetChallenge(startOffsetDays: 4);
       await _pump(tester, initial: AppRoutes.challengeDaily);
 
       expect(find.bySemanticsLabel('نسبة إنجاز اليوم'), findsOneWidget);
@@ -617,7 +726,7 @@ void main() {
         findsOneWidget,
       );
 
-      resetChallengeMockState(startOffsetDays: 30, seedPastDays: true);
+      _resetChallenge(startOffsetDays: 30);
       await _pump(tester, initial: AppRoutes.challengeComplete);
 
       expect(find.bySemanticsLabel('شارة إتمام ثلاثين يومًا'), findsOneWidget);
@@ -629,7 +738,7 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      resetChallengeMockState(startOffsetDays: 0, seedPastDays: false);
+      _resetChallenge(startOffsetDays: 0, seedPastDays: false);
       await _pump(tester, initial: AppRoutes.challengeDaily);
 
       await tester.tap(find.text(kChallengeTasks.first));
@@ -665,10 +774,7 @@ void main() {
           final label = '${width.toInt()}w ${scale}x ${brightness.name}';
 
           testWidgets('daily has no layout overflow at $label', (tester) async {
-            resetChallengeMockState(startOffsetDays: 29, seedPastDays: true);
-            for (var task = 0; task < kChallengeTasksPerDay; task++) {
-              setChallengeMockTask(29, task, true);
-            }
+            _resetChallenge(startOffsetDays: 29, extraRecords: _fullDay(30));
             await _pump(
               tester,
               initial: AppRoutes.challengeDaily,
@@ -684,7 +790,7 @@ void main() {
           testWidgets('complete has no layout overflow at $label', (
             tester,
           ) async {
-            resetChallengeMockState(startOffsetDays: 30, seedPastDays: true);
+            _resetChallenge(startOffsetDays: 30);
             await _pump(
               tester,
               initial: AppRoutes.challengeComplete,
@@ -705,10 +811,7 @@ void main() {
     testWidgets('daily scrolls to the completion action on a short phone', (
       tester,
     ) async {
-      resetChallengeMockState(startOffsetDays: 29, seedPastDays: true);
-      for (var task = 0; task < kChallengeTasksPerDay; task++) {
-        setChallengeMockTask(29, task, true);
-      }
+      _resetChallenge(startOffsetDays: 29, extraRecords: _fullDay(30));
       await _pump(
         tester,
         initial: AppRoutes.challengeDaily,
@@ -723,7 +826,7 @@ void main() {
     });
 
     testWidgets('daily scrolls in landscape', (tester) async {
-      resetChallengeMockState(startOffsetDays: 14, seedPastDays: true);
+      _resetChallenge(startOffsetDays: 14);
       await _pump(
         tester,
         initial: AppRoutes.challengeDaily,
@@ -740,7 +843,7 @@ void main() {
     testWidgets('complete scrolls to the home action in landscape', (
       tester,
     ) async {
-      resetChallengeMockState(startOffsetDays: 30, seedPastDays: true);
+      _resetChallenge(startOffsetDays: 30);
       await _pump(
         tester,
         initial: AppRoutes.challengeComplete,
@@ -757,7 +860,7 @@ void main() {
     testWidgets('strip cells stay at least 44dp and reflow on narrow screens', (
       tester,
     ) async {
-      resetChallengeMockState(startOffsetDays: 4, seedPastDays: true);
+      _resetChallenge(startOffsetDays: 4);
       await _pump(
         tester,
         initial: AppRoutes.challengeDaily,
@@ -779,7 +882,7 @@ void main() {
     testWidgets('task tiles grow with text scale instead of clipping', (
       tester,
     ) async {
-      resetChallengeMockState(startOffsetDays: 0, seedPastDays: false);
+      _resetChallenge(startOffsetDays: 0, seedPastDays: false);
       final router = _buildRouter(initial: AppRoutes.challengeDaily);
       addTearDown(router.dispose);
       tester.view.physicalSize = const Size(320, 800);

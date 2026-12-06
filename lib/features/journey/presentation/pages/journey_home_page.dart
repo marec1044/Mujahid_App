@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../domain/entities/battle_type.dart';
+import '../../domain/repositories/journey_repository.dart';
 import '../../domain/services/battle_type_display.dart';
-import '../journey_mock_data.dart';
+import '../../domain/services/journey_derived.dart';
+import '../state/journey_cubit.dart';
+import '../state/journey_state.dart';
 import '../widgets/journey_background.dart';
 import '../widgets/journey_compact_header.dart';
+import '../widgets/journey_cubit_scope.dart';
 import '../widgets/journey_encouragement_card.dart';
+import '../widgets/journey_status_view.dart';
 import '../widgets/journey_streak_strip.dart';
 
 // Dark-only palette. Light Mode keeps its existing AppColors/theme values.
@@ -18,41 +24,129 @@ const _darkBorder = Color(0xFF2C3837);
 const _darkText = Color(0xFFF2F6F5);
 const _darkSecondaryText = Color(0xFFB4C2BE);
 
-class JourneyHomePage extends StatefulWidget {
-  const JourneyHomePage({super.key, this.battleType});
+class JourneyHomePage extends StatelessWidget {
+  const JourneyHomePage({
+    super.key,
+    this.battleType,
+    this.uid,
+    this.repository,
+    this.clock,
+  });
 
-  /// Supplied by Battle Selection via route `extra`. Direct entry falls back
-  /// to the default battle so the screen is never orphaned.
+  /// Optional fallback for direct entry with a battle hint.
   final BattleType? battleType;
 
+  /// Test/preview overrides. Production resolves the signed-in uid itself.
+  final String? uid;
+  final JourneyRepository? repository;
+  final JourneyClock? clock;
+
   @override
-  State<JourneyHomePage> createState() => _JourneyHomePageState();
+  Widget build(BuildContext context) {
+    return JourneyCubitScope(
+      uid: uid,
+      repository: repository,
+      clock: clock,
+      builder: (context) => _JourneyHomeView(fallbackBattle: battleType),
+    );
+  }
 }
 
-class _JourneyHomePageState extends State<JourneyHomePage> {
-  late final BattleType _battle;
+class _JourneyHomeView extends StatefulWidget {
+  const _JourneyHomeView({required this.fallbackBattle});
+
+  final BattleType? fallbackBattle;
 
   @override
-  void initState() {
-    super.initState();
-    _battle = widget.battleType ?? BattleType.maintainPrayer;
-    // TEMPORARY: once Journey Home is reached, remember the active battle for
-    // this app session so re-entering Journey does not show the empty state.
-    markJourneyMockStarted(_battle);
-  }
+  State<_JourneyHomeView> createState() => _JourneyHomeViewState();
+}
 
-  void _setToday(JourneyDayStatus status) {
-    setJourneyTodayStatus(status);
-    setState(() {});
+class _JourneyHomeViewState extends State<_JourneyHomeView> {
+  bool _fallbackStarted = false;
+  bool _relapseAcknowledged = false;
+
+  void _back(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.home);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final today = journeyMockToday;
-    final status = today?.status ?? JourneyDayStatus.pending;
-    final progress = journeyMockConsistency;
-    final completedDays = journeyMockCompletedDays;
-    final elapsedDays = journeyMockElapsedDays;
+    return BlocListener<JourneyCubit, JourneyState>(
+      listenWhen: (previous, current) =>
+          current is JourneyNoActive &&
+          widget.fallbackBattle != null &&
+          !_fallbackStarted,
+      listener: (context, state) {
+        _fallbackStarted = true;
+        context.read<JourneyCubit>().startJourney(widget.fallbackBattle!);
+      },
+      child: BlocBuilder<JourneyCubit, JourneyState>(
+        builder: (context, state) => switch (state) {
+          JourneyLoading() => _statusScaffold(
+            context,
+            const JourneyStatusView(
+              loading: true,
+              icon: Icons.hourglass_empty_rounded,
+              title: 'نجهّز رحلتك',
+              message: 'لحظات وتظهر معركتك الحالية.',
+            ),
+          ),
+          JourneyError(:final message) => _statusScaffold(
+            context,
+            JourneyStatusView(
+              icon: Icons.cloud_off_rounded,
+              title: 'تعذّر تحميل رحلتك',
+              message: message,
+              actionLabel: 'حاول مرة أخرى',
+              onAction: () => context.read<JourneyCubit>().retry(),
+            ),
+          ),
+          JourneyNoActive() => _statusScaffold(
+            context,
+            JourneyStatusView(
+              icon: Icons.explore_outlined,
+              title: 'لم تبدأ رحلتك بعد',
+              message:
+                  'اختر المعركة التي تريد أن تبدأ بها، وخطوة بخطوة سنمشي معك نحو نسخة أقرب إلى ما تحب.',
+              actionLabel: 'اختر معركتك الأولى',
+              onAction: () => context.push(AppRoutes.battleSelection),
+            ),
+          ),
+          JourneyReady(:final data) => _ready(context, data),
+        },
+      ),
+    );
+  }
+
+  Widget _statusScaffold(BuildContext context, Widget child) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: JourneyBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              JourneyCompactHeader(
+                title: 'جاهد نفسك',
+                subtitle: 'رحلتك الشخصية',
+                showBackButton: true,
+                onBackPressed: () => _back(context),
+              ),
+              Expanded(child: child),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _ready(BuildContext context, JourneyData data) {
+    final battle = data.battleType;
+    final status = data.todayState;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -69,33 +163,55 @@ class _JourneyHomePageState extends State<JourneyHomePage> {
                   SliverToBoxAdapter(
                     child: JourneyCompactHeader(
                       title: 'جاهد نفسك',
-                      subtitle: _battle.arabicLabel,
+                      subtitle: battle.arabicLabel,
                       showBackButton: true,
-                      onBackPressed: () {
-                        if (context.canPop()) {
-                          context.pop();
-                        } else {
-                          context.go(AppRoutes.home);
-                        }
-                      },
-                      trailing: _DayChip(dayNumber: today?.day ?? 1),
+                      onBackPressed: () => _back(context),
+                      trailing: _DayChip(dayNumber: data.currentDayNumber),
                     ),
                   ),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
                       child: _JourneySummaryCard(
-                        battleLabel: _battle.arabicLabel,
-                        description: _battleDescription(_battle),
-                        completedDays: completedDays,
-                        elapsedDays: elapsedDays,
-                        progress: progress,
+                        battleLabel: battle.arabicLabel,
+                        description: _battleDescription(battle),
+                        completedDays: data.totalCompletedDays,
+                        elapsedDays: data.progressTotalDays,
+                        progress: data.consistency,
+                      ),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: () => _confirmChangeBattle(context),
+                          icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                          label: const Text('تغيير معركتي'),
+                          style: TextButton.styleFrom(
+                            foregroundColor:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? _darkSecondaryText
+                                : AppColors.primary,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 6,
+                            ),
+                            textStyle: const TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
                   const SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(20, 26, 20, 14),
+                      padding: EdgeInsets.fromLTRB(20, 18, 20, 14),
                       child: _SectionHeader(
                         title: 'التزامي اليوم',
                         caption: 'قرار واحد واضح كل يوم',
@@ -106,9 +222,12 @@ class _JourneyHomePageState extends State<JourneyHomePage> {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
                       child: _CommitmentCard(
-                        battle: _battle,
+                        battle: battle,
                         status: status,
-                        onChanged: _setToday,
+                        onAnswer: (completed) {
+                          setState(() => _relapseAcknowledged = false);
+                          context.read<JourneyCubit>().answerToday(completed);
+                        },
                       ),
                     ),
                   ),
@@ -116,12 +235,12 @@ class _JourneyHomePageState extends State<JourneyHomePage> {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
                       child:
-                          status == JourneyDayStatus.missed &&
-                              !journeyMockRelapseAcknowledged
+                          status == JourneyDayState.missed &&
+                              !_relapseAcknowledged
                           ? JourneyEncouragementCard(
                               type: JourneyMessageType.relapse,
                               onContinue: () =>
-                                  setState(acknowledgeJourneyMockRelapse),
+                                  setState(() => _relapseAcknowledged = true),
                             )
                           : const JourneyEncouragementCard(),
                     ),
@@ -129,7 +248,7 @@ class _JourneyHomePageState extends State<JourneyHomePage> {
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 36),
-                      child: JourneyStreakStrip(),
+                      child: JourneyStreakStrip(data: data),
                     ),
                   ),
                 ],
@@ -139,6 +258,33 @@ class _JourneyHomePageState extends State<JourneyHomePage> {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmChangeBattle(BuildContext context) async {
+    final cubit = context.read<JourneyCubit>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تغيير معركتك؟'),
+        content: const Text(
+          'ستبدأ معركة جديدة من اليوم الأول، ومسارك السابق يبقى محفوظًا.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('تراجع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('تغيير المعركة'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+    await cubit.endActiveJourney();
+    if (context.mounted) context.go(AppRoutes.battleSelection);
   }
 }
 
@@ -484,12 +630,12 @@ class _CommitmentCard extends StatelessWidget {
   const _CommitmentCard({
     required this.battle,
     required this.status,
-    required this.onChanged,
+    required this.onAnswer,
   });
 
   final BattleType battle;
-  final JourneyDayStatus status;
-  final ValueChanged<JourneyDayStatus> onChanged;
+  final JourneyDayState status;
+  final ValueChanged<bool> onAnswer;
 
   @override
   Widget build(BuildContext context) {
@@ -603,8 +749,8 @@ class _CommitmentCard extends StatelessWidget {
                   label: 'نعم، التزمت',
                   icon: Icons.check_rounded,
                   positive: true,
-                  selected: status == JourneyDayStatus.completed,
-                  onTap: () => onChanged(JourneyDayStatus.completed),
+                  selected: status == JourneyDayState.completed,
+                  onTap: () => onAnswer(true),
                 ),
               ),
               const SizedBox(width: 10),
@@ -614,8 +760,8 @@ class _CommitmentCard extends StatelessWidget {
                   label: 'لم أستطع اليوم',
                   icon: Icons.remove_rounded,
                   positive: false,
-                  selected: status == JourneyDayStatus.missed,
-                  onTap: () => onChanged(JourneyDayStatus.missed),
+                  selected: status == JourneyDayState.missed,
+                  onTap: () => onAnswer(false),
                 ),
               ),
             ],

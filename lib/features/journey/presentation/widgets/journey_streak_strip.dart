@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
-import '../journey_mock_data.dart';
+import '../../domain/services/journey_derived.dart';
+import '../state/journey_state.dart';
+import '../utils/journey_arabic_date.dart';
 
 // Dark-only palette, mirrored from Journey Home. Light Mode is unchanged.
 const _darkSurface = Color(0xFF171F1F);
@@ -15,24 +17,18 @@ const _darkMutedText = Color(0xFF8B9B96);
 const _darkAction = Color(0xFF7FC2BA);
 
 class JourneyStreakStrip extends StatelessWidget {
-  const JourneyStreakStrip({super.key, this.days});
+  const JourneyStreakStrip({super.key, required this.data});
 
-  /// Injectable for tests; production always uses the shared mock history.
-  final List<JourneyMockDay>? days;
+  final JourneyData data;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
-    // Rebuilt on every frame so answering today updates the strip in place.
-    final history = days ?? journeyMockHistory;
-    final streak = journeyStreakFor(history);
-    final completedDays = history
-        .where((day) => day.status == JourneyDayStatus.completed)
-        .length;
-    final todayMissed =
-        history.isNotEmpty && history.first.status == JourneyDayStatus.missed;
-    final window = _buildStreakDays(history);
+    final streak = data.currentStreak;
+    final completedDays = data.totalCompletedDays;
+    final todayMissed = data.todayState == JourneyDayState.missed;
+    final window = _buildStreakDays(data.days);
 
     return Container(
       width: double.infinity,
@@ -211,21 +207,17 @@ String _streakLabel(int streak) {
   return 'سلسلة حالية: $streak يومًا';
 }
 
-List<_StreakDay> _buildStreakDays(List<JourneyMockDay> history) {
-  // Oldest to newest, matching the weekday labels used by the mock data.
-  final window = history
-      .take(journeyMockWeekdayLabels.length)
-      .toList()
-      .reversed
-      .toList();
+List<_StreakDay> _buildStreakDays(List<JourneyDayEntry> days) {
   // Oldest first; the Row is rendered RTL so the oldest sits on the right.
+  final start = days.length <= 7 ? 0 : days.length - 7;
+  final window = days.sublist(start);
   return [
-    for (var i = 0; i < window.length; i++)
+    for (var index = 0; index < window.length; index++)
       _StreakDay(
-        dayNumber: window[i].day,
-        label: journeyMockWeekdayLabels[i],
-        status: window[i].status,
-        isToday: i == window.length - 1,
+        dayNumber: window[index].dayNumber,
+        label: journeyArabicWeekdayShort(window[index].date),
+        status: window[index].state,
+        isToday: index == window.length - 1,
       ),
   ];
 }
@@ -240,7 +232,7 @@ class _StreakDay {
 
   final int dayNumber;
   final String label;
-  final JourneyDayStatus status;
+  final JourneyDayState status;
   final bool isToday;
 }
 
@@ -254,29 +246,29 @@ class _DayDot extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
     final dashed =
-        day.status == JourneyDayStatus.future ||
-        day.status == JourneyDayStatus.pending;
+        day.status == JourneyDayState.future ||
+        day.status == JourneyDayState.pending;
     final (fill, border) = switch (day.status) {
-      JourneyDayStatus.completed => (
+      JourneyDayState.completed => (
         isDark ? _darkSurfaceRaised : AppColors.success.withValues(alpha: 0.18),
         isDark
             ? AppColors.success.withValues(alpha: 0.45)
             : AppColors.success.withValues(alpha: 0.55),
       ),
-      JourneyDayStatus.missed => (
+      JourneyDayState.missed => (
         // Calm neutral treatment; never red/alarming.
         isDark ? _darkSurface : scheme.outlineVariant.withValues(alpha: 0.35),
         isDark
             ? _darkBorder.withValues(alpha: 0.9)
             : scheme.outline.withValues(alpha: 0.9),
       ),
-      JourneyDayStatus.pending => (
+      JourneyDayState.pending => (
         Colors.transparent,
         isDark
             ? AppColors.gold.withValues(alpha: 0.65)
             : AppColors.gold.withValues(alpha: 0.85),
       ),
-      JourneyDayStatus.future => (
+      JourneyDayState.future => (
         Colors.transparent,
         isDark
             ? _darkMutedText.withValues(alpha: 0.55)
@@ -297,13 +289,13 @@ class _DayDot extends StatelessWidget {
                 border: dashed ? null : Border.all(color: border, width: 1.2),
               ),
               alignment: Alignment.center,
-              child: day.status == JourneyDayStatus.completed
+              child: day.status == JourneyDayState.completed
                   ? Icon(
                       Icons.check_rounded,
                       size: 16,
                       color: AppColors.success.withValues(alpha: 0.95),
                     )
-                  : day.status == JourneyDayStatus.pending
+                  : day.status == JourneyDayState.pending
                   ? Container(
                       width: 7,
                       height: 7,

@@ -103,7 +103,7 @@ class JourneyEncouragementCard extends StatelessWidget {
                         children: [
                           if (isRelapse) ...[
                             Text(
-                              'تعثّر اليوم لا يمحو ما بنيته.',
+                              'لطيف مع نفسك، ثابت في طريقك',
                               style: TextStyle(
                                 color: isDark ? _darkText : scheme.onSurface,
                                 fontSize: 16,

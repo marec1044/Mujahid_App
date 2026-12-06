@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mujahid/features/journey/data/repositories/fake_journey_repository.dart';
 import 'package:mujahid/features/journey/domain/entities/battle_type.dart';
-import 'package:mujahid/features/journey/presentation/journey_mock_data.dart';
+import 'package:mujahid/features/journey/domain/entities/day_answer.dart';
+import 'package:mujahid/features/journey/domain/services/journey_derived.dart';
 import 'package:mujahid/features/journey/presentation/pages/journey_progress_history_page.dart';
+import 'package:mujahid/features/journey/presentation/state/journey_state.dart';
 import 'package:mujahid/features/journey/presentation/widgets/journey_encouragement_card.dart';
+
+import '../test_support.dart';
 
 Future<void> _frames(WidgetTester tester) async {
   for (var i = 0; i < 3; i++) {
@@ -11,24 +16,41 @@ Future<void> _frames(WidgetTester tester) async {
   }
 }
 
-JourneyMockDay day(int number, JourneyDayStatus status, {String? date}) =>
-    JourneyMockDay(day: number, date: date ?? 'يوم $number', status: status);
-
-Future<void> pumpHistory(WidgetTester tester) async {
+Future<void> pumpHistory(
+  WidgetTester tester,
+  FakeJourneyRepository repository,
+) async {
   tester.view.physicalSize = const Size(1200, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
-      home: JourneyProgressHistoryPage(days: List.of(journeyMockHistory)),
+      home: JourneyProgressHistoryPage(
+        uid: 'test-user',
+        repository: repository,
+        clock: testClock(),
+      ),
     ),
   );
   await _frames(tester);
 }
 
-void main() {
-  setUp(resetJourneyMockHistory);
+FakeJourneyRepository fourDayRepository() {
+  final start = DateTime(2026, 12, 2);
+  final repository = FakeJourneyRepository(clock: testClock());
+  repository.seedActiveJourney(
+    battleType: BattleType.maintainPrayer,
+    startDate: start,
+    answers: answersFrom(start, [
+      DayAnswerValue.completed,
+      DayAnswerValue.missed,
+      DayAnswerValue.completed,
+    ]),
+  );
+  return repository;
+}
 
+void main() {
   group('encouragement and relapse states', () {
     for (final brightness in Brightness.values) {
       for (final type in JourneyMessageType.values) {
@@ -95,8 +117,10 @@ void main() {
   });
 
   group('progress history states', () {
-    testWidgets('mock history renders binary day statuses', (tester) async {
-      await pumpHistory(tester);
+    testWidgets('history renders binary day statuses', (tester) async {
+      final repository = day15Repository();
+      addTearDown(repository.dispose);
+      await pumpHistory(tester, repository);
 
       expect(find.text('كل تقدمي'), findsOneWidget);
       expect(find.text('سجل أيامك في رحلتك'), findsOneWidget);
@@ -116,16 +140,16 @@ void main() {
     });
 
     testWidgets('history follows same-day answer changes', (tester) async {
-      setJourneyTodayStatus(JourneyDayStatus.missed);
-      await pumpHistory(tester);
-
+      final missed = day15Repository(todayAnswer: DayAnswerValue.missed);
+      addTearDown(missed.dispose);
+      await pumpHistory(tester, missed);
       expect(find.text('لم يكتمل'), findsNWidgets(4));
       expect(find.text('مكتمل'), findsNWidgets(11));
       expect(find.text('بانتظار تسجيلك'), findsNothing);
 
-      setJourneyTodayStatus(JourneyDayStatus.completed);
-      await pumpHistory(tester);
-
+      final completed = day15Repository(todayAnswer: DayAnswerValue.completed);
+      addTearDown(completed.dispose);
+      await pumpHistory(tester, completed);
       expect(find.text('لم يكتمل'), findsNWidgets(3));
       expect(find.text('مكتمل'), findsNWidgets(12));
       expect(find.text('بانتظار تسجيلك'), findsNothing);
@@ -134,19 +158,9 @@ void main() {
     testWidgets('history is newest first even from oldest-first input', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: JourneyProgressHistoryPage(
-            days: [
-              day(1, JourneyDayStatus.completed),
-              day(2, JourneyDayStatus.missed),
-              day(3, JourneyDayStatus.completed),
-              day(4, JourneyDayStatus.pending),
-            ],
-          ),
-        ),
-      );
-      await _frames(tester);
+      final repository = fourDayRepository();
+      addTearDown(repository.dispose);
+      await pumpHistory(tester, repository);
 
       // Today (day 4) is at the top; day 1 is furthest down.
       final newest = tester.getTopLeft(find.text('اليوم 4'));
@@ -155,86 +169,82 @@ void main() {
     });
 
     testWidgets('empty history uses the empty state', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(home: JourneyProgressHistoryPage(days: [])),
-      );
-      await _frames(tester);
+      final repository = freshRepository();
+      addTearDown(repository.dispose);
+      await pumpHistory(tester, repository);
 
       expect(find.text('لا يوجد تقدم مسجل بعد.'), findsOneWidget);
       expect(find.text('اليوم 15'), findsNothing);
     });
 
-    test('streak and consistency agree with the shared history', () {
-      // Today is pending, so the streak ends yesterday and elapsed excludes it.
-      expect(journeyMockCurrentStreak, 5);
-      expect(journeyMockElapsedDays, 14);
-      expect(journeyMockCompletedDays, 11);
+    test('derived values agree with the seeded history', () async {
+      final repository = day15Repository();
+      addTearDown(repository.dispose);
+      final journey = (await repository.watchActiveJourney().first)!;
+      final answers = await repository.watchDayAnswers(journey.id).first;
+      final data = JourneyData.from(
+        journey: journey,
+        answers: answers,
+        clock: testClock(),
+      );
 
-      setJourneyTodayStatus(JourneyDayStatus.completed);
-      expect(journeyMockCurrentStreak, 6);
-      expect(journeyMockElapsedDays, 15);
-      expect(journeyMockConsistency, closeTo(12 / 15, 0.0001));
-
-      setJourneyTodayStatus(JourneyDayStatus.missed);
-      expect(journeyMockCurrentStreak, 5);
-      expect(journeyMockElapsedDays, 15);
-      expect(journeyMockConsistency, closeTo(11 / 15, 0.0001));
-
-      resetJourneyMockHistory();
-      expect(journeyMockToday!.status, JourneyDayStatus.pending);
-      expect(journeyMockCurrentStreak, 5);
+      // Today is pending, so the streak ends yesterday and the progress total
+      // excludes today.
+      expect(data.currentStreak, 5);
+      expect(data.progressTotalDays, 14);
+      expect(data.totalCompletedDays, 11);
+      expect(data.consistency, closeTo(11 / 14, 0.0001));
+      expect(data.todayState, JourneyDayState.pending);
     });
 
-    test('started-journey flag is session-only and reset clears it', () {
-      expect(journeyMockHasStarted, isFalse);
+    test('elapsed days zero never divides by zero', () async {
+      final repository = firstDayRepository();
+      addTearDown(repository.dispose);
+      final journey = (await repository.watchActiveJourney().first)!;
+      final data = JourneyData.from(
+        journey: journey,
+        answers: const [],
+        clock: testClock(),
+      );
 
-      markJourneyMockStarted(BattleType.dailyQuran);
-      expect(journeyMockHasStarted, isTrue);
-      expect(journeyMockStartedBattle, BattleType.dailyQuran);
-
-      resetJourneyMockHistory();
-      expect(journeyMockHasStarted, isFalse);
-      expect(journeyMockStartedBattle, isNull);
+      expect(data.progressTotalDays, 0);
+      expect(data.totalCompletedDays, 0);
+      expect(data.currentStreak, 0);
+      expect(data.consistency, 0);
     });
 
-    test('elapsed days zero never divides by zero', () {
-      journeyMockHistory
-        ..clear()
-        ..add(day(1, JourneyDayStatus.pending));
+    test('all past days missed yields zero totals without crashing', () async {
+      final repository = allPastMissedRepository();
+      addTearDown(repository.dispose);
+      final journey = (await repository.watchActiveJourney().first)!;
+      final answers = await repository.watchDayAnswers(journey.id).first;
+      final data = JourneyData.from(
+        journey: journey,
+        answers: answers,
+        clock: testClock(),
+      );
 
-      expect(journeyMockElapsedDays, 0);
-      expect(journeyMockCompletedDays, 0);
-      expect(journeyMockCurrentStreak, 0);
-      expect(journeyMockConsistency, 0);
+      expect(data.progressTotalDays, 3);
+      expect(data.totalCompletedDays, 0);
+      expect(data.currentStreak, 0);
+      expect(data.consistency, 0);
     });
 
-    test('all past days missed yields zero totals without crashing', () {
-      journeyMockHistory
-        ..clear()
-        ..addAll([
-          day(4, JourneyDayStatus.pending),
-          day(3, JourneyDayStatus.missed),
-          day(2, JourneyDayStatus.missed),
-          day(1, JourneyDayStatus.missed),
-        ]);
+    test('all days completed yields full consistency', () async {
+      final repository = allCompletedRepository();
+      addTearDown(repository.dispose);
+      final journey = (await repository.watchActiveJourney().first)!;
+      final answers = await repository.watchDayAnswers(journey.id).first;
+      final data = JourneyData.from(
+        journey: journey,
+        answers: answers,
+        clock: testClock(),
+      );
 
-      expect(journeyMockElapsedDays, 3);
-      expect(journeyMockCompletedDays, 0);
-      expect(journeyMockCurrentStreak, 0);
-      expect(journeyMockConsistency, 0);
-    });
-
-    test('all days completed yields full consistency', () {
-      journeyMockHistory
-        ..clear()
-        ..addAll([
-          for (var i = 5; i >= 1; i--) day(i, JourneyDayStatus.completed),
-        ]);
-
-      expect(journeyMockElapsedDays, 5);
-      expect(journeyMockCompletedDays, 5);
-      expect(journeyMockCurrentStreak, 5);
-      expect(journeyMockConsistency, 1);
+      expect(data.progressTotalDays, 5);
+      expect(data.totalCompletedDays, 5);
+      expect(data.currentStreak, 5);
+      expect(data.consistency, 1);
     });
   });
 }

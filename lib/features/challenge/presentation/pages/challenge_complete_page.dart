@@ -1,15 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../shared/widgets/feature_page_shell.dart';
-import '../challenge_mock_data.dart';
+import '../../domain/repositories/challenge_repository.dart';
+import '../../domain/services/challenge_derived.dart';
 import '../challenge_navigation.dart';
 import '../challenge_plural.dart';
 import '../challenge_widgets.dart';
+import '../state/challenge_cubit.dart';
+import '../state/challenge_state.dart';
+import '../widgets/challenge_cubit_scope.dart';
 
 class ChallengeCompletePage extends StatefulWidget {
-  const ChallengeCompletePage({super.key});
+  const ChallengeCompletePage({
+    super.key,
+    this.uid,
+    this.repository,
+    this.clock,
+  });
+
+  /// Test/preview overrides. Production resolves the signed-in uid itself.
+  final String? uid;
+  final ChallengeRepository? repository;
+  final ChallengeClock? clock;
 
   @override
   State<ChallengeCompletePage> createState() => _ChallengeCompletePageState();
@@ -17,25 +32,116 @@ class ChallengeCompletePage extends StatefulWidget {
 
 class _ChallengeCompletePageState extends State<ChallengeCompletePage> {
   @override
-  void initState() {
-    super.initState();
-    ensureChallengeMockInitialized();
-    if (!challengeMockHasStarted) {
-      scheduleChallengeRedirect(context, AppRoutes.challenge);
-    } else if (!challengeMockIsComplete) {
-      scheduleChallengeRedirect(context, AppRoutes.challengeDaily);
-    }
+  Widget build(BuildContext context) {
+    return ChallengeCubitScope(
+      uid: widget.uid,
+      repository: widget.repository,
+      clock: widget.clock,
+      builder: (context) => const _ChallengeCompleteView(),
+    );
+  }
+}
+
+class _ChallengeCompleteView extends StatefulWidget {
+  const _ChallengeCompleteView();
+
+  @override
+  State<_ChallengeCompleteView> createState() => _ChallengeCompleteViewState();
+}
+
+class _ChallengeCompleteViewState extends State<_ChallengeCompleteView> {
+  bool _redirectScheduled = false;
+
+  String? _redirectTarget(ChallengeState state) {
+    return switch (state) {
+      ChallengeNotStarted() => AppRoutes.challenge,
+      ChallengeInProgress() => AppRoutes.challengeDaily,
+      _ => null,
+    };
+  }
+
+  void _scheduleRedirect(String location) {
+    if (_redirectScheduled) return;
+    _redirectScheduled = true;
+    scheduleChallengeRedirect(context, location);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!challengeMockHasStarted || !challengeMockIsComplete) {
-      return const FeaturePageShell(
-        currentDestination: null,
-        child: SizedBox.shrink(),
-      );
-    }
+    return BlocListener<ChallengeCubit, ChallengeState>(
+      listenWhen: (_, current) => _redirectTarget(current) != null,
+      listener: (context, state) {
+        final target = _redirectTarget(state);
+        if (target != null) _scheduleRedirect(target);
+      },
+      child: BlocBuilder<ChallengeCubit, ChallengeState>(
+        builder: (context, state) {
+          final target = _redirectTarget(state);
+          if (target != null) {
+            _scheduleRedirect(target);
+            return const FeaturePageShell(
+              currentDestination: null,
+              child: SizedBox.shrink(),
+            );
+          }
 
+          return switch (state) {
+            ChallengeLoading() => _statusScaffold(
+              const ChallengeStatusView(
+                loading: true,
+                icon: Icons.hourglass_empty_rounded,
+                title: 'نحضّر إنجازك',
+                message: 'لحظات ونعرض لك خلاصة تحديك.',
+              ),
+            ),
+            ChallengeError(:final message) => _statusScaffold(
+              ChallengeStatusView(
+                icon: Icons.cloud_off_rounded,
+                title: 'تعذّر تحميل إنجازك',
+                message: message,
+                actionLabel: 'حاول مرة أخرى',
+                onAction: () => context.read<ChallengeCubit>().retry(),
+              ),
+            ),
+            ChallengeCompleted(:final data) => _completed(data),
+            ChallengeNotStarted() ||
+            ChallengeInProgress() => const FeaturePageShell(
+              currentDestination: null,
+              child: SizedBox.shrink(),
+            ),
+          };
+        },
+      ),
+    );
+  }
+
+  Widget _statusScaffold(Widget child) {
+    return FeaturePageShell(
+      currentDestination: null,
+      child: SafeArea(
+        bottom: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: kChallengeMaxContentWidth,
+            ),
+            child: Column(
+              children: [
+                const ChallengeCompactHeader(
+                  title: 'إنجازك',
+                  subtitle: 'تحدي ٣٠ يوم',
+                ),
+                Expanded(child: child),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _completed(ChallengeData data) {
     return FeaturePageShell(
       currentDestination: null,
       child: SafeArea(
@@ -83,9 +189,9 @@ class _ChallengeCompletePageState extends State<ChallengeCompletePage> {
                       ),
                       const SizedBox(height: 28),
                       _StatsCard(
-                        completedDays: challengeMockFullyCompletedDays,
-                        totalTasks: challengeMockTotalTasksDone,
-                        longestStreak: challengeMockLongestFullStreak,
+                        completedDays: data.fullyCompletedDays,
+                        totalTasks: data.totalTasksDone,
+                        longestStreak: data.longestFullStreak,
                       ),
                       const SizedBox(height: 22),
                       const _DuaCard(),

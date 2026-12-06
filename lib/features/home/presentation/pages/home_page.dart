@@ -7,6 +7,9 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:mujahid/features/auth/data/datasources/firebase_auth_datasource.dart';
 import 'package:mujahid/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:mujahid/features/auth/domain/exceptions/auth_exception.dart';
+import 'package:mujahid/features/auth/domain/repositories/auth_repository.dart';
+import 'package:mujahid/features/auth/presentation/widgets/auth_user_builder.dart';
+import 'package:mujahid/features/auth/presentation/widgets/user_greeting.dart';
 
 import '../../../../app/app_assets.dart';
 import '../../../../app/router/app_routes.dart';
@@ -259,7 +262,11 @@ class _HomePageState extends State<HomePage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 126),
           children: [
-            _HomeHeader(isDark: isDark, onLogoutTap: _handleLogout),
+            _HomeHeader(
+              isDark: isDark,
+              onLogoutTap: _handleLogout,
+              authRepository: _authRepository,
+            ),
             const SizedBox(height: 14),
             _NextPrayerHero(
               isDark: isDark,
@@ -327,10 +334,15 @@ class _HomePageState extends State<HomePage> {
 // ─────────────────────────────────────────────────────────────
 
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.isDark, required this.onLogoutTap});
+  const _HomeHeader({
+    required this.isDark,
+    required this.onLogoutTap,
+    required this.authRepository,
+  });
 
   final bool isDark;
   final VoidCallback onLogoutTap;
+  final AuthRepository authRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -362,10 +374,13 @@ class _HomeHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'السلام عليكم',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
+              AuthUserBuilder(
+                repository: authRepository,
+                builder: (context, user) => UserGreeting(
+                  user: user,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               Text(

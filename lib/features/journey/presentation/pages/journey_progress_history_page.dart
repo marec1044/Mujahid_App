@@ -1,62 +1,81 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
-import '../journey_mock_data.dart';
+import '../../domain/repositories/journey_repository.dart';
+import '../../domain/services/journey_derived.dart';
+import '../state/journey_cubit.dart';
+import '../state/journey_state.dart';
+import '../utils/journey_arabic_date.dart';
 import '../widgets/journey_background.dart';
 import '../widgets/journey_compact_header.dart';
+import '../widgets/journey_cubit_scope.dart';
+import '../widgets/journey_status_view.dart';
 
 class JourneyProgressHistoryPage extends StatelessWidget {
-  const JourneyProgressHistoryPage({super.key, this.days});
+  const JourneyProgressHistoryPage({
+    super.key,
+    this.uid,
+    this.repository,
+    this.clock,
+  });
 
-  /// Injectable for testing the empty state and custom fixtures. Production
-  /// navigation always uses the shared mock history.
-  final List<JourneyMockDay>? days;
+  final String? uid;
+  final JourneyRepository? repository;
+  final JourneyClock? clock;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final history = days ?? journeyMockHistory;
-    // Newest first, so today is always at the top regardless of source order.
-    final ordered = List<JourneyMockDay>.of(history)
-      ..sort((a, b) => b.day.compareTo(a.day));
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: JourneyBackground(
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              const JourneyCompactHeader(
-                title: 'كل تقدمي',
-                subtitle: 'سجل أيامك في رحلتك',
-                showBackButton: true,
-              ),
-              Expanded(
-                child: ordered.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            'لا يوجد تقدم مسجل بعد.',
-                            style: TextStyle(
-                              color: scheme.onSurface.withValues(alpha: 0.68),
-                              fontSize: 14,
-                              fontFamily: 'Cairo',
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-                        itemCount: ordered.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (context, index) {
-                          return _HistoryRow(day: ordered[index]);
-                        },
+    return JourneyCubitScope(
+      uid: uid,
+      repository: repository,
+      clock: clock,
+      builder: (context) => Scaffold(
+        backgroundColor: Colors.transparent,
+        body: JourneyBackground(
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                const JourneyCompactHeader(
+                  title: 'كل تقدمي',
+                  subtitle: 'سجل أيامك في رحلتك',
+                  showBackButton: true,
+                ),
+                Expanded(
+                  child: BlocBuilder<JourneyCubit, JourneyState>(
+                    builder: (context, state) => switch (state) {
+                      JourneyLoading() => const JourneyStatusView(
+                        loading: true,
+                        icon: Icons.hourglass_empty_rounded,
+                        title: 'نحضّر سجلك',
+                        message: 'لحظات وتظهر أيام رحلتك هنا.',
                       ),
-              ),
-            ],
+                      JourneyError(:final message) => JourneyStatusView(
+                        icon: Icons.cloud_off_rounded,
+                        title: 'تعذّر عرض سجلك',
+                        message: message,
+                        actionLabel: 'حاول مرة أخرى',
+                        onAction: () => context.read<JourneyCubit>().retry(),
+                      ),
+                      JourneyNoActive() => JourneyStatusView(
+                        icon: Icons.explore_outlined,
+                        title: 'لا يوجد تقدم مسجل بعد.',
+                        message:
+                            'ابدأ رحلتك بخطوة واضحة، وسيظهر هنا سجل أيامك.',
+                        actionLabel: 'اختر معركتك الأولى',
+                        onAction: () => context.push(AppRoutes.battleSelection),
+                      ),
+                      JourneyReady(:final data) => _HistoryList(
+                        days: data.days,
+                      ),
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -64,23 +83,51 @@ class JourneyProgressHistoryPage extends StatelessWidget {
   }
 }
 
+class _HistoryList extends StatelessWidget {
+  const _HistoryList({required this.days});
+
+  final List<JourneyDayEntry> days;
+
+  @override
+  Widget build(BuildContext context) {
+    if (days.isEmpty) {
+      return const JourneyStatusView(
+        icon: Icons.hourglass_empty_rounded,
+        title: 'لا يوجد تقدم مسجل بعد.',
+        message: 'سيظهر هنا سجل أيامك بعد أول يوم في رحلتك.',
+      );
+    }
+
+    // Newest first, so today is always at the top regardless of source order.
+    final ordered = List<JourneyDayEntry>.of(days)
+      ..sort((a, b) => b.dayNumber.compareTo(a.dayNumber));
+
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+      itemCount: ordered.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (context, index) => _HistoryRow(day: ordered[index]),
+    );
+  }
+}
+
 class _HistoryRow extends StatelessWidget {
   const _HistoryRow({required this.day});
 
-  final JourneyMockDay day;
+  final JourneyDayEntry day;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
-    final (label, color, bg, icon) = switch (day.status) {
-      JourneyDayStatus.completed => (
+    final (label, color, bg, icon) = switch (day.state) {
+      JourneyDayState.completed => (
         'مكتمل',
         AppColors.success,
         AppColors.success.withValues(alpha: isDark ? 0.18 : 0.12),
         Icons.check_rounded,
       ),
-      JourneyDayStatus.missed => (
+      JourneyDayState.missed => (
         // Calm neutral wording and colour; no blame, no alarm styling.
         'لم يكتمل',
         scheme.onSurface.withValues(alpha: 0.62),
@@ -89,13 +136,13 @@ class _HistoryRow extends StatelessWidget {
             : AppColors.border.withValues(alpha: 0.35),
         Icons.remove_rounded,
       ),
-      JourneyDayStatus.pending => (
+      JourneyDayState.pending => (
         'بانتظار تسجيلك',
         isDark ? AppColors.gold : const Color(0xFF8A6A00),
         AppColors.gold.withValues(alpha: isDark ? 0.16 : 0.14),
         Icons.more_horiz_rounded,
       ),
-      JourneyDayStatus.future => (
+      JourneyDayState.future => (
         'قادم',
         scheme.onSurface.withValues(alpha: 0.62),
         isDark
@@ -131,7 +178,7 @@ class _HistoryRow extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: Text(
-              '${day.day}',
+              '${day.dayNumber}',
               style: TextStyle(
                 color: isDark ? AppColors.gold : AppColors.primary,
                 fontSize: 14,
@@ -147,7 +194,7 @@ class _HistoryRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'اليوم ${day.day}',
+                  'اليوم ${day.dayNumber}',
                   style: TextStyle(
                     color: scheme.onSurface,
                     fontSize: 14.5,
@@ -158,7 +205,7 @@ class _HistoryRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  day.date,
+                  journeyArabicDate(day.date),
                   style: TextStyle(
                     color: scheme.onSurface.withValues(alpha: 0.68),
                     fontSize: 12,

@@ -1,4 +1,4 @@
-import 'challenge_mock_data.dart' show toArabicDigits;
+import 'challenge_format.dart' show toArabicDigits;
 
 /// Arabic day-count forms, matching Journey's grammar:
 /// ٠ يوم / يوم واحد / يومان / ٣–١٠ أيام / ١١+ يومًا.

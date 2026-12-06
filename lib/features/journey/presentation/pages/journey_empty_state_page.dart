@@ -1,15 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
-import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/feature_page_shell.dart';
-import '../journey_mock_data.dart';
+import '../../domain/repositories/journey_repository.dart';
+import '../../domain/services/journey_derived.dart';
+import '../state/journey_cubit.dart';
+import '../state/journey_state.dart';
 import '../widgets/journey_background.dart';
 import '../widgets/journey_compact_header.dart';
+import '../widgets/journey_cubit_scope.dart';
+import '../widgets/journey_status_view.dart';
 
 class JourneyEmptyStatePage extends StatefulWidget {
-  const JourneyEmptyStatePage({super.key});
+  const JourneyEmptyStatePage({
+    super.key,
+    this.uid,
+    this.repository,
+    this.clock,
+  });
+
+  final String? uid;
+  final JourneyRepository? repository;
+  final JourneyClock? clock;
 
   @override
   State<JourneyEmptyStatePage> createState() => _JourneyEmptyStatePageState();
@@ -18,131 +32,71 @@ class JourneyEmptyStatePage extends StatefulWidget {
 class _JourneyEmptyStatePageState extends State<JourneyEmptyStatePage> {
   bool _redirectScheduled = false;
 
-  void _scheduleRedirectToHome() {
+  void _scheduleRedirectToHome(BuildContext context) {
     if (_redirectScheduled) return;
     _redirectScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      context.go(AppRoutes.journeyHome, extra: journeyMockStartedBattle);
+      if (mounted) context.go(AppRoutes.journeyHome);
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final route = ModalRoute.of(context);
-    final isCurrent = route?.isCurrent ?? true;
-    if (journeyMockHasStarted) {
-      // Never show the first-time empty state once a journey has started this
-      // session, even while the route is animating out.
-      if (isCurrent) _scheduleRedirectToHome();
-      // Avoid flashing the empty state while the redirect is pending.
-      return const FeaturePageShell(
+    return JourneyCubitScope(
+      uid: widget.uid,
+      repository: widget.repository,
+      clock: widget.clock,
+      builder: (context) => FeaturePageShell(
         currentDestination: null,
-        child: SizedBox.shrink(),
-      );
-    }
+        child: JourneyBackground(
+          child: SafeArea(
+            bottom: false,
+            child: BlocBuilder<JourneyCubit, JourneyState>(
+              builder: (context, state) {
+                if (state is JourneyReady) {
+                  // The user already has an active journey; the empty state is
+                  // never shown again.
+                  _scheduleRedirectToHome(context);
+                  return const SizedBox.shrink();
+                }
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scheme = Theme.of(context).colorScheme;
-
-    return FeaturePageShell(
-      currentDestination: null,
-      child: JourneyBackground(
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              const JourneyCompactHeader(
-                title: 'جاهد نفسك',
-                subtitle: 'ابدأ رحلتك بخطوة واضحة',
-              ),
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 520),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 92,
-                            height: 92,
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? AppColors.gold.withValues(alpha: 0.10)
-                                  : AppColors.primary.withValues(alpha: 0.06),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isDark
-                                    ? AppColors.gold.withValues(alpha: 0.18)
-                                    : AppColors.primary.withValues(alpha: 0.08),
-                              ),
-                            ),
-                            child: Icon(
-                              Icons.explore_outlined,
-                              color: isDark
-                                  ? AppColors.gold
-                                  : AppColors.primary,
-                              size: 40,
-                            ),
-                          ),
-                          const SizedBox(height: 28),
-                          Text(
-                            'لم تبدأ رحلتك بعد',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: scheme.onSurface,
-                              fontSize: 28,
-                              fontFamily: 'Cairo',
-                              fontWeight: FontWeight.w800,
-                              height: 1.3,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'اختر المعركة التي تريد أن تبدأ بها، وخطوة بخطوة سنمشي معك نحو نسخة أقرب إلى ما تحب.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: scheme.onSurface.withValues(alpha: 0.68),
-                              fontSize: 14.5,
-                              fontFamily: 'Cairo',
-                              fontWeight: FontWeight.w500,
-                              height: 1.8,
-                            ),
-                          ),
-                          const SizedBox(height: 32),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 54,
-                            child: ElevatedButton(
-                              onPressed: () =>
-                                  context.push(AppRoutes.battleSelection),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                foregroundColor: AppColors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                              ),
-                              child: const Text(
-                                'اختر معركتك الأولى',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontFamily: 'Cairo',
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                return Column(
+                  children: [
+                    const JourneyCompactHeader(
+                      title: 'جاهد نفسك',
+                      subtitle: 'ابدأ رحلتك بخطوة واضحة',
                     ),
-                  ),
-                ),
-              ),
-            ],
+                    Expanded(
+                      child: switch (state) {
+                        JourneyLoading() => const JourneyStatusView(
+                          loading: true,
+                          icon: Icons.hourglass_empty_rounded,
+                          title: 'نحضّر رحلتك',
+                          message: 'لحظات ونعرض لك حالة رحلتك.',
+                        ),
+                        JourneyError(:final message) => JourneyStatusView(
+                          icon: Icons.cloud_off_rounded,
+                          title: 'تعذّر تحميل رحلتك',
+                          message: message,
+                          actionLabel: 'حاول مرة أخرى',
+                          onAction: () => context.read<JourneyCubit>().retry(),
+                        ),
+                        JourneyNoActive() => JourneyStatusView(
+                          icon: Icons.explore_outlined,
+                          title: 'لم تبدأ رحلتك بعد',
+                          message:
+                              'اختر المعركة التي تريد أن تبدأ بها، وخطوة بخطوة سنمشي معك نحو نسخة أقرب إلى ما تحب.',
+                          actionLabel: 'اختر معركتك الأولى',
+                          onAction: () =>
+                              context.push(AppRoutes.battleSelection),
+                        ),
+                        JourneyReady() => const SizedBox.shrink(),
+                      },
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),

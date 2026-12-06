@@ -1,14 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../shared/widgets/feature_page_shell.dart';
-import '../challenge_mock_data.dart';
+import '../../domain/challenge_constants.dart';
+import '../../domain/entities/task_record.dart';
+import '../../domain/repositories/challenge_repository.dart';
+import '../../domain/services/challenge_derived.dart';
+import '../challenge_format.dart';
 import '../challenge_navigation.dart';
 import '../challenge_widgets.dart';
+import '../state/challenge_cubit.dart';
+import '../state/challenge_state.dart';
+import '../widgets/challenge_cubit_scope.dart';
 
 class ChallengeDailyPage extends StatefulWidget {
-  const ChallengeDailyPage({super.key});
+  const ChallengeDailyPage({super.key, this.uid, this.repository, this.clock});
+
+  /// Test/preview overrides. Production resolves the signed-in uid itself.
+  final String? uid;
+  final ChallengeRepository? repository;
+  final ChallengeClock? clock;
 
   @override
   State<ChallengeDailyPage> createState() => _ChallengeDailyPageState();
@@ -16,14 +29,39 @@ class ChallengeDailyPage extends StatefulWidget {
 
 class _ChallengeDailyPageState extends State<ChallengeDailyPage> {
   @override
-  void initState() {
-    super.initState();
-    ensureChallengeMockInitialized();
-    if (!challengeMockHasStarted) {
-      scheduleChallengeRedirect(context, AppRoutes.challenge);
-    } else if (challengeMockDay31Arrived) {
-      scheduleChallengeRedirect(context, AppRoutes.challengeComplete);
-    }
+  Widget build(BuildContext context) {
+    return ChallengeCubitScope(
+      uid: widget.uid,
+      repository: widget.repository,
+      clock: widget.clock,
+      builder: (context) => const _ChallengeDailyView(),
+    );
+  }
+}
+
+class _ChallengeDailyView extends StatefulWidget {
+  const _ChallengeDailyView();
+
+  @override
+  State<_ChallengeDailyView> createState() => _ChallengeDailyViewState();
+}
+
+class _ChallengeDailyViewState extends State<_ChallengeDailyView> {
+  bool _redirectScheduled = false;
+
+  String? _redirectTarget(ChallengeState state) {
+    return switch (state) {
+      ChallengeNotStarted() => AppRoutes.challenge,
+      ChallengeCompleted(:final data) when data.day31Arrived =>
+        AppRoutes.challengeComplete,
+      _ => null,
+    };
+  }
+
+  void _scheduleRedirect(String location) {
+    if (_redirectScheduled) return;
+    _redirectScheduled = true;
+    scheduleChallengeRedirect(context, location);
   }
 
   void _handleBack() {
@@ -36,18 +74,122 @@ class _ChallengeDailyPageState extends State<ChallengeDailyPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (!challengeMockHasStarted || challengeMockDay31Arrived) {
-      return const FeaturePageShell(
-        currentDestination: null,
-        child: SizedBox.shrink(),
-      );
-    }
+    return BlocListener<ChallengeCubit, ChallengeState>(
+      listenWhen: (_, current) => _redirectTarget(current) != null,
+      listener: (context, state) {
+        final target = _redirectTarget(state);
+        if (target != null) _scheduleRedirect(target);
+      },
+      child: BlocBuilder<ChallengeCubit, ChallengeState>(
+        builder: (context, state) {
+          final target = _redirectTarget(state);
+          if (target != null) {
+            _scheduleRedirect(target);
+            return const FeaturePageShell(
+              currentDestination: null,
+              child: SizedBox.shrink(),
+            );
+          }
 
-    final dayIndex = challengeMockCurrentDayIndex;
-    final completed = challengeMockTodayCompletedCount;
-    final showCompletionCard =
-        challengeMockDay30FullyCompleted && !challengeMockDay31Arrived;
+          return switch (state) {
+            ChallengeLoading() => _statusScaffold(
+              const ChallengeStatusView(
+                loading: true,
+                icon: Icons.hourglass_empty_rounded,
+                title: 'نحضّر يومك',
+                message: 'لحظات وتظهر مهام اليوم.',
+              ),
+            ),
+            ChallengeError(:final message) => _statusScaffold(
+              ChallengeStatusView(
+                icon: Icons.cloud_off_rounded,
+                title: 'تعذّر تحميل يومك',
+                message: message,
+                actionLabel: 'حاول مرة أخرى',
+                onAction: () => context.read<ChallengeCubit>().retry(),
+              ),
+            ),
+            ChallengeInProgress(:final data) => _daily(data),
+            ChallengeCompleted(:final data) => _daily(data),
+            ChallengeNotStarted() => const FeaturePageShell(
+              currentDestination: null,
+              child: SizedBox.shrink(),
+            ),
+          };
+        },
+      ),
+    );
+  }
 
+  Widget _statusScaffold(Widget child) {
+    return _frame(
+      header: ChallengeCompactHeader(
+        title: 'تحدي ٣٠ يوم',
+        subtitle: 'مهام اليوم',
+        showBackButton: true,
+        onBackPressed: _handleBack,
+      ),
+      child: child,
+    );
+  }
+
+  Widget _daily(ChallengeData data) {
+    final showCompletionCard = data.day30FullyCompleted && !data.day31Arrived;
+
+    return _frame(
+      header: ChallengeCompactHeader(
+        title: 'اليوم ${toArabicDigits(data.currentDay)} من ٣٠',
+        subtitle: 'تحدي ٣٠ يوم',
+        showBackButton: true,
+        onBackPressed: _handleBack,
+      ),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
+        children: [
+          _TodaySummaryCard(completed: data.todayCompletedCount),
+          const SizedBox(height: 26),
+          const ChallengeSectionHeader(
+            title: 'مهام اليوم',
+            caption: 'علّم ما أنجزته اليوم',
+          ),
+          const SizedBox(height: 14),
+          for (var task = 0; task < ChallengeTask.values.length; task++)
+            ChallengeTaskTile(
+              title: kChallengeTasks[task],
+              value: data.todayTaskStates[task],
+              onChanged: (value) => context.read<ChallengeCubit>().setTask(
+                ChallengeTask.values[task],
+                value,
+              ),
+            ),
+          const SizedBox(height: 22),
+          const ChallengeSectionHeader(
+            title: 'تقدمك الكلي',
+            caption: 'خلال الثلاثين يومًا',
+          ),
+          const SizedBox(height: 14),
+          _OverallProgressCard(
+            total: data.totalTasksDone,
+            percent: data.overallPercent,
+            progress: data.overallProgress,
+          ),
+          const SizedBox(height: 26),
+          const ChallengeSectionHeader(
+            title: 'مسار الثلاثين يومًا',
+            caption: 'نظرة سريعة على أيامك',
+          ),
+          const SizedBox(height: 14),
+          _ChallengeStrip(days: data.days),
+          if (showCompletionCard) ...[
+            const SizedBox(height: 22),
+            const _CompletionCard(),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _frame({required Widget header, required Widget child}) {
     return FeaturePageShell(
       currentDestination: null,
       child: SafeArea(
@@ -60,66 +202,8 @@ class _ChallengeDailyPageState extends State<ChallengeDailyPage> {
             ),
             child: Column(
               children: [
-                ChallengeCompactHeader(
-                  title:
-                      'اليوم ${toArabicDigits(challengeMockCurrentDay)} من ٣٠',
-                  subtitle: 'تحدي ٣٠ يوم',
-                  showBackButton: true,
-                  onBackPressed: _handleBack,
-                ),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
-                    children: [
-                      _TodaySummaryCard(completed: completed),
-                      const SizedBox(height: 26),
-                      const ChallengeSectionHeader(
-                        title: 'مهام اليوم',
-                        caption: 'علّم ما أنجزته اليوم',
-                      ),
-                      const SizedBox(height: 14),
-                      for (var task = 0; task < kChallengeTasks.length; task++)
-                        ChallengeTaskTile(
-                          title: kChallengeTasks[task],
-                          value: challengeMockTaskState[dayIndex][task],
-                          onChanged: (value) {
-                            final accepted = setChallengeMockTask(
-                              dayIndex,
-                              task,
-                              value,
-                            );
-                            if (accepted) setState(() {});
-                          },
-                        ),
-                      const SizedBox(height: 22),
-                      const ChallengeSectionHeader(
-                        title: 'تقدمك الكلي',
-                        caption: 'خلال الثلاثين يومًا',
-                      ),
-                      const SizedBox(height: 14),
-                      _OverallProgressCard(
-                        total: challengeMockTotalTasksDone,
-                        percent: challengeMockOverallPercent,
-                        progress: challengeMockOverallProgress,
-                      ),
-                      const SizedBox(height: 26),
-                      const ChallengeSectionHeader(
-                        title: 'مسار الثلاثين يومًا',
-                        caption: 'نظرة سريعة على أيامك',
-                      ),
-                      const SizedBox(height: 14),
-                      _ChallengeStrip(
-                        taskState: challengeMockTaskState,
-                        todayIndex: challengeMockCurrentDayIndex,
-                        hasStarted: challengeMockHasStarted,
-                      ),
-                      if (showCompletionCard) ...[
-                        const SizedBox(height: 22),
-                        const _CompletionCard(),
-                      ],
-                    ],
-                  ),
-                ),
+                header,
+                Expanded(child: child),
               ],
             ),
           ),
@@ -255,15 +339,9 @@ class _OverallProgressCard extends StatelessWidget {
 }
 
 class _ChallengeStrip extends StatelessWidget {
-  const _ChallengeStrip({
-    required this.taskState,
-    required this.todayIndex,
-    required this.hasStarted,
-  });
+  const _ChallengeStrip({required this.days});
 
-  final List<List<bool>> taskState;
-  final int todayIndex;
-  final bool hasStarted;
+  final List<ChallengeDayEntry> days;
 
   @override
   Widget build(BuildContext context) {
@@ -276,13 +354,13 @@ class _ChallengeStrip extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (var day = 0; day < kChallengeDayCount; day++)
+              for (final day in days)
                 _DayCell(
-                  key: ValueKey('challenge-day-${day + 1}'),
-                  dayIndex: day,
-                  completed: taskState[day].where((done) => done).length,
-                  isToday: hasStarted && day == todayIndex,
-                  isUpcoming: !hasStarted || day > todayIndex,
+                  key: ValueKey('challenge-day-${day.dayNumber}'),
+                  dayIndex: day.dayNumber - 1,
+                  completed: day.completedCount,
+                  isToday: day.isToday,
+                  isUpcoming: day.isUpcoming,
                 ),
             ],
           ),
