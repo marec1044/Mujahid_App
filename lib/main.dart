@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app_bootstrap.dart';
 import 'app/mujahid_app.dart';
+import 'core/database/adhkar_loader.dart';
+import 'core/database/app_database.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -17,4 +19,10 @@ Future<void> main() async {
 Future<void> _initializeApp() async {
   await SharedPreferences.getInstance();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  try {
+    await AdhkarLoader(database: AppDatabase.instance).loadIfNeeded();
+  } catch (error, stackTrace) {
+    debugPrint('Adhkar load failed: $error\n$stackTrace');
+  }
 }
