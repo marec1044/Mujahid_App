@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Journey day answers: date is yyyy-MM-dd, status is completed|missed.
+    match /users/{uid}/journeys/{journeyId}/journey_day_records/{date} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.date is string
+        && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (
+          request.resource.data.status == 'completed'
+          || request.resource.data.status == 'missed'
+        );
+    }
+
+    // Journey lifecycle document: battleType must be a non-empty string.
+    match /users/{uid}/journeys/{journeyId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.battleType is string
+        && request.resource.data.battleType.size() > 0;
+    }
+
+    // Challenge lifecycle document.
+    match /users/{uid}/challenges/{challengeId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && (
+          request.resource.data.status == 'active'
+          || request.resource.data.status == 'completed'
+          || request.resource.data.status == 'abandoned'
+        );
+    }
+
+    // Challenge task records: dayIndex 1-30, taskKey enum, done bool,
+    // source enum.
+    match /users/{uid}/challenges/{challengeId}/challenge_task_records/{recordId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.dayIndex >= 1
+        && request.resource.data.dayIndex <= 30
+        && (request.resource.data.taskKey == 'prayer'
+          || request.resource.data.taskKey == 'quran'
+          || request.resource.data.taskKey == 'azkar'
+          || request.resource.data.taskKey == 'good_deed'
+          || request.resource.data.taskKey == 'personal_jihad')
+        && request.resource.data.done is bool
+        && (request.resource.data.source == 'manual'
+          || request.resource.data.source == 'prayer_log');
+    }
+  }
+}

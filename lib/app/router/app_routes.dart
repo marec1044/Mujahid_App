@@ -7,12 +7,19 @@ abstract final class AppRoutes {
   static const adhkar = '/adhkar';
   static const journey = '/journey';
   static const challenge = '/challenge';
+  static const challengeDaily = '/challenge-daily';
+  static const challengeComplete = '/challenge-complete';
   static const privacy = '/privacy';
   static const smartDetection = '/smart-detection';
   static const intelligentReminders = '/intelligent-reminders';
   static const aiAssistant = '/ai-assistant';
   static const goodDeeds = '/good-deeds';
   static const fajrCompanions = '/fajr-companions';
+
+  // Journey (جاهد نفسك)
+  static const journeyHome = '/journey-home';
+  static const battleSelection = '/battle-selection';
+  static const journeyProgressHistory = '/journey-progress-history';
 
   // Authentication
   static const login = '/login';

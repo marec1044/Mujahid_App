@@ -2,11 +2,19 @@ import 'package:flutter/material.dart';
 
 abstract final class AppColors {
   // ── Brand ──────────────────────────────────────────────
-  static const primary = Color(0xFF0B4B4A); // Mujahid Teal (أيقونات وأزرار الوضع الفاتح)
+  static const primary = Color(
+    0xFF0B4B4A,
+  ); // Mujahid Teal (أيقونات وأزرار الوضع الفاتح)
   static const gold = Color(0xFFF4C928);
   static const white = Color(0xFFFFFFFF);
   static const danger = Color(0xFFC62828); // الحذف (فاتح)
   static const dangerDark = Color(0xFFE57373); // الحذف (داكن)
+
+  // ── Status ─────────────────────────────────────────────
+  // Kept from the feature branch: Journey uses success and auth uses error.
+  static const Color error = Color(0xFFD32F2F);
+  static const Color success = Color(0xFF4CAF50);
+  static const Color warning = Color(0xFFFFB74D);
 
   // ── Light mode ─────────────────────────────────────────
   static const pearlWhite = Color(0xFFF8F9F8); // الأبيض اللؤلؤي (بدل الكريمي)
