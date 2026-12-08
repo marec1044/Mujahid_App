@@ -46,6 +46,7 @@ dependencies:
   path: ^1.9.1
   path_provider: ^2.1.6
   sqlite3_flutter_libs: ^0.6.0+eol
+  cloud_firestore: ^7.1.0
 
 dev_dependencies:
   flutter_test:
@@ -89,6 +90,7 @@ flutter:
     - assets/
     - assets/animations/
     - assets/data/adhkar.json
+    - assets/data/quran_uthmani.json
     - assets/fonts/
     - assets/icons/
     - assets/images/

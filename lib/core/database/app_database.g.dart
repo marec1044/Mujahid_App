@@ -815,6 +815,703 @@ class LocalMetadataCompanion extends UpdateCompanion<LocalMetadataData> {
   }
 }
 
+class $QuranSurahsTable extends QuranSurahs
+    with TableInfo<$QuranSurahsTable, QuranSurah> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuranSurahsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _numberMeta = const VerificationMeta('number');
+  @override
+  late final GeneratedColumn<int> number = GeneratedColumn<int>(
+    'number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [number, name, type];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'quran_surahs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QuranSurah> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('number')) {
+      context.handle(
+        _numberMeta,
+        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {number};
+  @override
+  QuranSurah map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuranSurah(
+      number: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}number'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+    );
+  }
+
+  @override
+  $QuranSurahsTable createAlias(String alias) {
+    return $QuranSurahsTable(attachedDatabase, alias);
+  }
+}
+
+class QuranSurah extends DataClass implements Insertable<QuranSurah> {
+  final int number;
+  final String name;
+  final String type;
+  const QuranSurah({
+    required this.number,
+    required this.name,
+    required this.type,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['number'] = Variable<int>(number);
+    map['name'] = Variable<String>(name);
+    map['type'] = Variable<String>(type);
+    return map;
+  }
+
+  QuranSurahsCompanion toCompanion(bool nullToAbsent) {
+    return QuranSurahsCompanion(
+      number: Value(number),
+      name: Value(name),
+      type: Value(type),
+    );
+  }
+
+  factory QuranSurah.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuranSurah(
+      number: serializer.fromJson<int>(json['number']),
+      name: serializer.fromJson<String>(json['name']),
+      type: serializer.fromJson<String>(json['type']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'number': serializer.toJson<int>(number),
+      'name': serializer.toJson<String>(name),
+      'type': serializer.toJson<String>(type),
+    };
+  }
+
+  QuranSurah copyWith({int? number, String? name, String? type}) => QuranSurah(
+    number: number ?? this.number,
+    name: name ?? this.name,
+    type: type ?? this.type,
+  );
+  QuranSurah copyWithCompanion(QuranSurahsCompanion data) {
+    return QuranSurah(
+      number: data.number.present ? data.number.value : this.number,
+      name: data.name.present ? data.name.value : this.name,
+      type: data.type.present ? data.type.value : this.type,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuranSurah(')
+          ..write('number: $number, ')
+          ..write('name: $name, ')
+          ..write('type: $type')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(number, name, type);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuranSurah &&
+          other.number == this.number &&
+          other.name == this.name &&
+          other.type == this.type);
+}
+
+class QuranSurahsCompanion extends UpdateCompanion<QuranSurah> {
+  final Value<int> number;
+  final Value<String> name;
+  final Value<String> type;
+  const QuranSurahsCompanion({
+    this.number = const Value.absent(),
+    this.name = const Value.absent(),
+    this.type = const Value.absent(),
+  });
+  QuranSurahsCompanion.insert({
+    this.number = const Value.absent(),
+    required String name,
+    required String type,
+  }) : name = Value(name),
+       type = Value(type);
+  static Insertable<QuranSurah> custom({
+    Expression<int>? number,
+    Expression<String>? name,
+    Expression<String>? type,
+  }) {
+    return RawValuesInsertable({
+      if (number != null) 'number': number,
+      if (name != null) 'name': name,
+      if (type != null) 'type': type,
+    });
+  }
+
+  QuranSurahsCompanion copyWith({
+    Value<int>? number,
+    Value<String>? name,
+    Value<String>? type,
+  }) {
+    return QuranSurahsCompanion(
+      number: number ?? this.number,
+      name: name ?? this.name,
+      type: type ?? this.type,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (number.present) {
+      map['number'] = Variable<int>(number.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuranSurahsCompanion(')
+          ..write('number: $number, ')
+          ..write('name: $name, ')
+          ..write('type: $type')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $QuranAyahsTable extends QuranAyahs
+    with TableInfo<$QuranAyahsTable, QuranAyah> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QuranAyahsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _surahIdMeta = const VerificationMeta(
+    'surahId',
+  );
+  @override
+  late final GeneratedColumn<int> surahId = GeneratedColumn<int>(
+    'surah_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _numberMeta = const VerificationMeta('number');
+  @override
+  late final GeneratedColumn<int> number = GeneratedColumn<int>(
+    'number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pageMeta = const VerificationMeta('page');
+  @override
+  late final GeneratedColumn<int> page = GeneratedColumn<int>(
+    'page',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _juzMeta = const VerificationMeta('juz');
+  @override
+  late final GeneratedColumn<int> juz = GeneratedColumn<int>(
+    'juz',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _rubIdMeta = const VerificationMeta('rubId');
+  @override
+  late final GeneratedColumn<int> rubId = GeneratedColumn<int>(
+    'rub_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sajdaMeta = const VerificationMeta('sajda');
+  @override
+  late final GeneratedColumn<bool> sajda = GeneratedColumn<bool>(
+    'sajda',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sajda" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    surahId,
+    number,
+    content,
+    page,
+    juz,
+    rubId,
+    sajda,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'quran_ayahs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QuranAyah> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('surah_id')) {
+      context.handle(
+        _surahIdMeta,
+        surahId.isAcceptableOrUnknown(data['surah_id']!, _surahIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_surahIdMeta);
+    }
+    if (data.containsKey('number')) {
+      context.handle(
+        _numberMeta,
+        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_numberMeta);
+    }
+    if (data.containsKey('text')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['text']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    if (data.containsKey('page')) {
+      context.handle(
+        _pageMeta,
+        page.isAcceptableOrUnknown(data['page']!, _pageMeta),
+      );
+    }
+    if (data.containsKey('juz')) {
+      context.handle(
+        _juzMeta,
+        juz.isAcceptableOrUnknown(data['juz']!, _juzMeta),
+      );
+    }
+    if (data.containsKey('rub_id')) {
+      context.handle(
+        _rubIdMeta,
+        rubId.isAcceptableOrUnknown(data['rub_id']!, _rubIdMeta),
+      );
+    }
+    if (data.containsKey('sajda')) {
+      context.handle(
+        _sajdaMeta,
+        sajda.isAcceptableOrUnknown(data['sajda']!, _sajdaMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {surahId, number};
+  @override
+  QuranAyah map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuranAyah(
+      surahId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}surah_id'],
+      )!,
+      number: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}number'],
+      )!,
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text'],
+      )!,
+      page: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page'],
+      ),
+      juz: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}juz'],
+      ),
+      rubId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rub_id'],
+      ),
+      sajda: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sajda'],
+      )!,
+    );
+  }
+
+  @override
+  $QuranAyahsTable createAlias(String alias) {
+    return $QuranAyahsTable(attachedDatabase, alias);
+  }
+}
+
+class QuranAyah extends DataClass implements Insertable<QuranAyah> {
+  final int surahId;
+  final int number;
+  final String content;
+  final int? page;
+  final int? juz;
+  final int? rubId;
+  final bool sajda;
+  const QuranAyah({
+    required this.surahId,
+    required this.number,
+    required this.content,
+    this.page,
+    this.juz,
+    this.rubId,
+    required this.sajda,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['surah_id'] = Variable<int>(surahId);
+    map['number'] = Variable<int>(number);
+    map['text'] = Variable<String>(content);
+    if (!nullToAbsent || page != null) {
+      map['page'] = Variable<int>(page);
+    }
+    if (!nullToAbsent || juz != null) {
+      map['juz'] = Variable<int>(juz);
+    }
+    if (!nullToAbsent || rubId != null) {
+      map['rub_id'] = Variable<int>(rubId);
+    }
+    map['sajda'] = Variable<bool>(sajda);
+    return map;
+  }
+
+  QuranAyahsCompanion toCompanion(bool nullToAbsent) {
+    return QuranAyahsCompanion(
+      surahId: Value(surahId),
+      number: Value(number),
+      content: Value(content),
+      page: page == null && nullToAbsent ? const Value.absent() : Value(page),
+      juz: juz == null && nullToAbsent ? const Value.absent() : Value(juz),
+      rubId: rubId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rubId),
+      sajda: Value(sajda),
+    );
+  }
+
+  factory QuranAyah.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuranAyah(
+      surahId: serializer.fromJson<int>(json['surahId']),
+      number: serializer.fromJson<int>(json['number']),
+      content: serializer.fromJson<String>(json['content']),
+      page: serializer.fromJson<int?>(json['page']),
+      juz: serializer.fromJson<int?>(json['juz']),
+      rubId: serializer.fromJson<int?>(json['rubId']),
+      sajda: serializer.fromJson<bool>(json['sajda']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'surahId': serializer.toJson<int>(surahId),
+      'number': serializer.toJson<int>(number),
+      'content': serializer.toJson<String>(content),
+      'page': serializer.toJson<int?>(page),
+      'juz': serializer.toJson<int?>(juz),
+      'rubId': serializer.toJson<int?>(rubId),
+      'sajda': serializer.toJson<bool>(sajda),
+    };
+  }
+
+  QuranAyah copyWith({
+    int? surahId,
+    int? number,
+    String? content,
+    Value<int?> page = const Value.absent(),
+    Value<int?> juz = const Value.absent(),
+    Value<int?> rubId = const Value.absent(),
+    bool? sajda,
+  }) => QuranAyah(
+    surahId: surahId ?? this.surahId,
+    number: number ?? this.number,
+    content: content ?? this.content,
+    page: page.present ? page.value : this.page,
+    juz: juz.present ? juz.value : this.juz,
+    rubId: rubId.present ? rubId.value : this.rubId,
+    sajda: sajda ?? this.sajda,
+  );
+  QuranAyah copyWithCompanion(QuranAyahsCompanion data) {
+    return QuranAyah(
+      surahId: data.surahId.present ? data.surahId.value : this.surahId,
+      number: data.number.present ? data.number.value : this.number,
+      content: data.content.present ? data.content.value : this.content,
+      page: data.page.present ? data.page.value : this.page,
+      juz: data.juz.present ? data.juz.value : this.juz,
+      rubId: data.rubId.present ? data.rubId.value : this.rubId,
+      sajda: data.sajda.present ? data.sajda.value : this.sajda,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuranAyah(')
+          ..write('surahId: $surahId, ')
+          ..write('number: $number, ')
+          ..write('content: $content, ')
+          ..write('page: $page, ')
+          ..write('juz: $juz, ')
+          ..write('rubId: $rubId, ')
+          ..write('sajda: $sajda')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(surahId, number, content, page, juz, rubId, sajda);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuranAyah &&
+          other.surahId == this.surahId &&
+          other.number == this.number &&
+          other.content == this.content &&
+          other.page == this.page &&
+          other.juz == this.juz &&
+          other.rubId == this.rubId &&
+          other.sajda == this.sajda);
+}
+
+class QuranAyahsCompanion extends UpdateCompanion<QuranAyah> {
+  final Value<int> surahId;
+  final Value<int> number;
+  final Value<String> content;
+  final Value<int?> page;
+  final Value<int?> juz;
+  final Value<int?> rubId;
+  final Value<bool> sajda;
+  final Value<int> rowid;
+  const QuranAyahsCompanion({
+    this.surahId = const Value.absent(),
+    this.number = const Value.absent(),
+    this.content = const Value.absent(),
+    this.page = const Value.absent(),
+    this.juz = const Value.absent(),
+    this.rubId = const Value.absent(),
+    this.sajda = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuranAyahsCompanion.insert({
+    required int surahId,
+    required int number,
+    required String content,
+    this.page = const Value.absent(),
+    this.juz = const Value.absent(),
+    this.rubId = const Value.absent(),
+    this.sajda = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : surahId = Value(surahId),
+       number = Value(number),
+       content = Value(content);
+  static Insertable<QuranAyah> custom({
+    Expression<int>? surahId,
+    Expression<int>? number,
+    Expression<String>? content,
+    Expression<int>? page,
+    Expression<int>? juz,
+    Expression<int>? rubId,
+    Expression<bool>? sajda,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (surahId != null) 'surah_id': surahId,
+      if (number != null) 'number': number,
+      if (content != null) 'text': content,
+      if (page != null) 'page': page,
+      if (juz != null) 'juz': juz,
+      if (rubId != null) 'rub_id': rubId,
+      if (sajda != null) 'sajda': sajda,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuranAyahsCompanion copyWith({
+    Value<int>? surahId,
+    Value<int>? number,
+    Value<String>? content,
+    Value<int?>? page,
+    Value<int?>? juz,
+    Value<int?>? rubId,
+    Value<bool>? sajda,
+    Value<int>? rowid,
+  }) {
+    return QuranAyahsCompanion(
+      surahId: surahId ?? this.surahId,
+      number: number ?? this.number,
+      content: content ?? this.content,
+      page: page ?? this.page,
+      juz: juz ?? this.juz,
+      rubId: rubId ?? this.rubId,
+      sajda: sajda ?? this.sajda,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (surahId.present) {
+      map['surah_id'] = Variable<int>(surahId.value);
+    }
+    if (number.present) {
+      map['number'] = Variable<int>(number.value);
+    }
+    if (content.present) {
+      map['text'] = Variable<String>(content.value);
+    }
+    if (page.present) {
+      map['page'] = Variable<int>(page.value);
+    }
+    if (juz.present) {
+      map['juz'] = Variable<int>(juz.value);
+    }
+    if (rubId.present) {
+      map['rub_id'] = Variable<int>(rubId.value);
+    }
+    if (sajda.present) {
+      map['sajda'] = Variable<bool>(sajda.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuranAyahsCompanion(')
+          ..write('surahId: $surahId, ')
+          ..write('number: $number, ')
+          ..write('content: $content, ')
+          ..write('page: $page, ')
+          ..write('juz: $juz, ')
+          ..write('rubId: $rubId, ')
+          ..write('sajda: $sajda, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -823,6 +1520,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $AdhkarTable adhkar = $AdhkarTable(this);
   late final $LocalMetadataTable localMetadata = $LocalMetadataTable(this);
+  late final $QuranSurahsTable quranSurahs = $QuranSurahsTable(this);
+  late final $QuranAyahsTable quranAyahs = $QuranAyahsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -831,6 +1530,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     throwawayEntries,
     adhkar,
     localMetadata,
+    quranSurahs,
+    quranAyahs,
   ];
 }
 
@@ -1322,6 +2023,394 @@ typedef $$LocalMetadataTableProcessedTableManager =
       LocalMetadataData,
       PrefetchHooks Function()
     >;
+typedef $$QuranSurahsTableCreateCompanionBuilder =
+    QuranSurahsCompanion Function({
+      Value<int> number,
+      required String name,
+      required String type,
+    });
+typedef $$QuranSurahsTableUpdateCompanionBuilder =
+    QuranSurahsCompanion Function({
+      Value<int> number,
+      Value<String> name,
+      Value<String> type,
+    });
+
+class $$QuranSurahsTableFilterComposer
+    extends Composer<_$AppDatabase, $QuranSurahsTable> {
+  $$QuranSurahsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$QuranSurahsTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuranSurahsTable> {
+  $$QuranSurahsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$QuranSurahsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuranSurahsTable> {
+  $$QuranSurahsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get number =>
+      $composableBuilder(column: $table.number, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+}
+
+class $$QuranSurahsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $QuranSurahsTable,
+          QuranSurah,
+          $$QuranSurahsTableFilterComposer,
+          $$QuranSurahsTableOrderingComposer,
+          $$QuranSurahsTableAnnotationComposer,
+          $$QuranSurahsTableCreateCompanionBuilder,
+          $$QuranSurahsTableUpdateCompanionBuilder,
+          (
+            QuranSurah,
+            BaseReferences<_$AppDatabase, $QuranSurahsTable, QuranSurah>,
+          ),
+          QuranSurah,
+          PrefetchHooks Function()
+        > {
+  $$QuranSurahsTableTableManager(_$AppDatabase db, $QuranSurahsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuranSurahsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuranSurahsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuranSurahsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> number = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> type = const Value.absent(),
+              }) =>
+                  QuranSurahsCompanion(number: number, name: name, type: type),
+          createCompanionCallback:
+              ({
+                Value<int> number = const Value.absent(),
+                required String name,
+                required String type,
+              }) => QuranSurahsCompanion.insert(
+                number: number,
+                name: name,
+                type: type,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$QuranSurahsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $QuranSurahsTable,
+      QuranSurah,
+      $$QuranSurahsTableFilterComposer,
+      $$QuranSurahsTableOrderingComposer,
+      $$QuranSurahsTableAnnotationComposer,
+      $$QuranSurahsTableCreateCompanionBuilder,
+      $$QuranSurahsTableUpdateCompanionBuilder,
+      (
+        QuranSurah,
+        BaseReferences<_$AppDatabase, $QuranSurahsTable, QuranSurah>,
+      ),
+      QuranSurah,
+      PrefetchHooks Function()
+    >;
+typedef $$QuranAyahsTableCreateCompanionBuilder =
+    QuranAyahsCompanion Function({
+      required int surahId,
+      required int number,
+      required String content,
+      Value<int?> page,
+      Value<int?> juz,
+      Value<int?> rubId,
+      Value<bool> sajda,
+      Value<int> rowid,
+    });
+typedef $$QuranAyahsTableUpdateCompanionBuilder =
+    QuranAyahsCompanion Function({
+      Value<int> surahId,
+      Value<int> number,
+      Value<String> content,
+      Value<int?> page,
+      Value<int?> juz,
+      Value<int?> rubId,
+      Value<bool> sajda,
+      Value<int> rowid,
+    });
+
+class $$QuranAyahsTableFilterComposer
+    extends Composer<_$AppDatabase, $QuranAyahsTable> {
+  $$QuranAyahsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get surahId => $composableBuilder(
+    column: $table.surahId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get page => $composableBuilder(
+    column: $table.page,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get juz => $composableBuilder(
+    column: $table.juz,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rubId => $composableBuilder(
+    column: $table.rubId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get sajda => $composableBuilder(
+    column: $table.sajda,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$QuranAyahsTableOrderingComposer
+    extends Composer<_$AppDatabase, $QuranAyahsTable> {
+  $$QuranAyahsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get surahId => $composableBuilder(
+    column: $table.surahId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get page => $composableBuilder(
+    column: $table.page,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get juz => $composableBuilder(
+    column: $table.juz,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rubId => $composableBuilder(
+    column: $table.rubId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get sajda => $composableBuilder(
+    column: $table.sajda,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$QuranAyahsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QuranAyahsTable> {
+  $$QuranAyahsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get surahId =>
+      $composableBuilder(column: $table.surahId, builder: (column) => column);
+
+  GeneratedColumn<int> get number =>
+      $composableBuilder(column: $table.number, builder: (column) => column);
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<int> get page =>
+      $composableBuilder(column: $table.page, builder: (column) => column);
+
+  GeneratedColumn<int> get juz =>
+      $composableBuilder(column: $table.juz, builder: (column) => column);
+
+  GeneratedColumn<int> get rubId =>
+      $composableBuilder(column: $table.rubId, builder: (column) => column);
+
+  GeneratedColumn<bool> get sajda =>
+      $composableBuilder(column: $table.sajda, builder: (column) => column);
+}
+
+class $$QuranAyahsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $QuranAyahsTable,
+          QuranAyah,
+          $$QuranAyahsTableFilterComposer,
+          $$QuranAyahsTableOrderingComposer,
+          $$QuranAyahsTableAnnotationComposer,
+          $$QuranAyahsTableCreateCompanionBuilder,
+          $$QuranAyahsTableUpdateCompanionBuilder,
+          (
+            QuranAyah,
+            BaseReferences<_$AppDatabase, $QuranAyahsTable, QuranAyah>,
+          ),
+          QuranAyah,
+          PrefetchHooks Function()
+        > {
+  $$QuranAyahsTableTableManager(_$AppDatabase db, $QuranAyahsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QuranAyahsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QuranAyahsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QuranAyahsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> surahId = const Value.absent(),
+                Value<int> number = const Value.absent(),
+                Value<String> content = const Value.absent(),
+                Value<int?> page = const Value.absent(),
+                Value<int?> juz = const Value.absent(),
+                Value<int?> rubId = const Value.absent(),
+                Value<bool> sajda = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuranAyahsCompanion(
+                surahId: surahId,
+                number: number,
+                content: content,
+                page: page,
+                juz: juz,
+                rubId: rubId,
+                sajda: sajda,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int surahId,
+                required int number,
+                required String content,
+                Value<int?> page = const Value.absent(),
+                Value<int?> juz = const Value.absent(),
+                Value<int?> rubId = const Value.absent(),
+                Value<bool> sajda = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuranAyahsCompanion.insert(
+                surahId: surahId,
+                number: number,
+                content: content,
+                page: page,
+                juz: juz,
+                rubId: rubId,
+                sajda: sajda,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$QuranAyahsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $QuranAyahsTable,
+      QuranAyah,
+      $$QuranAyahsTableFilterComposer,
+      $$QuranAyahsTableOrderingComposer,
+      $$QuranAyahsTableAnnotationComposer,
+      $$QuranAyahsTableCreateCompanionBuilder,
+      $$QuranAyahsTableUpdateCompanionBuilder,
+      (QuranAyah, BaseReferences<_$AppDatabase, $QuranAyahsTable, QuranAyah>),
+      QuranAyah,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1332,4 +2421,8 @@ class $AppDatabaseManager {
       $$AdhkarTableTableManager(_db, _db.adhkar);
   $$LocalMetadataTableTableManager get localMetadata =>
       $$LocalMetadataTableTableManager(_db, _db.localMetadata);
+  $$QuranSurahsTableTableManager get quranSurahs =>
+      $$QuranSurahsTableTableManager(_db, _db.quranSurahs);
+  $$QuranAyahsTableTableManager get quranAyahs =>
+      $$QuranAyahsTableTableManager(_db, _db.quranAyahs);
 }

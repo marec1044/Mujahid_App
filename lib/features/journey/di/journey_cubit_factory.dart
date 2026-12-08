@@ -7,6 +7,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../../auth/data/datasources/firebase_auth_datasource.dart';
 import '../../auth/data/repositories/auth_repository_impl.dart';
 import '../data/repositories/fake_journey_repository.dart';
+import '../data/repositories/firestore_journey_repository.dart';
 import '../data/repositories/journey_debug_preview.dart';
 import '../domain/repositories/journey_repository.dart';
 import '../domain/services/journey_derived.dart';
@@ -14,11 +15,11 @@ import '../presentation/state/journey_cubit.dart';
 
 /// Feature composition point for Journey.
 ///
-/// The in-memory fake is shared by every page of the same signed-in uid so
-/// battle selection, home and history see the same data. Firestore can replace
-/// the fake here later without changing the pages.
+/// One repository is shared by every page of the same signed-in uid so battle
+/// selection, home and history see the same data. The real app uses Firestore;
+/// debug previews and pre-Firebase contexts keep the in-memory fake.
 abstract final class JourneyCubitFactory {
-  static final Map<String, FakeJourneyRepository> _repositories = {};
+  static final Map<String, JourneyRepository> _repositories = {};
   static String? _repositoryUid;
   static AuthRepositoryImpl? _authRepository;
 
@@ -30,8 +31,26 @@ abstract final class JourneyCubitFactory {
     }
     return _repositories.putIfAbsent(
       uid,
-      () => createDebugJourneyRepository(clock: clock),
+      () => _createRepository(uid, clock: clock),
     );
+  }
+
+  /// Picks the implementation for [uid] without touching Firestore eagerly.
+  ///
+  /// The preview check runs first, so a preview can never read or write real
+  /// Firestore data. `Firebase.apps.isEmpty` covers unit tests and any context
+  /// where Firebase has not been initialized; such callers keep the fake.
+  static JourneyRepository _createRepository(
+    String uid, {
+    JourneyClock? clock,
+  }) {
+    if (debugJourneyPreviewStartOffset() != null) {
+      return createDebugJourneyRepository(clock: clock);
+    }
+    if (Firebase.apps.isEmpty) {
+      return createDebugJourneyRepository(clock: clock);
+    }
+    return FirestoreJourneyRepository(uid: uid, clock: clock);
   }
 
   static JourneyCubit create({
@@ -84,7 +103,9 @@ abstract final class JourneyCubitFactory {
 
   static void _disposeRepositories() {
     for (final repository in _repositories.values) {
-      repository.dispose();
+      // The fake owns broadcast controllers; the Firestore repository holds no
+      // client-side resources, so dropping it is enough.
+      if (repository is FakeJourneyRepository) repository.dispose();
     }
     _repositories.clear();
   }

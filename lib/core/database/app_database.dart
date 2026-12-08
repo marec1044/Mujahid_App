@@ -7,6 +7,8 @@ import 'package:path_provider/path_provider.dart';
 
 import 'tables/adhkar_table.dart';
 import 'tables/local_metadata_table.dart';
+import 'tables/quran_ayahs_table.dart';
+import 'tables/quran_surahs_table.dart';
 
 part 'app_database.g.dart';
 
@@ -23,7 +25,9 @@ class ThrowawayEntries extends Table {
 /// Constructing an instance does not touch the file system. Production code
 /// should use [AppDatabase.lazy], which resolves and opens the documents-
 /// directory file only on the first query.
-@DriftDatabase(tables: [ThrowawayEntries, Adhkar, LocalMetadata])
+@DriftDatabase(
+  tables: [ThrowawayEntries, Adhkar, LocalMetadata, QuranSurahs, QuranAyahs],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -50,7 +54,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.inMemory() => AppDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -59,6 +63,12 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.createTable(adhkar);
         await m.createTable(localMetadata);
+      }
+      if (from < 3) {
+        // Quran content tables are added by the offline data foundation task.
+        // They are created only when the installed database predates v3.
+        await m.createTable(quranSurahs);
+        await m.createTable(quranAyahs);
       }
     },
   );
