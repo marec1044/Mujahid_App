@@ -5,24 +5,21 @@ import '../../domain/repositories/quran_repository.dart';
 
 /// Minimal technical demonstration of the offline Quran content.
 ///
-/// Reads a handful of ayahs through [QuranRepository] — backed by the Drift
-/// database loaded by the bundled [QuranLoader] — instead of touching the raw
-/// JSON asset. The real reading interface will replace this later.
+/// Reads the ayahs of Al-Fatihah through [QuranRepository] — backed by the
+/// Drift database loaded by the bundled [QuranLoader] — instead of touching the
+/// raw JSON asset. The real reading interface will replace this later.
 class QuranDemoWidget extends StatelessWidget {
   const QuranDemoWidget({super.key, required this.repository});
 
   final QuranRepository repository;
 
-  /// Al-Fatihah (1) and its first ayahs, for the technical demo.
+  /// Al-Fatihah (1), shown in full (7 ayahs).
   static const int _surahNumber = 1;
-
-  /// Number of ayahs shown in the demo.
-  static const int _demoAyahCount = 5;
 
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<List<QuranAyah>>(
-      future: repository.getAyahs(_surahNumber, limit: _demoAyahCount),
+      future: repository.getAyahs(_surahNumber),
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Center(child: CircularProgressIndicator());
