@@ -106,27 +106,40 @@ class JourneyStreakStrip extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          Directionality(
-            // Deliberate RTL order: oldest day on the right, today on the left.
-            textDirection: TextDirection.rtl,
-            child: Row(
-              children: [
-                for (var i = 0; i < window.length; i++) ...[
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: _DayDot(
-                        key: ValueKey(
-                          'journey-streak-day-${window[i].dayNumber}',
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // Cap the dot size so tablets do not blow the circles up to the
+              // full width of their Row slot; phones keep the full slot width.
+              const gap = 8.0;
+              const maxDotSize = 38.0;
+              final count = window.isEmpty ? 1 : window.length;
+              final slot = (constraints.maxWidth - gap * (count - 1)) / count;
+              final dotSize = slot > maxDotSize ? maxDotSize : slot;
+              return Center(
+                child: Directionality(
+                  // Deliberate RTL order: oldest day on the right, today on
+                  // the left.
+                  textDirection: TextDirection.rtl,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < window.length; i++) ...[
+                        SizedBox(
+                          width: dotSize,
+                          child: _DayDot(
+                            key: ValueKey(
+                              'journey-streak-day-${window[i].dayNumber}',
+                            ),
+                            day: window[i],
+                          ),
                         ),
-                        day: window[i],
-                      ),
-                    ),
+                        if (i != window.length - 1) const SizedBox(width: gap),
+                      ],
+                    ],
                   ),
-                  if (i != window.length - 1) const SizedBox(width: 8),
-                ],
-              ],
-            ),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 14),
           Wrap(

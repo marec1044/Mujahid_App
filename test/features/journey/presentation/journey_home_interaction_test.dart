@@ -179,6 +179,20 @@ void main() {
       );
     });
 
+    testWidgets('streak dots stay compact on wide tablet layouts', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+
+      final circle = tester.getSize(
+        find.descendant(
+          of: find.byKey(const ValueKey('journey-streak-day-15')),
+          matching: find.byType(AspectRatio),
+        ),
+      );
+      expect(circle.width, lessThanOrEqualTo(40));
+    });
+
     testWidgets('"yes" completes today and updates totals and consistency', (
       tester,
     ) async {
