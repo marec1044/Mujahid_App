@@ -151,6 +151,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   controller: _emailController,
                   enabled: !_isLoading,
                   keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _handleSendResetLink(),
                   style: const TextStyle(
                     color: AppColors.darkText,
                     fontFamily: 'Cairo',

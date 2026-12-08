@@ -5,6 +5,7 @@ class AuthTextField extends StatelessWidget {
   const AuthTextField({
     super.key,
     this.controller,
+    this.focusNode,
     this.hintText,
     this.prefixIcon,
     this.suffixIcon,
@@ -19,6 +20,7 @@ class AuthTextField extends StatelessWidget {
   });
 
   final TextEditingController? controller;
+  final FocusNode? focusNode;
   final String? hintText;
   final IconData? prefixIcon;
   final IconData? suffixIcon;
@@ -35,6 +37,7 @@ class AuthTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
+      focusNode: focusNode,
       obscureText: obscureText,
       enabled: enabled,
       keyboardType: keyboardType,
