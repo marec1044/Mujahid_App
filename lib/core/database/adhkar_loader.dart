@@ -12,7 +12,7 @@ const String kAdhkarAssetPath = 'assets/data/adhkar.json';
 const String kAdhkarContentVersionKey = 'adhkar_content_version';
 
 /// Bump when the bundled JSON changes.
-const int kAdhkarContentVersion = 1;
+const int kAdhkarContentVersion = 2;
 
 typedef AdhkarJsonReader = Future<String> Function();
 

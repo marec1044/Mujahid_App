@@ -11,37 +11,43 @@ void main() {
     return database;
   }
 
-  test('first run loads the seven bundled entries exactly once', () async {
+  test('first run loads the 49 bundled entries exactly once', () async {
     final database = await openDatabase();
     final loader = AdhkarLoader(database: database);
 
     expect(await loader.loadIfNeeded(), isTrue);
 
     final rows = await database.select(database.adhkar).get();
-    expect(rows, hasLength(7));
-    expect(rows.map((row) => row.id).toSet(), {
-      'morning_001',
-      'morning_002',
-      'evening_001',
-      'after_prayer_001',
-      'after_prayer_002',
-      'sleep_001',
-      'istighfar_001',
+    expect(rows, hasLength(49));
+    expect(rows.map((row) => row.id).toSet(), hasLength(49));
+    expect(rows.map((row) => row.category).toSet(), {
+      'أذكار الصباح',
+      'أذكار المساء',
+      'أذكار النوم',
+      'أذكار الاستيقاظ',
+      'أذكار بعد الصلاة',
+      'أذكار الطعام',
+      'أذكار السفر',
     });
-
-    final morning = rows.singleWhere((row) => row.id == 'morning_001');
-    expect(morning.category, 'الصباح');
+    expect(rows.every((row) => row.source.trim().isNotEmpty), isTrue);
+    expect(rows.where((row) => row.virtue != null), hasLength(26));
+    expect(rows.where((row) => row.category == 'أذكار الصباح'), hasLength(15));
+    expect(rows.where((row) => row.category == 'أذكار المساء'), hasLength(13));
+    expect(rows.where((row) => row.category == 'أذكار النوم'), hasLength(10));
     expect(
-      morning.content,
-      'أَصْبَحْنَا وَأَصْبَحَ المُلْكُ لِلَّهِ، وَالحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ...',
+      rows.where((row) => row.category == 'أذكار بعد الصلاة'),
+      hasLength(6),
     );
+
+    final morning = rows.singleWhere((row) => row.id == 'm-1');
+    expect(morning.category, 'أذكار الصباح');
     expect(morning.repeatCount, 1);
-    expect(morning.source, 'رواه مسلم');
+    expect(morning.source, 'رواه مسلم (2723)');
     expect(morning.virtue, isNull);
 
-    final tasbih = rows.singleWhere((row) => row.id == 'after_prayer_002');
-    expect(tasbih.repeatCount, 33);
-    expect(tasbih.virtue, isNotNull);
+    final sayyidAlIstighfar = rows.singleWhere((row) => row.id == 'm-3');
+    expect(sayyidAlIstighfar.repeatCount, 1);
+    expect(sayyidAlIstighfar.virtue, isNotNull);
   });
 
   test('same content version does not duplicate rows', () async {
@@ -52,14 +58,17 @@ void main() {
     expect(await loader.loadIfNeeded(), isFalse);
 
     final rows = await database.select(database.adhkar).get();
-    expect(rows, hasLength(7));
+    expect(rows, hasLength(49));
   });
 
   test('changed content version replaces existing rows', () async {
     final database = await openDatabase();
     final loader = AdhkarLoader(database: database);
 
-    expect(await loader.loadIfNeeded(contentVersion: 1), isTrue);
+    expect(
+      await loader.loadIfNeeded(contentVersion: kAdhkarContentVersion - 1),
+      isTrue,
+    );
     await database
         .into(database.adhkar)
         .insert(
@@ -71,18 +80,18 @@ void main() {
             source: 'مصدر',
           ),
         );
-    expect(await database.select(database.adhkar).get(), hasLength(8));
+    expect(await database.select(database.adhkar).get(), hasLength(50));
 
-    expect(await loader.loadIfNeeded(contentVersion: 2), isTrue);
+    expect(await loader.loadIfNeeded(), isTrue);
 
     final rows = await database.select(database.adhkar).get();
-    expect(rows, hasLength(7));
+    expect(rows, hasLength(49));
     expect(rows.any((row) => row.id == 'stale'), isFalse);
 
     final version =
         await (database.select(database.localMetadata)
               ..where((table) => table.key.equals(kAdhkarContentVersionKey)))
             .getSingle();
-    expect(version.value, '2');
+    expect(version.value, kAdhkarContentVersion.toString());
   });
 }

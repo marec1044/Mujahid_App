@@ -21,14 +21,14 @@ void main() {
 
       await database.migration.onUpgrade(Migrator(database), 2, 3);
 
-      expect(await database.select(database.adhkar).get(), hasLength(7));
+      expect(await database.select(database.adhkar).get(), hasLength(49));
       expect(await database.select(database.quranSurahs).get(), isEmpty);
       expect(await database.select(database.quranAyahs).get(), isEmpty);
 
       expect(await QuranLoader(database: database).loadIfNeeded(), isTrue);
       expect(await database.select(database.quranSurahs).get(), hasLength(114));
       expect(await database.select(database.quranAyahs).get(), hasLength(6236));
-      expect(await database.select(database.adhkar).get(), hasLength(7));
+      expect(await database.select(database.adhkar).get(), hasLength(49));
     },
   );
 }
