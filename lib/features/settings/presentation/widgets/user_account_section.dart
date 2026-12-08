@@ -19,6 +19,7 @@ class UserAccountSection extends StatelessWidget {
 
     final name = _valueOrNull(user?.displayName);
     final email = _valueOrNull(user?.email);
+    final isGoogleAccount = user?.providerIds.contains('google.com') ?? false;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
@@ -58,7 +59,9 @@ class UserAccountSection extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'بيانات حسابك من Google',
+                      isGoogleAccount
+                          ? 'بيانات حسابك من Google'
+                          : 'بيانات حسابك',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),

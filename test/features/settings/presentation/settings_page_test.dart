@@ -52,6 +52,37 @@ void main() {
       expect(find.text('خالد'), findsOneWidget);
       expect(find.text('غير متاح'), findsOneWidget);
     });
+
+    testWidgets('labels a Google-linked account', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: UserAccountSection(
+              user: AppUser(uid: 'user-3', providerIds: ['google.com']),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('بيانات حسابك من Google'), findsOneWidget);
+    });
+
+    testWidgets('uses a generic subtitle for email/password accounts', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: UserAccountSection(
+              user: AppUser(uid: 'user-4', providerIds: ['password']),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('بيانات حسابك من Google'), findsNothing);
+      expect(find.text('بيانات حسابك'), findsOneWidget);
+    });
   });
 
   testWidgets('settings page shows the account and still offers no sign-out', (
