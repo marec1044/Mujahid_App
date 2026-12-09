@@ -28,6 +28,45 @@ service cloud.firestore {
       }
     }
 
+    match /users/{uid}/journeys/{journeyId}/journey_day_records/{date} {
+      allow read: if self(uid);
+      allow create, update: if self(uid)
+        && request.resource.data.date is string
+        && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (request.resource.data.status == 'completed'
+          || request.resource.data.status == 'missed');
+    }
+
+    match /users/{uid}/journeys/{journeyId} {
+      allow read: if self(uid);
+      allow create, update: if self(uid)
+        && request.resource.data.battleType is string
+        && request.resource.data.battleType.size() > 0;
+    }
+
+    match /users/{uid}/challenges/{challengeId} {
+      allow read: if self(uid);
+      allow create, update: if self(uid)
+        && (request.resource.data.status == 'active'
+          || request.resource.data.status == 'completed'
+          || request.resource.data.status == 'abandoned');
+    }
+
+    match /users/{uid}/challenges/{challengeId}/challenge_task_records/{recordId} {
+      allow read: if self(uid);
+      allow create, update: if self(uid)
+        && request.resource.data.dayIndex >= 1
+        && request.resource.data.dayIndex <= 30
+        && (request.resource.data.taskKey == 'prayer'
+          || request.resource.data.taskKey == 'quran'
+          || request.resource.data.taskKey == 'azkar'
+          || request.resource.data.taskKey == 'good_deed'
+          || request.resource.data.taskKey == 'personal_jihad')
+        && request.resource.data.done is bool
+        && (request.resource.data.source == 'manual'
+          || request.resource.data.source == 'prayer_log');
+    }
+
     match /usernames/{username} {
       allow read: if signedIn();
       allow write: if false;

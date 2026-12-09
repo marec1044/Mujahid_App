@@ -334,7 +334,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _openSelfDiscipline() async {
-    await context.push(AppRoutes.challenge);
+    await context.push(AppRoutes.musicChallenge);
     await _loadSelfDisciplinePreference();
   }
 

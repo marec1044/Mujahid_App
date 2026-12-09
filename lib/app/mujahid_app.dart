@@ -34,7 +34,7 @@ class _MujahidAppState extends State<MujahidApp> {
 
   Future<void> _handleMusicAction(String action) async {
     final query = action == 'play_quran' ? '?action=play_quran' : '';
-    appRouter.go('${AppRoutes.challenge}$query');
+    appRouter.go('${AppRoutes.musicChallenge}$query');
   }
 
   @override

@@ -5,13 +5,18 @@ import '../../app/router/app_routes.dart';
 import 'mujahid_bottom_navigation_bar.dart';
 
 class FeaturePageShell extends StatelessWidget {
-  const FeaturePageShell({super.key, required this.currentDestination});
+  const FeaturePageShell({
+    super.key,
+    required this.currentDestination,
+    this.child,
+  });
 
   final MujahidDestination? currentDestination;
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: const SizedBox.expand(),
+    body: child ?? const SizedBox.expand(),
     bottomNavigationBar: MujahidBottomNavigationBar(
       currentDestination: currentDestination,
       onDestinationSelected: (destination) {

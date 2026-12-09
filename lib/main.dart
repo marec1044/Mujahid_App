@@ -5,6 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app_bootstrap.dart';
 import 'app/mujahid_app.dart';
+import 'core/database/adhkar_loader.dart';
+import 'core/database/app_database.dart';
+import 'core/database/quran_loader.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -21,4 +24,17 @@ Future<void> _initializeApp() async {
   FirebaseFirestore.instance.settings = const Settings(
     persistenceEnabled: true,
   );
+  await AppBootstrap.connectToEmulatorsIfEnabled();
+
+  try {
+    await AdhkarLoader(database: AppDatabase.instance).loadIfNeeded();
+  } catch (error, stackTrace) {
+    debugPrint('Adhkar load failed: $error\n$stackTrace');
+  }
+
+  try {
+    await QuranLoader(database: AppDatabase.instance).loadIfNeeded();
+  } catch (error, stackTrace) {
+    debugPrint('Quran load failed: $error\n$stackTrace');
+  }
 }
