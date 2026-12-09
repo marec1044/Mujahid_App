@@ -169,10 +169,37 @@ String _ar(String value) {
   }).join();
 }
 
-String _clock(_PrayerTime prayer) {
-  final hour = prayer.hour % 12 == 0 ? 12 : prayer.hour % 12;
-  final period = prayer.hour < 12 ? 'ص' : 'م';
-  return '$hour:${prayer.minute.toString().padLeft(2, '0')} $period';
+class _PrayerClock extends StatelessWidget {
+  const _PrayerClock({
+    required this.prayer,
+    required this.numberStyle,
+    required this.periodStyle,
+  });
+
+  final _PrayerTime prayer;
+  final TextStyle numberStyle;
+  final TextStyle periodStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final hour = prayer.hour % 12 == 0 ? 12 : prayer.hour % 12;
+    final period = prayer.hour < 12 ? 'ص' : 'م';
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      textDirection: TextDirection.rtl,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          '$hour:${prayer.minute.toString().padLeft(2, '0')}',
+          textDirection: TextDirection.ltr,
+          style: numberStyle,
+        ),
+        const SizedBox(width: 4),
+        Text(period, textDirection: TextDirection.rtl, style: periodStyle),
+      ],
+    );
+  }
 }
 
 String _arabicDate(DateTime date) {
@@ -238,7 +265,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Timer? _timer;
   late final ValueNotifier<DateTime> _now;
   late List<_PrayerTime> _prayerSchedule;
@@ -250,19 +277,40 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _now = ValueNotifier(DateTime.now());
     _refreshPrayerSchedules(_now.value);
     _loadSelfDisciplinePreference();
+    _startHomeClock();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _updateHomeClock();
+      _startHomeClock();
+    } else {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  void _startHomeClock() {
+    if (_timer != null) return;
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      final current = DateTime.now();
-      if (current.year != _scheduleDay.year ||
-          current.month != _scheduleDay.month ||
-          current.day != _scheduleDay.day) {
-        _refreshPrayerSchedules(current);
-      }
-      _now.value = current;
+      _updateHomeClock();
     });
+  }
+
+  void _updateHomeClock() {
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    final current = DateTime.now();
+    if (current.year != _scheduleDay.year ||
+        current.month != _scheduleDay.month ||
+        current.day != _scheduleDay.day) {
+      _refreshPrayerSchedules(current);
+    }
+    _now.value = current;
   }
 
   void _refreshPrayerSchedules(DateTime date) {
@@ -285,25 +333,14 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  Future<void> _toggleSelfDiscipline() async {
-    final nextValue = !_selfDisciplineActive;
-    setState(() => _selfDisciplineActive = nextValue);
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setBool('self_discipline_active', nextValue);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          nextValue
-              ? 'بدأتَ تحدّي مجاهدة النفس، خطوة موفقة.'
-              : 'أوقفتَ تحدّي مجاهدة النفس.',
-        ),
-      ),
-    );
+  Future<void> _openSelfDiscipline() async {
+    await context.push(AppRoutes.challenge);
+    await _loadSelfDisciplinePreference();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _now.dispose();
     super.dispose();
@@ -413,7 +450,7 @@ class _HomePageState extends State<HomePage> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: _SelfDisciplineCard(
                   isActive: _selfDisciplineActive,
-                  onTap: _toggleSelfDiscipline,
+                  onTap: _openSelfDiscipline,
                 ),
               ),
               const SizedBox(height: 24),
@@ -463,6 +500,7 @@ class _PrayerDashboard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final prayers = schedule.where((prayer) => prayer.isPrayer).toList();
+    final sunrise = schedule.firstWhere((prayer) => !prayer.isPrayer);
 
     return Container(
       decoration: BoxDecoration(
@@ -483,7 +521,7 @@ class _PrayerDashboard extends StatelessWidget {
           _NextPrayerBanner(
             next: next,
             now: now,
-            schedule: schedule,
+            sunrise: sunrise,
             onTap: onPrayerTap,
           ),
           Padding(
@@ -568,13 +606,13 @@ class _NextPrayerBanner extends StatelessWidget {
   const _NextPrayerBanner({
     required this.next,
     required this.now,
-    required this.schedule,
+    required this.sunrise,
     required this.onTap,
   });
 
   final ({_PrayerTime prayer, DateTime at, DateTime previous}) next;
   final DateTime now;
-  final List<_PrayerTime> schedule;
+  final _PrayerTime sunrise;
   final VoidCallback onTap;
 
   @override
@@ -585,7 +623,6 @@ class _NextPrayerBanner extends StatelessWidget {
     final progress = interval <= 0
         ? 0.0
         : (remaining.inSeconds / interval).clamp(0.0, 1.0).toDouble();
-    final sunrise = schedule.firstWhere((prayer) => !prayer.isPrayer);
 
     return SizedBox(
       height: 180,
@@ -636,38 +673,49 @@ class _NextPrayerBanner extends StatelessWidget {
                           Text(
                             'الصلاة القادمة',
                             style: theme.textTheme.labelMedium?.copyWith(
-                              color: AppColors.white.withValues(alpha: .88),
+                              color: AppColors.white,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           const Spacer(),
-                          const Icon(
-                            Icons.location_on_rounded,
-                            size: 15,
-                            color: AppColors.sand,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'الإسكندرية',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: AppColors.white.withValues(alpha: .92),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            _clock(sunrise),
-                            textDirection: TextDirection.ltr,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: AppColors.white.withValues(alpha: .92),
-                              fontWeight: FontWeight.w700,
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.wb_twilight_rounded,
+                                size: 13,
+                                color: AppColors.sand,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'الشروق',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: AppColors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              _PrayerClock(
+                                prayer: sunrise,
+                                numberStyle: const TextStyle(
+                                  color: AppColors.sand,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                                periodStyle: const TextStyle(
+                                  color: AppColors.sand,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       Row(
                         children: [
                           Expanded(
@@ -677,22 +725,32 @@ class _NextPrayerBanner extends StatelessWidget {
                               children: [
                                 Text(
                                   next.prayer.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: theme.textTheme.headlineSmall
                                       ?.copyWith(
                                         color: AppColors.white,
+                                        fontSize: 28,
                                         fontWeight: FontWeight.w900,
                                         height: 1.05,
                                       ),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _clock(next.prayer),
-                                  textDirection: TextDirection.ltr,
-                                  textAlign: TextAlign.start,
-                                  style: const TextStyle(
+                                const SizedBox(height: 14),
+                                _PrayerClock(
+                                  prayer: next.prayer,
+                                  numberStyle: const TextStyle(
                                     color: AppColors.white,
-                                    fontSize: 16,
+                                    fontSize: 22,
                                     fontWeight: FontWeight.w900,
+                                    height: 1.05,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                  periodStyle: const TextStyle(
+                                    color: AppColors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
                               ],
@@ -778,10 +836,10 @@ class _PrayerCountdownTimer extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'متبقي للصلاة',
+                  'متبقي على الصلاة',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: AppColors.white.withValues(alpha: .9),
-                    fontSize: 9,
+                    fontSize: 8.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -791,7 +849,7 @@ class _PrayerCountdownTimer extends StatelessWidget {
                   maxLines: 1,
                   style: const TextStyle(
                     color: AppColors.white,
-                    fontSize: 14,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w900,
                     fontFeatures: [FontFeature.tabularFigures()],
                     letterSpacing: .2,
@@ -799,7 +857,9 @@ class _PrayerCountdownTimer extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'س : د : ث',
+                  'ث : د : س',
+                  textDirection: TextDirection.rtl,
+                  textAlign: TextAlign.center,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: AppColors.sand,
                     fontSize: 8,
@@ -853,14 +913,20 @@ class _PrayerMiniTile extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              _clock(prayer),
-              maxLines: 1,
-              style: TextStyle(
+            _PrayerClock(
+              prayer: prayer,
+              numberStyle: TextStyle(
                 color: isNext
                     ? _HomePalette.primary
                     : _HomePalette.secondaryText,
                 fontSize: 10.5,
+                fontWeight: isNext ? FontWeight.w900 : FontWeight.w700,
+              ),
+              periodStyle: TextStyle(
+                color: isNext
+                    ? _HomePalette.primary
+                    : _HomePalette.secondaryText,
+                fontSize: 8.5,
                 fontWeight: isNext ? FontWeight.w900 : FontWeight.w700,
               ),
             ),

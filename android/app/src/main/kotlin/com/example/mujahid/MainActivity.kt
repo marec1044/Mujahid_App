@@ -9,6 +9,9 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.ContactsContract
 import android.provider.Settings
+import android.provider.Settings.Secure
+import android.app.NotificationManager
+import android.content.ComponentName
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodChannel
@@ -20,8 +23,15 @@ class MainActivity : FlutterActivity() {
     private var pendingContactResult: MethodChannel.Result? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
     private var pendingExactAlarmResult: MethodChannel.Result? = null
+    private var pendingMusicPermissionResult: MethodChannel.Result? = null
     private var waitingForExactAlarmSettings = false
     private lateinit var localChannel: MethodChannel
+    private var musicChannel: MethodChannel? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        saveMusicAction(intent)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -62,6 +72,46 @@ class MainActivity : FlutterActivity() {
                         FajrCallAlarmStore.cancelList(this, listId)
                         result.success(null)
                     }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        musicChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.example.mujahid/music_detection",
+        )
+        musicChannel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getStatus" -> result.success(musicDetectionStatus())
+                "beginSetup" -> {
+                    musicPrefs().edit().putBoolean("setup_pending", true).apply()
+                    result.success(null)
+                }
+                "requestNotificationPermission" -> requestMusicNotificationPermission(result)
+                "openNotificationAccessSettings" -> openNotificationAccessSettings(result)
+                "setMonitoringEnabled" -> setMusicMonitoring(call.arguments == true, result)
+                "selectSurah" -> {
+                    val number = (call.arguments as? Number)?.toInt()
+                    if (number == null || number !in 1..114) {
+                        result.error("invalid_surah", "Surah number must be 1 to 114", null)
+                    } else {
+                        musicPrefs().edit().putInt("selected_surah", number).apply()
+                        result.success(null)
+                    }
+                }
+                "playSurah" -> playOfflineSurah(call.arguments, result)
+                "consumePendingAction" -> {
+                    val prefs = getSharedPreferences(ACTION_PREFS, MODE_PRIVATE)
+                    val action = prefs.getString(KEY_PENDING_ACTION, null)
+                    prefs.edit().remove(KEY_PENDING_ACTION).apply()
+                    result.success(action)
+                }
+                "clearPendingAction" -> {
+                    getSharedPreferences(ACTION_PREFS, MODE_PRIVATE).edit()
+                        .remove(KEY_PENDING_ACTION)
+                        .apply()
+                    result.success(null)
                 }
                 else -> result.notImplemented()
             }
@@ -128,6 +178,111 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        saveMusicAction(intent)
+    }
+
+    private fun musicPrefs() = getSharedPreferences(MUSIC_PREFS, MODE_PRIVATE)
+
+    private fun musicDetectionStatus(): Map<String, Any> {
+        val selected = musicPrefs().getInt("selected_surah", 1)
+        return mapOf(
+            "hasNotificationAccess" to hasNotificationListenerAccess(),
+            "notificationsAllowed" to (Build.VERSION.SDK_INT < 33 ||
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED),
+            "monitoringEnabled" to musicPrefs().getBoolean("monitoring_enabled", false),
+            "setupPending" to musicPrefs().getBoolean("setup_pending", false),
+            "selectedSurah" to selected,
+            "availableSurahs" to QuranAudioFiles.availableSurahs(this).toList(),
+        )
+    }
+
+    private fun hasNotificationListenerAccess(): Boolean {
+        val enabled = Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
+        val expected = ComponentName(this, MusicDetectionListener::class.java)
+        return enabled.split(':').any { ComponentName.unflattenFromString(it) == expected }
+    }
+
+    private fun requestMusicNotificationPermission(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        ) {
+            result.success(true)
+            return
+        }
+        if (pendingMusicPermissionResult != null) {
+            result.error("permission_busy", "Notification permission request is already open", null)
+            return
+        }
+        pendingMusicPermissionResult = result
+        ActivityCompat.requestPermissions(
+            this,
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            MUSIC_NOTIFICATION_PERMISSION_REQUEST,
+        )
+    }
+
+    private fun openNotificationAccessSettings(result: MethodChannel.Result) {
+        try {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            result.success(null)
+        } catch (error: Exception) {
+            result.error("settings_unavailable", error.message, null)
+        }
+    }
+
+    private fun setMusicMonitoring(enabled: Boolean, result: MethodChannel.Result) {
+        musicPrefs().edit()
+            .putBoolean("monitoring_enabled", enabled)
+            .putBoolean("setup_pending", false)
+            .apply()
+        if (!enabled) {
+            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
+                .cancel(MusicDetectionListener.NOTIFICATION_ID)
+        }
+        sendBroadcast(Intent(MusicDetectionListener.ACTION_REFRESH).setPackage(packageName))
+        result.success(null)
+    }
+
+    private fun playOfflineSurah(argument: Any?, result: MethodChannel.Result) {
+        val number = (argument as? Number)?.toInt()
+        if (number == null || number !in 1..114) {
+            result.error("invalid_surah", "Surah number must be 1 to 114", null)
+            return
+        }
+        musicPrefs().edit().putInt("selected_surah", number).apply()
+        Thread {
+            val audioFile = QuranAudioFiles.ensureAvailable(this, number)
+            runOnUiThread {
+                if (audioFile == null) {
+                    result.success(false)
+                } else {
+                    val intent = Intent(this, QuranPlaybackService::class.java).apply {
+                        action = QuranPlaybackService.ACTION_PLAY
+                        putExtra(QuranPlaybackService.EXTRA_SURAH, number)
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
+                    else startService(intent)
+                    result.success(true)
+                }
+            }
+        }.start()
+    }
+
+    private fun saveMusicAction(source: Intent?) {
+        val action = when (source?.action) {
+            ACTION_PLAY_QURAN -> "play_quran"
+            ACTION_CHOOSE_SURAH -> "choose_surah"
+            else -> null
+        } ?: return
+        getSharedPreferences(ACTION_PREFS, MODE_PRIVATE).edit()
+            .putString(KEY_PENDING_ACTION, action)
+            .apply()
+        musicChannel?.invokeMethod("onMusicAction", action)
+    }
+
     @Deprecated("Deprecated by Android but retained for picker compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -163,6 +318,13 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == MUSIC_NOTIFICATION_PERMISSION_REQUEST) {
+            pendingMusicPermissionResult?.success(
+                grantResults.size == 1 && grantResults[0] == PackageManager.PERMISSION_GRANTED,
+            )
+            pendingMusicPermissionResult = null
+            return
+        }
         if (requestCode != CALL_PERMISSION_REQUEST) return
         pendingPermissionResult?.success(
             grantResults.size == 2 && grantResults.all { it == PackageManager.PERMISSION_GRANTED },
@@ -173,5 +335,11 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val CONTACT_PICK_REQUEST = 8801
         private const val CALL_PERMISSION_REQUEST = 8802
+        private const val MUSIC_NOTIFICATION_PERMISSION_REQUEST = 8803
+        private const val MUSIC_PREFS = "MusicDetectionPrefs"
+        private const val ACTION_PREFS = "MusicNotificationActions"
+        private const val KEY_PENDING_ACTION = "pending_action"
+        const val ACTION_PLAY_QURAN = "com.example.mujahid.PLAY_QURAN"
+        const val ACTION_CHOOSE_SURAH = "com.example.mujahid.CHOOSE_SURAH"
     }
 }

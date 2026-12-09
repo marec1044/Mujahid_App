@@ -276,7 +276,7 @@ class FajrCallAlarmReceiver : BroadcastReceiver() {
         if (waitingForEnd) {
             val stillInCall = try { hasPhoneStatePermission && telecom.isInCall } catch (_: Exception) { false }
             if (stillInCall) {
-                FajrCallAlarmStore.scheduleNext(context, record, now + 15_000L, index, true)
+                FajrCallAlarmStore.scheduleNext(context, record, now + CALL_STATE_RECHECK_MS, index, true)
                 return
             }
             FajrCallAlarmStore.scheduleNext(
@@ -291,7 +291,7 @@ class FajrCallAlarmReceiver : BroadcastReceiver() {
 
         val alreadyInCall = try { hasPhoneStatePermission && telecom.isInCall } catch (_: Exception) { false }
         if (alreadyInCall) {
-            FajrCallAlarmStore.scheduleNext(context, record, now + 15_000L, index, false)
+            FajrCallAlarmStore.scheduleNext(context, record, now + CALL_STATE_RECHECK_MS, index, false)
             return
         }
 
@@ -312,6 +312,8 @@ class FajrCallAlarmReceiver : BroadcastReceiver() {
         }
     }
 }
+
+private const val CALL_STATE_RECHECK_MS = 30_000L
 
 class FajrCallBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

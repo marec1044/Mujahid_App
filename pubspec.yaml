@@ -101,6 +101,7 @@ flutter:
     - assets/images/features/privacy/
     - assets/images/features/quran/
     - assets/images/features/smart_detection/
+    - assets/audio/quran/
     - assets/team_reference/
     - assets/team_reference/mujahid-assets/
 

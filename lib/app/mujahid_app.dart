@@ -1,12 +1,41 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../features/challenge/data/music_detection_platform.dart';
+import 'router/app_routes.dart';
 import 'router/app_router.dart';
 import 'theme/dark_theme.dart';
 import 'theme/light_theme.dart';
 import 'theme/theme_controller.dart';
 
-class MujahidApp extends StatelessWidget {
+class MujahidApp extends StatefulWidget {
   const MujahidApp({super.key});
+
+  @override
+  State<MujahidApp> createState() => _MujahidAppState();
+}
+
+class _MujahidAppState extends State<MujahidApp> {
+  @override
+  void initState() {
+    super.initState();
+    MusicDetectionPlatform.setActionHandler(_handleMusicAction);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final action = await MusicDetectionPlatform.consumePendingAction();
+        if (action != null) _handleMusicAction(action);
+      } on MissingPluginException {
+        // Music detection is Android-only.
+      } on PlatformException {
+        // Keep the app available if Android settings fail.
+      }
+    });
+  }
+
+  Future<void> _handleMusicAction(String action) async {
+    final query = action == 'play_quran' ? '?action=play_quran' : '';
+    appRouter.go('${AppRoutes.challenge}$query');
+  }
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(

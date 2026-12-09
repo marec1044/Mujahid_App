@@ -5,6 +5,7 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/challenge/presentation/pages/music_challenge_page.dart';
 import '../../features/fajr_companions/presentation/pages/fajr_companions_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
@@ -57,6 +58,8 @@ final appRouter = GoRouter(
         name: route.name,
         builder: (context, state) => route.destination == MujahidDestination.ai
             ? const AssistantChatPage()
+            : route.name == 'challenge'
+            ? MusicChallengePage(action: state.uri.queryParameters['action'])
             : route.name == 'fajr-companions'
             ? FajrCompanionsPage(
                 openSessionId: state.uri.queryParameters['sessionId'],

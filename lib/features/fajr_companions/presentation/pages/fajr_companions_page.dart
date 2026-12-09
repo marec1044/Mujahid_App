@@ -45,6 +45,8 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
   List<FajrLocalHistoryItem> _history = const [];
   bool _loading = true;
   bool _refreshingHistory = false;
+  bool _historySheetOpen = false;
+  bool _appResumed = true;
   Timer? _historyRefreshTimer;
   StateSetter? _setHistorySheetState;
   late final AnimationController _phraseAnimation;
@@ -62,7 +64,13 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _load();
+    _appResumed = state == AppLifecycleState.resumed;
+    if (_appResumed) {
+      _load();
+      _startHistoryRefresh();
+    } else {
+      _stopHistoryRefresh();
+    }
   }
 
   @override
@@ -703,11 +711,8 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
   Future<void> _showHistory() async {
     await _refreshHistory();
     if (!mounted) return;
-    _historyRefreshTimer?.cancel();
-    _historyRefreshTimer = Timer.periodic(
-      const Duration(seconds: 1),
-      (_) => _refreshHistory(),
-    );
+    _historySheetOpen = true;
+    _startHistoryRefresh();
     try {
       await showModalBottomSheet<void>(
         context: context,
@@ -726,11 +731,26 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
         ),
       );
     } finally {
-      _historyRefreshTimer?.cancel();
-      _historyRefreshTimer = null;
+      _historySheetOpen = false;
+      _stopHistoryRefresh();
       _setHistorySheetState = null;
       await _refreshHistory();
     }
+  }
+
+  void _startHistoryRefresh() {
+    if (!_historySheetOpen || !_appResumed || _historyRefreshTimer != null) {
+      return;
+    }
+    _historyRefreshTimer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => _refreshHistory(),
+    );
+  }
+
+  void _stopHistoryRefresh() {
+    _historyRefreshTimer?.cancel();
+    _historyRefreshTimer = null;
   }
 
   Widget _historyPage() => Column(
