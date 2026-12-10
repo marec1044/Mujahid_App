@@ -4,6 +4,16 @@ abstract final class AppRoutes {
   static const prayer = '/prayer';
   static const quran = '/quran';
   static const adhkar = '/adhkar';
+  static const adhkarSessionPattern = '/adhkar/:categoryId';
+  static const adhkarDhikrPattern = '/adhkar/:categoryId/dhikr/:index';
+  static const adhkarCompletePattern = '/adhkar/:categoryId/complete';
+
+  static String adhkarSession(String categoryId) => '/adhkar/$categoryId';
+  static String adhkarDhikr(String categoryId, int index) =>
+      '/adhkar/$categoryId/dhikr/$index';
+  static String adhkarComplete(String categoryId) =>
+      '/adhkar/$categoryId/complete';
+
   static const journey = '/journey';
   static const challenge = '/challenge';
   static const privacy = '/privacy';
