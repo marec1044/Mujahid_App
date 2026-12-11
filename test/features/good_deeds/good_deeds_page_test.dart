@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -7,7 +5,6 @@ import 'package:mujahid/app/router/app_router.dart';
 import 'package:mujahid/app/router/app_routes.dart';
 import 'package:mujahid/app/theme/light_theme.dart';
 import 'package:mujahid/features/good_deeds/presentation/pages/good_deeds_page.dart';
-import 'package:mujahid/features/good_deeds/presentation/state/custom_tasbih_controller.dart';
 import 'package:mujahid/features/good_deeds/presentation/state/tasbih_history_store.dart';
 import 'package:mujahid/features/good_deeds/presentation/widgets/tasbih_digital_counter.dart';
 import 'package:mujahid/features/good_deeds/presentation/widgets/tasbih_history_sheet.dart';
@@ -157,51 +154,61 @@ void main() {
     );
   });
 
-  testWidgets('a completed dhikr opens the closing screen on return', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({
-      CustomTasbihController.storageKey: jsonEncode({
-        'dhikr': 'أستغفر الله',
-        'target': 33,
-        'count': 33,
-      }),
-    });
-
+  testWidgets('completing the target opens the closing screen', (tester) async {
     await pumpMisbaha(tester);
+
+    await tester.enterText(find.byType(TextField), 'أستغفر الله');
+    await tester.pump();
+    await tester.tap(find.text('ابدأ التسبيح'));
+    await tester.pumpAndSettle();
+
+    final ring = find.byType(TasbihProgressRing);
+    await tester.ensureVisible(ring);
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 33; i++) {
+      await tester.tap(ring);
+      await tester.pump();
+    }
 
     expect(find.text('تمّ ذكرك'), findsOneWidget);
     expect(find.text('أستغفر الله'), findsOneWidget);
     expect(find.text('٣٣ من ٣٣'), findsOneWidget);
   });
 
-  testWidgets('a saved unfinished dhikr restores its count', (tester) async {
-    SharedPreferences.setMockInitialValues({
-      CustomTasbihController.storageKey: jsonEncode({
-        'dhikr': 'لا حول ولا قوة إلا بالله',
-        'target': 100,
-        'count': 12,
-      }),
-    });
+  testWidgets('leaving and reopening starts a fresh in-memory session', (
+    tester,
+  ) async {
+    await pumpMisbaha(tester);
+
+    await tester.enterText(find.byType(TextField), 'لا حول ولا قوة إلا بالله');
+    await tester.pump();
+    await tester.tap(find.text('ابدأ التسبيح'));
+    await tester.pumpAndSettle();
+
+    final ring = find.byType(TasbihProgressRing);
+    await tester.ensureVisible(ring);
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 12; i++) {
+      await tester.tap(ring);
+      await tester.pump();
+    }
+    expect(find.textContaining('المجموع ١٢ من ٣٣'), findsOneWidget);
 
     await pumpMisbaha(tester);
 
-    expect(find.text('لا حول ولا قوة إلا بالله'), findsOneWidget);
-    expect(find.textContaining('المجموع ١٢ من ١٠٠'), findsOneWidget);
+    expect(find.text('سبّح بذكرك'), findsOneWidget);
+    expect(find.textContaining('المجموع ١٢ من ٣٣'), findsNothing);
   });
 
   testWidgets('changing the dhikr returns to the writing screen', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({
-      CustomTasbihController.storageKey: jsonEncode({
-        'dhikr': 'سبحان الله',
-        'target': 33,
-        'count': 4,
-      }),
-    });
-
     await pumpMisbaha(tester);
+
+    await tester.enterText(find.byType(TextField), 'سبحان الله');
+    await tester.pump();
+    await tester.tap(find.text('ابدأ التسبيح'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('تغيير الذكر'));
     await tester.pumpAndSettle();
 
@@ -212,17 +219,23 @@ void main() {
   testWidgets('only the tasbih ring counts, not the whole screen', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({
-      CustomTasbihController.storageKey: jsonEncode({
-        'dhikr': 'أستغفر الله',
-        'target': 33,
-        'count': 5,
-      }),
-    });
-
     await pumpMisbaha(tester);
 
-    await tester.tap(find.text('ذكرك'));
+    await tester.enterText(find.byType(TextField), 'أستغفر الله');
+    await tester.pump();
+    await tester.tap(find.text('ابدأ التسبيح'));
+    await tester.pumpAndSettle();
+
+    final ring = find.byType(TasbihProgressRing);
+    await tester.ensureVisible(ring);
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(ring);
+      await tester.pump();
+    }
+    expect(find.textContaining('المجموع ٥ من ٣٣'), findsOneWidget);
+
+    await tester.tap(find.text('السبحة'));
     await tester.pump();
     expect(find.textContaining('المجموع ٥ من ٣٣'), findsOneWidget);
 

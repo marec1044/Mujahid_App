@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
-import '../../data/local/adhkar_catalog.dart';
+import '../../data/repositories/adhkar_repository_provider.dart';
+import '../../domain/entities/adhkar_category.dart';
 import '../state/adhkar_session_controller.dart';
 import '../state/adhkar_session_store.dart';
 import '../utils/adhkar_formatters.dart';
@@ -29,36 +30,28 @@ class AdhkarDhikrPage extends StatefulWidget {
 }
 
 class _AdhkarDhikrPageState extends State<AdhkarDhikrPage> {
-  AdhkarSessionController? _controller;
+  late Future<AdhkarCategory?> _category;
   bool _advancing = false;
 
   @override
   void initState() {
     super.initState();
-    if (AdhkarCatalog.byId(widget.categoryId) == null) return;
-    final controller = AdhkarSessionStore.instance.sessionFor(widget.categoryId)
-      ..selectDhikr(widget.index);
-    _controller = controller;
+    _category = AdhkarRepositoryProvider.instance.getCategory(widget.categoryId);
   }
 
   @override
   void didUpdateWidget(covariant AdhkarDhikrPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.categoryId != widget.categoryId) {
+      _category = AdhkarRepositoryProvider.instance.getCategory(
+        widget.categoryId,
+      );
+    }
     if (oldWidget.categoryId == widget.categoryId &&
         oldWidget.index == widget.index) {
       return;
     }
-
     _advancing = false;
-    if (AdhkarCatalog.byId(widget.categoryId) == null) {
-      _controller = null;
-      return;
-    }
-
-    // go_router reuses this page when only the index changes, so sync the
-    // controller here as well; otherwise the screen keeps showing the old dhikr.
-    _controller = AdhkarSessionStore.instance.sessionFor(widget.categoryId)
-      ..selectDhikr(widget.index, notify: false);
   }
 
   Future<void> _handleTap(AdhkarSessionController controller) async {
@@ -176,11 +169,35 @@ class _AdhkarDhikrPageState extends State<AdhkarDhikrPage> {
 
   @override
   Widget build(BuildContext context) {
-    final category = AdhkarCatalog.byId(widget.categoryId);
-    final controller = _controller;
-    if (category == null || controller == null) {
-      return AdhkarUnknownPage(onBack: () => context.go(AppRoutes.adhkar));
-    }
+    return FutureBuilder<AdhkarCategory?>(
+      future: _category,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: WorshipBackground(
+              child: SafeArea(
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            ),
+          );
+        }
+
+        final category = snapshot.data;
+        if (category == null) {
+          return AdhkarUnknownPage(
+            onBack: () => context.go(AppRoutes.adhkar),
+          );
+        }
+        return _buildDhikr(context, category);
+      },
+    );
+  }
+
+  Widget _buildDhikr(BuildContext context, AdhkarCategory category) {
+    // go_router reuses this page when only the index changes, so sync the
+    // controller while building; otherwise the screen keeps the old dhikr.
+    final controller = AdhkarSessionStore.instance.sessionFor(category)
+      ..selectDhikr(widget.index, notify: false);
 
     final palette = WorshipPalette.of(context);
 

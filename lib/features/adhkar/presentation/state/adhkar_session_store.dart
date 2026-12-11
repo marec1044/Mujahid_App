@@ -1,4 +1,4 @@
-import '../../data/local/adhkar_catalog.dart';
+import '../../domain/entities/adhkar_category.dart';
 import 'adhkar_completion_store.dart';
 import 'adhkar_session_controller.dart';
 
@@ -11,13 +11,14 @@ class AdhkarSessionStore {
   static final AdhkarSessionStore instance = AdhkarSessionStore._();
 
   final Map<String, AdhkarSessionController> _sessions = {};
+  final Map<String, AdhkarCategory> _categories = {};
 
   /// When a 24-hour window ends, clear that dhikr from any active session so
   /// the counter and the book icon return to their starting state.
   void _resetExpiredCompletions() {
     final completionStore = AdhkarCompletionStore.instance;
     for (final entry in _sessions.entries) {
-      final category = AdhkarCatalog.byId(entry.key);
+      final category = _categories[entry.key];
       if (category == null) continue;
 
       final controller = entry.value;
@@ -30,11 +31,8 @@ class AdhkarSessionStore {
     }
   }
 
-  AdhkarSessionController _createController(String categoryId) {
-    final category = AdhkarCatalog.byId(categoryId);
-    if (category == null) {
-      throw ArgumentError.value(categoryId, 'categoryId', 'Unknown category');
-    }
+  AdhkarSessionController _createController(AdhkarCategory category) {
+    _categories[category.id] = category;
     return AdhkarSessionController(
       category: category,
       onDhikrCompleted: (dhikr) =>
@@ -42,22 +40,24 @@ class AdhkarSessionStore {
     );
   }
 
-  AdhkarSessionController sessionFor(String categoryId) {
-    final existing = _sessions[categoryId];
+  AdhkarSessionController sessionFor(AdhkarCategory category) {
+    _categories[category.id] = category;
+    final existing = _sessions[category.id];
     if (existing != null) return existing;
 
-    return _sessions[categoryId] = _createController(categoryId);
+    return _sessions[category.id] = _createController(category);
   }
 
   /// Keeps partial progress, but a finished wird starts over next time.
-  void ensureActive(String categoryId) {
-    final session = _sessions[categoryId];
-    if (session != null && session.isFinished) startFresh(categoryId);
+  void ensureActive(AdhkarCategory category) {
+    _categories[category.id] = category;
+    final session = _sessions[category.id];
+    if (session != null && session.isFinished) startFresh(category);
   }
 
-  AdhkarSessionController startFresh(String categoryId) {
-    final session = _createController(categoryId);
-    _sessions[categoryId] = session;
+  AdhkarSessionController startFresh(AdhkarCategory category) {
+    final session = _createController(category);
+    _sessions[category.id] = session;
     return session;
   }
 }

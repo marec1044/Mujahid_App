@@ -9,6 +9,8 @@ import 'package:mujahid/features/adhkar/presentation/pages/adhkar_completion_pag
 import 'package:mujahid/features/adhkar/presentation/pages/adhkar_dhikr_page.dart';
 import 'package:mujahid/features/adhkar/presentation/pages/adhkar_session_page.dart';
 
+import '../../features/adhkar/adhkar_test_support.dart';
+
 Widget _appAt(String location) {
   final router = GoRouter(initialLocation: location, routes: appRoutes);
   return MaterialApp.router(
@@ -22,9 +24,10 @@ Widget _appAt(String location) {
 }
 
 void main() {
-  setUp(() {
+  setUp(() async {
     final binding = TestWidgetsFlutterBinding.instance;
     binding.platformDispatcher.textScaleFactorTestValue = 1;
+    await loadAdhkarCategories();
   });
 
   Future<void> pumpRoute(WidgetTester tester, String location) async {
@@ -38,6 +41,7 @@ void main() {
   testWidgets('/adhkar opens the categories screen', (tester) async {
     await pumpRoute(tester, AppRoutes.adhkar);
     expect(find.byType(AdhkarCategoriesPage), findsOneWidget);
+    expect(find.text('أذكار الصباح'), findsOneWidget);
   });
 
   testWidgets('/adhkar/morning opens the wird screen', (tester) async {

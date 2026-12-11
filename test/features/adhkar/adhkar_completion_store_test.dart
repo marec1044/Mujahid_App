@@ -5,6 +5,8 @@ import 'package:mujahid/features/adhkar/presentation/state/adhkar_completion_sto
 import 'package:mujahid/features/adhkar/presentation/state/adhkar_session_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'adhkar_test_support.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -67,16 +69,19 @@ void main() {
   });
 
   test('an expired completion clears the active session count', () async {
-    final controller = AdhkarSessionStore.instance.startFresh('morning');
+    final categories = await loadAdhkarCategories();
+    final morning = categories.firstWhere((category) => category.id == 'morning');
+    final dhikrId = morning.dhikrs.first.id;
+    final controller = AdhkarSessionStore.instance.startFresh(morning);
     controller.tap();
     expect(controller.isDhikrComplete(0), isTrue);
 
     store.markCompleted(
-      'morning-istighfar',
+      dhikrId,
       at: DateTime.now().subtract(const Duration(hours: 25)),
     );
 
-    expect(store.isCompleted('morning-istighfar'), isFalse);
+    expect(store.isCompleted(dhikrId), isFalse);
     expect(controller.isDhikrComplete(0), isFalse);
   });
 }

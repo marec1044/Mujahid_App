@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -36,7 +34,7 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
   late final CustomTasbihController _controller;
   late final TextEditingController _dhikrInput;
 
-  bool _editing = false;
+  bool _editing = true;
   int _selectedTarget = 33;
   _SibhaStyle _style = _SibhaStyle.beads;
 
@@ -45,20 +43,6 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
     super.initState();
     _controller = CustomTasbihController();
     _dhikrInput = TextEditingController();
-    unawaited(_load());
-  }
-
-  Future<void> _load() async {
-    await _controller.load();
-    if (!mounted) return;
-
-    if (_controller.hasDhikr && _dhikrInput.text.isEmpty) {
-      _dhikrInput.text = _controller.dhikr;
-    }
-    setState(() {
-      if (_controller.hasDhikr) _selectedTarget = _controller.target;
-      _editing = !_controller.hasDhikr;
-    });
   }
 
   @override
@@ -121,7 +105,7 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
   }
 
   void _handleTap() {
-    if (!_controller.isLoaded || !_controller.hasDhikr) return;
+    if (!_controller.hasDhikr) return;
     if (_controller.isCompleted) return;
 
     final result = _controller.tap();
@@ -269,18 +253,6 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
   }
 
   Widget _buildBody(BuildContext context) {
-    if (!_controller.isLoaded) {
-      return Center(
-        child: SizedBox(
-          width: 26,
-          height: 26,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.4,
-            color: WorshipPalette.of(context).gold,
-          ),
-        ),
-      );
-    }
     if (_editing || !_controller.hasDhikr) {
       return _buildInput(context);
     }
@@ -291,10 +263,7 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
   }
 
   bool get _showCounterActions =>
-      _controller.isLoaded &&
-      !_editing &&
-      _controller.hasDhikr &&
-      !_controller.isCompleted;
+      !_editing && _controller.hasDhikr && !_controller.isCompleted;
 
   Widget _buildCounterActions(BuildContext context) {
     final canSave = _controller.count > 0;

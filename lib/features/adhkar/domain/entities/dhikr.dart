@@ -4,6 +4,7 @@ class Dhikr {
     required this.title,
     required this.text,
     required this.source,
+    this.virtue,
     required this.targetCount,
     required this.estimatedMinutes,
   });
@@ -12,6 +13,9 @@ class Dhikr {
   final String title;
   final String text;
   final String source;
+
+  /// Optional virtue reported by the source; `null` when not provided.
+  final String? virtue;
   final int targetCount;
   final int estimatedMinutes;
 

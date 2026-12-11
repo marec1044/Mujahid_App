@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
-import '../../data/local/adhkar_catalog.dart';
+import '../../data/repositories/adhkar_repository_provider.dart';
+import '../../domain/entities/adhkar_category.dart';
 import '../state/adhkar_session_store.dart';
 import '../utils/adhkar_formatters.dart';
 import 'package:mujahid/shared/widgets/worship_background.dart';
@@ -13,20 +14,65 @@ import 'package:mujahid/shared/widgets/worship_skyline.dart';
 import 'package:mujahid/shared/widgets/worship_top_bar.dart';
 import '../widgets/adhkar_unknown_page.dart';
 
-class AdhkarCompletionPage extends StatelessWidget {
+class AdhkarCompletionPage extends StatefulWidget {
   const AdhkarCompletionPage({super.key, required this.categoryId});
 
   final String categoryId;
 
   @override
-  Widget build(BuildContext context) {
-    final category = AdhkarCatalog.byId(categoryId);
-    if (category == null) {
-      return AdhkarUnknownPage(onBack: () => context.go(AppRoutes.adhkar));
-    }
+  State<AdhkarCompletionPage> createState() => _AdhkarCompletionPageState();
+}
 
+class _AdhkarCompletionPageState extends State<AdhkarCompletionPage> {
+  late Future<AdhkarCategory?> _category;
+
+  @override
+  void initState() {
+    super.initState();
+    _category = AdhkarRepositoryProvider.instance.getCategory(
+      widget.categoryId,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant AdhkarCompletionPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.categoryId != widget.categoryId) {
+      _category = AdhkarRepositoryProvider.instance.getCategory(
+        widget.categoryId,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<AdhkarCategory?>(
+      future: _category,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: WorshipBackground(
+              child: SafeArea(
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            ),
+          );
+        }
+
+        final category = snapshot.data;
+        if (category == null) {
+          return AdhkarUnknownPage(
+            onBack: () => context.go(AppRoutes.adhkar),
+          );
+        }
+        return _buildCompletion(context, category);
+      },
+    );
+  }
+
+  Widget _buildCompletion(BuildContext context, AdhkarCategory category) {
     final palette = WorshipPalette.of(context);
-    final controller = AdhkarSessionStore.instance.sessionFor(categoryId);
+    final controller = AdhkarSessionStore.instance.sessionFor(category);
     final minutes = controller.elapsedMinutes;
 
     return Scaffold(
@@ -186,17 +232,17 @@ class AdhkarCompletionPage extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    WorshipSkyline(height: 80),
+                    const WorshipSkyline(height: 80),
                     const SizedBox(height: 16),
                     WorshipPrimaryButton(
                       label: 'العودة إلى الأذكار',
                       onPressed: () {
-                        AdhkarSessionStore.instance.startFresh(categoryId);
+                        AdhkarSessionStore.instance.startFresh(category);
                         context.go(AppRoutes.adhkar);
                       },
                     ),
                     const SizedBox(height: 14),
-                    WorshipOrnament(),
+                    const WorshipOrnament(),
                   ],
                 ),
               ),

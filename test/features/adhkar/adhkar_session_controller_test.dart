@@ -1,9 +1,44 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mujahid/features/adhkar/data/local/adhkar_catalog.dart';
+import 'package:mujahid/features/adhkar/domain/entities/adhkar_category.dart';
+import 'package:mujahid/features/adhkar/domain/entities/dhikr.dart';
 import 'package:mujahid/features/adhkar/presentation/state/adhkar_session_controller.dart';
 
 void main() {
-  final category = AdhkarCatalog.byId('morning')!;
+  const category = AdhkarCategory(
+    id: 'morning',
+    title: 'أذكار الصباح',
+    subtitle: 'ورد',
+    detail: 'ورد',
+    sessionTitle: 'ورد الصباح',
+    wirdLabel: 'ورد الصباح',
+    completionNote: 'تم',
+    dhikrs: [
+      Dhikr(
+        id: 'm-1',
+        title: 'الذكر الأول',
+        text: 'نص',
+        source: 'مصدر',
+        targetCount: 1,
+        estimatedMinutes: 1,
+      ),
+      Dhikr(
+        id: 'm-2',
+        title: 'الذكر الثاني',
+        text: 'نص',
+        source: 'مصدر',
+        targetCount: 3,
+        estimatedMinutes: 1,
+      ),
+      Dhikr(
+        id: 'm-3',
+        title: 'الذكر الثالث',
+        text: 'نص',
+        source: 'مصدر',
+        targetCount: 10,
+        estimatedMinutes: 1,
+      ),
+    ],
+  );
 
   test('counts taps, completes each dhikr and finishes the wird', () {
     final controller = AdhkarSessionController(category: category);
@@ -16,7 +51,7 @@ void main() {
     expect(controller.isDhikrComplete(0), isTrue);
 
     controller.selectDhikr(1);
-    expect(controller.currentDhikr.id, 'morning-rida');
+    expect(controller.currentDhikr.id, 'm-2');
     expect(controller.tap(), AdhkarTapResult.counted);
     expect(controller.tap(), AdhkarTapResult.counted);
     expect(controller.tap(), AdhkarTapResult.dhikrCompleted);
@@ -68,6 +103,6 @@ void main() {
 
     controller.tap();
 
-    expect(completed, ['morning-istighfar']);
+    expect(completed, ['m-1']);
   });
 }
