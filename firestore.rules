@@ -1,0 +1,145 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function self(uid) { return signedIn() && request.auth.uid == uid; }
+    function activeMember(groupId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/fajrGroups/$(groupId)/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/fajrGroups/$(groupId)/members/$(request.auth.uid)).data.active == true;
+    }
+    function statusSharingEnabled(groupId, uid) {
+      return get(/databases/$(database)/documents/fajrGroups/$(groupId)).data.settings.shareResponses == true
+        && get(/databases/$(database)/documents/fajrGroups/$(groupId)/members/$(uid)).data.consentToStatusSharing == true;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if false;
+
+      match /devices/{deviceId} {
+        allow read: if self(uid);
+        allow create, update: if self(uid)
+          && request.resource.data.keys().hasOnly(['token', 'platform', 'updatedAt'])
+          && request.resource.data.token is string
+          && request.resource.data.token.size() <= 4096
+          && request.resource.data.platform in ['android', 'ios'];
+        allow delete: if self(uid);
+      }
+    }
+
+    match /users/{uid}/journeys/{journeyId}/journey_day_records/{date} {
+      allow read: if self(uid);
+      allow create, update: if self(uid)
+        && request.resource.data.date is string
+        && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (request.resource.data.status == 'completed'
+          || request.resource.data.status == 'missed');
+    }
+
+    match /users/{uid}/journeys/{journeyId} {
+      allow read: if self(uid);
+      allow create, update: if self(uid)
+        && request.resource.data.battleType is string
+        && request.resource.data.battleType.size() > 0;
+    }
+
+    match /users/{uid}/challenges/{challengeId} {
+      allow read: if self(uid);
+      allow create, update: if self(uid)
+        && (request.resource.data.status == 'active'
+          || request.resource.data.status == 'completed'
+          || request.resource.data.status == 'abandoned');
+    }
+
+    match /users/{uid}/challenges/{challengeId}/challenge_task_records/{recordId} {
+      allow read: if self(uid);
+      allow create, update: if self(uid)
+        && request.resource.data.dayIndex >= 1
+        && request.resource.data.dayIndex <= 30
+        && (request.resource.data.taskKey == 'prayer'
+          || request.resource.data.taskKey == 'quran'
+          || request.resource.data.taskKey == 'azkar'
+          || request.resource.data.taskKey == 'good_deed'
+          || request.resource.data.taskKey == 'personal_jihad')
+        && request.resource.data.done is bool
+        && (request.resource.data.source == 'manual'
+          || request.resource.data.source == 'prayer_log');
+    }
+
+    match /usernames/{username} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /friendRequests/{requestId} {
+      allow read: if signedIn()
+        && request.auth.uid in [resource.data.fromUid, resource.data.toUid];
+      allow write: if false;
+    }
+
+    match /friendships/{friendshipId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
+      allow write: if false;
+    }
+
+    match /userBlocks/{ownerUid}/blocked/{targetUid} {
+      allow read: if self(ownerUid);
+      allow write: if false;
+    }
+
+    match /fajrGroups/{groupId} {
+      allow read: if activeMember(groupId);
+      allow write: if false;
+
+      match /members/{memberUid} {
+        allow read: if activeMember(groupId);
+        allow write: if false;
+      }
+    }
+
+    match /groupInvitations/{invitationId} {
+      allow read: if signedIn()
+        && request.auth.uid in [resource.data.fromUid, resource.data.toUid];
+      allow write: if false;
+    }
+
+    match /fajrInviteCodes/{codeHash} {
+      allow read, write: if false;
+    }
+
+    match /fajrSchedules/{scheduleId} {
+      allow read: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /fajrTriggers/{triggerId} {
+      allow read, write: if false;
+    }
+
+    match /fajrLocalTriggers/{triggerId} {
+      allow read, write: if false;
+    }
+
+    match /fajrSessions/{sessionId} {
+      allow read: if resource.data.groupId is string
+        && activeMember(resource.data.groupId);
+      allow write: if false;
+
+      match /responses/{uid} {
+        allow read: if signedIn()
+          && activeMember(get(/databases/$(database)/documents/fajrSessions/$(sessionId)).data.groupId)
+          && (request.auth.uid == uid
+            || statusSharingEnabled(
+              get(/databases/$(database)/documents/fajrSessions/$(sessionId)).data.groupId,
+              uid
+            ));
+        allow write: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

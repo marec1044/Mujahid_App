@@ -21,13 +21,15 @@ void main() {
   }
 
   testWidgets('shows every destination label', (tester) async {
+    final semantics = tester.ensureSemantics();
     await pumpBar(tester);
 
     expect(find.text('الرئيسية'), findsOneWidget);
     expect(find.text('الإعدادات'), findsOneWidget);
-    expect(find.text('صحبة الصلاة'), findsOneWidget);
+    expect(find.text('الصلاة'), findsOneWidget);
     expect(find.text('AI'), findsOneWidget);
-    expect(find.text('القرآن'), findsOneWidget);
+    expect(find.bySemanticsLabel('القرآن الكريم'), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('reports the tapped destination', (tester) async {
