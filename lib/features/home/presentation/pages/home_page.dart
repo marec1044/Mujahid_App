@@ -949,7 +949,7 @@ class _ServicesGrid extends StatelessWidget {
     (title: 'القرآن', icon: Icons.menu_book_rounded, route: AppRoutes.quran),
     (title: 'الأذكار', icon: Icons.spa_outlined, route: AppRoutes.adhkar),
     (title: 'القبلة', icon: Icons.explore_outlined, route: AppRoutes.prayer),
-    (title: 'أقرب مسجد', icon: Icons.mosque_outlined, route: AppRoutes.prayer),
+    (title: 'جاهد نفسك', icon: Icons.flag_outlined, route: AppRoutes.journey),
     (title: 'السبحة', icon: Icons.toll_outlined, route: AppRoutes.goodDeeds),
     (
       title: 'صحبة الصلاة',
