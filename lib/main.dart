@@ -8,6 +8,7 @@ import 'app/mujahid_app.dart';
 import 'core/database/adhkar_loader.dart';
 import 'core/database/app_database.dart';
 import 'core/database/quran_loader.dart';
+import 'features/adhkar/presentation/state/adhkar_completion_store.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -24,7 +25,6 @@ Future<void> _initializeApp() async {
   FirebaseFirestore.instance.settings = const Settings(
     persistenceEnabled: true,
   );
-  await AppBootstrap.connectToEmulatorsIfEnabled();
 
   try {
     await AdhkarLoader(database: AppDatabase.instance).loadIfNeeded();
@@ -37,4 +37,7 @@ Future<void> _initializeApp() async {
   } catch (error, stackTrace) {
     debugPrint('Quran load failed: $error\n$stackTrace');
   }
+
+  await AdhkarCompletionStore.instance.load();
+  await AppBootstrap.connectToEmulatorsIfEnabled();
 }

@@ -4,6 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/database/app_database.dart';
+import '../../features/adhkar/presentation/pages/adhkar_categories_page.dart';
+import '../../features/adhkar/presentation/pages/adhkar_completion_page.dart';
+import '../../features/adhkar/presentation/pages/adhkar_dhikr_page.dart';
+import '../../features/adhkar/presentation/pages/adhkar_session_page.dart';
 import '../../features/ai_assistant/presentation/pages/assistant_chat_page.dart';
 import '../../features/auth/data/datasources/firebase_auth_datasource.dart';
 import '../../features/auth/data/repositories/auth_repository_impl.dart';
@@ -15,6 +19,7 @@ import '../../features/challenge/presentation/pages/challenge_daily_page.dart';
 import '../../features/challenge/presentation/pages/challenge_intro_page.dart';
 import '../../features/challenge/presentation/pages/music_challenge_page.dart';
 import '../../features/fajr_companions/presentation/pages/fajr_companions_page.dart';
+import '../../features/good_deeds/presentation/pages/good_deeds_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/journey/domain/entities/battle_type.dart';
 import '../../features/journey/presentation/pages/battle_selection_page.dart';
@@ -40,6 +45,141 @@ final _authRepository = AuthRepositoryImpl(
 
 final _goRouterRefreshStream = GoRouterRefreshStream();
 
+/// Exposed so route resolution can be tested without booting the whole app.
+final appRoutes = <RouteBase>[
+  GoRoute(
+    path: AppRoutes.splash,
+    name: 'splash',
+    builder: (context, state) =>
+        SplashPage(returnTo: state.uri.queryParameters['returnTo']),
+  ),
+  GoRoute(
+    path: AppRoutes.root,
+    name: 'root',
+    builder: (context, state) => const HomePage(),
+  ),
+  GoRoute(
+    path: AppRoutes.home,
+    name: 'home',
+    builder: (context, state) => const HomePage(),
+  ),
+  GoRoute(
+    path: AppRoutes.onboarding,
+    name: 'onboarding',
+    builder: (context, state) => const OnboardingPage(),
+  ),
+  GoRoute(
+    path: AppRoutes.login,
+    name: 'login',
+    builder: (context, state) => const LoginPage(),
+  ),
+  GoRoute(
+    path: AppRoutes.register,
+    name: 'register',
+    builder: (context, state) => const RegisterPage(),
+  ),
+  GoRoute(
+    path: AppRoutes.resetPassword,
+    name: 'reset-password',
+    builder: (context, state) => const ResetPasswordPage(),
+  ),
+  GoRoute(
+    path: AppRoutes.journey,
+    name: 'journey',
+    builder: (context, state) => const JourneyEmptyStatePage(),
+  ),
+  GoRoute(
+    path: AppRoutes.battleSelection,
+    name: 'battle-selection',
+    builder: (context, state) => const BattleSelectionPage(),
+  ),
+  GoRoute(
+    path: AppRoutes.journeyHome,
+    name: 'journey-home',
+    builder: (context, state) => JourneyHomePage(
+      battleType: state.extra is BattleType ? state.extra as BattleType : null,
+    ),
+  ),
+  GoRoute(
+    path: AppRoutes.journeyProgressHistory,
+    name: 'journey-progress-history',
+    builder: (context, state) => const JourneyProgressHistoryPage(),
+  ),
+  GoRoute(
+    path: AppRoutes.challenge,
+    name: 'challenge',
+    builder: (context, state) => const ChallengeIntroPage(),
+  ),
+  GoRoute(
+    path: AppRoutes.musicChallenge,
+    name: 'music-challenge',
+    builder: (context, state) =>
+        MusicChallengePage(action: state.uri.queryParameters['action']),
+  ),
+  GoRoute(
+    path: AppRoutes.challengeDaily,
+    name: 'challenge-daily',
+    builder: (context, state) => const ChallengeDailyPage(),
+  ),
+  GoRoute(
+    path: AppRoutes.challengeComplete,
+    name: 'challenge-complete',
+    builder: (context, state) => const ChallengeCompletePage(),
+  ),
+  GoRoute(
+    path: AppRoutes.adhkar,
+    name: 'adhkar',
+    builder: (context, state) => const AdhkarCategoriesPage(),
+  ),
+  GoRoute(
+    path: AppRoutes.adhkarSessionPattern,
+    name: 'adhkar-session',
+    builder: (context, state) =>
+        AdhkarSessionPage(categoryId: state.pathParameters['categoryId']!),
+  ),
+  GoRoute(
+    path: AppRoutes.adhkarDhikrPattern,
+    name: 'adhkar-dhikr',
+    builder: (context, state) => AdhkarDhikrPage(
+      categoryId: state.pathParameters['categoryId']!,
+      index: int.tryParse(state.pathParameters['index'] ?? '') ?? 0,
+    ),
+  ),
+  GoRoute(
+    path: AppRoutes.adhkarCompletePattern,
+    name: 'adhkar-complete',
+    builder: (context, state) =>
+        AdhkarCompletionPage(categoryId: state.pathParameters['categoryId']!),
+  ),
+  GoRoute(
+    path: AppRoutes.goodDeeds,
+    name: 'good-deeds',
+    builder: (context, state) => const GoodDeedsPage(),
+  ),
+  for (final route in _featureRoutes)
+    GoRoute(
+      path: route.path,
+      name: route.name,
+      builder: (context, state) => switch (route.destination) {
+        MujahidDestination.ai => const AssistantChatPage(),
+        MujahidDestination.settings => const SettingsPage(),
+        MujahidDestination.quran => FeaturePageShell(
+          currentDestination: MujahidDestination.quran,
+          child: QuranDemoWidget(
+            repository: DriftQuranRepository(database: AppDatabase.instance),
+          ),
+        ),
+        MujahidDestination.prayer => FajrCompanionsPage(
+          openSessionId: state.uri.queryParameters['sessionId'],
+          openSessionExpiresAt: int.tryParse(
+            state.uri.queryParameters['expiresAt'] ?? '',
+          ),
+        ),
+        _ => FeaturePageShell(currentDestination: route.destination),
+      },
+    ),
+];
+
 final appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
   refreshListenable: _goRouterRefreshStream,
@@ -64,111 +204,7 @@ final appRouter = GoRouter(
     if (isAuthenticated && isAuthRoute) return AppRoutes.home;
     return null;
   },
-  routes: [
-    GoRoute(
-      path: AppRoutes.splash,
-      name: 'splash',
-      builder: (context, state) =>
-          SplashPage(returnTo: state.uri.queryParameters['returnTo']),
-    ),
-    GoRoute(
-      path: AppRoutes.root,
-      name: 'root',
-      builder: (context, state) => const HomePage(),
-    ),
-    GoRoute(
-      path: AppRoutes.home,
-      name: 'home',
-      builder: (context, state) => const HomePage(),
-    ),
-    GoRoute(
-      path: AppRoutes.onboarding,
-      name: 'onboarding',
-      builder: (context, state) => const OnboardingPage(),
-    ),
-    GoRoute(
-      path: AppRoutes.login,
-      name: 'login',
-      builder: (context, state) => const LoginPage(),
-    ),
-    GoRoute(
-      path: AppRoutes.register,
-      name: 'register',
-      builder: (context, state) => const RegisterPage(),
-    ),
-    GoRoute(
-      path: AppRoutes.resetPassword,
-      name: 'reset-password',
-      builder: (context, state) => const ResetPasswordPage(),
-    ),
-    GoRoute(
-      path: AppRoutes.journey,
-      name: 'journey',
-      builder: (context, state) => const JourneyEmptyStatePage(),
-    ),
-    GoRoute(
-      path: AppRoutes.battleSelection,
-      name: 'battle-selection',
-      builder: (context, state) => const BattleSelectionPage(),
-    ),
-    GoRoute(
-      path: AppRoutes.journeyHome,
-      name: 'journey-home',
-      builder: (context, state) => JourneyHomePage(
-        battleType: state.extra is BattleType
-            ? state.extra as BattleType
-            : null,
-      ),
-    ),
-    GoRoute(
-      path: AppRoutes.journeyProgressHistory,
-      name: 'journey-progress-history',
-      builder: (context, state) => const JourneyProgressHistoryPage(),
-    ),
-    GoRoute(
-      path: AppRoutes.challenge,
-      name: 'challenge',
-      builder: (context, state) => const ChallengeIntroPage(),
-    ),
-    GoRoute(
-      path: AppRoutes.musicChallenge,
-      name: 'music-challenge',
-      builder: (context, state) =>
-          MusicChallengePage(action: state.uri.queryParameters['action']),
-    ),
-    GoRoute(
-      path: AppRoutes.challengeDaily,
-      name: 'challenge-daily',
-      builder: (context, state) => const ChallengeDailyPage(),
-    ),
-    GoRoute(
-      path: AppRoutes.challengeComplete,
-      name: 'challenge-complete',
-      builder: (context, state) => const ChallengeCompletePage(),
-    ),
-    for (final route in _featureRoutes)
-      GoRoute(
-        path: route.path,
-        name: route.name,
-        builder: (context, state) => switch (route.destination) {
-          MujahidDestination.ai => const AssistantChatPage(),
-          MujahidDestination.settings => const SettingsPage(),
-          MujahidDestination.quran => FeaturePageShell(
-            currentDestination: MujahidDestination.quran,
-            child: QuranDemoWidget(
-              repository: DriftQuranRepository(database: AppDatabase.instance),
-            ),
-          ),
-          MujahidDestination.prayer => FajrCompanionsPage(
-            openSessionId: state.uri.queryParameters['sessionId'],
-            openSessionExpiresAt: int.tryParse(
-              state.uri.queryParameters['expiresAt'] ?? '',
-            ),
-          ),
-          _ => FeaturePageShell(currentDestination: route.destination),
-        },
-      ),
-  ],
+  routes: appRoutes,
 );
 
 const _featureRoutes =
@@ -184,7 +220,6 @@ const _featureRoutes =
         path: AppRoutes.quran,
         destination: MujahidDestination.quran,
       ),
-      (name: 'adhkar', path: AppRoutes.adhkar, destination: null),
       (name: 'privacy', path: AppRoutes.privacy, destination: null),
       (
         name: 'smart-detection',
@@ -201,7 +236,6 @@ const _featureRoutes =
         path: AppRoutes.aiAssistant,
         destination: MujahidDestination.ai,
       ),
-      (name: 'good-deeds', path: AppRoutes.goodDeeds, destination: null),
       (
         name: 'fajr-companions',
         path: AppRoutes.fajrCompanions,

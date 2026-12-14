@@ -27,13 +27,17 @@ lib/
 | `smart_detection` | 2 | Explicitly opt-in on-device music detection; no saved audio or song list |
 | `intelligent_reminders` | 2 | User-controlled routine insights and limited notifications |
 | `ai_assistant` | 2 | Retrieval from trusted sources, citations, question routing and cautious religious answers |
-| `good_deeds` | 2 | Nearby opportunities, opportunity details and participation tracking |
+| `good_deeds` | 2 | Nearby opportunities, opportunity details, participation tracking and the daily misbaha counter |
 
 Phase 3 ideas in the PDF (such as Ramadan, family plans and extra integrations) are intentionally not treated as phase 1/2 commitments.
 
 ## Added feature: صحبة الفجر
 
 `fajr_companions` is an additional, opt-in feature beyond the PDF's first two phase commitments. It supports private invitation-only circles, a gentle Fajr reminder, and an optional daily check-in. The user chooses whether each check-in is visible to them alone or to their circle. There are no public groups, leaderboards, punishments, or automatic reports when someone misses Fajr. It uses the prayer schedule from `prayer`, notification delivery from `core/notifications`, and Firebase-backed membership/invites/check-ins through its own data layer after project configuration.
+
+## Added feature: السبحة
+
+The misbaha lives in `features/good_deeds` and is exposed at `/good-deeds`. It works only with the dhikr the user writes: they enter the remembrance, choose a target (33, 100, 1000 or unlimited), then count it. A toggle at the top left switches between two looks that share the same count: a curved bead strand with a circular tap ring, or a digital electronic counter styled like a brown handheld device with a light rim, a cream six-digit LCD and one large cream press button. An unlimited session keeps counting without ever completing, and the count is never clipped on restore. A save action stores the current dhikr, count and target in a dated history log (`good_deeds_tasbih_history_v1`), opened from the history button in the top bar; entries are grouped by day and can be cleared. The dhikr and its progress are kept on the device so the user can leave and come back. The screen reuses the shared worship background, skyline, palette and ornaments so it looks the same as the adhkar screens.
 
 ## Team boundaries
 
