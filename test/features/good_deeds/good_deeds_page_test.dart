@@ -50,6 +50,27 @@ void main() {
     expect(find.byType(WorshipSkyline), findsOneWidget);
   });
 
+  testWidgets('a suggested dhikr fills the input without counting', (
+    tester,
+  ) async {
+    await pumpMisbaha(tester);
+
+    await tester.tap(find.widgetWithText(ActionChip, 'سبحان الله'));
+    await tester.pump();
+
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'سبحان الله',
+    );
+    expect(find.text('ابدأ التسبيح'), findsOneWidget);
+    expect(find.byType(TasbihProgressRing), findsNothing);
+
+    await tester.tap(find.text('ابدأ التسبيح'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('المجموع ٠ من ٣٣'), findsOneWidget);
+  });
+
   testWidgets('the user writes a dhikr and counts it', (tester) async {
     await pumpMisbaha(tester);
 

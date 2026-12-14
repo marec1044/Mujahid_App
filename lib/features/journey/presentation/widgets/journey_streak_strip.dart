@@ -276,7 +276,9 @@ class _DayDot extends StatelessWidget {
             : scheme.outline.withValues(alpha: 0.9),
       ),
       JourneyDayState.pending => (
-        Colors.transparent,
+        isDark
+            ? AppColors.gold.withValues(alpha: 0.18)
+            : AppColors.gold.withValues(alpha: 0.20),
         isDark
             ? AppColors.gold.withValues(alpha: 0.65)
             : AppColors.gold.withValues(alpha: 0.85),

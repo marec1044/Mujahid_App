@@ -20,6 +20,16 @@ import '../widgets/tasbih_progress_ring.dart';
 
 enum _SibhaStyle { beads, digital }
 
+const _suggestedDhikr = <String>[
+  'سبحان الله',
+  'الحمد لله',
+  'الله أكبر',
+  'لا إله إلا الله',
+  'أستغفر الله',
+  'سبحان الله وبحمده',
+  'لا حول ولا قوة إلا بالله',
+];
+
 /// The misbaha works only with the dhikr the user writes: they enter the
 /// remembrance, choose how many times to repeat it, then count it with the
 /// bead strand and the tap ring.
@@ -407,6 +417,36 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
                       borderSide: BorderSide(color: palette.gold, width: 1.4),
                     ),
                   ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  alignment: WrapAlignment.start,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final suggestion in _suggestedDhikr)
+                      ActionChip(
+                        label: Text(
+                          suggestion,
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 11,
+                            color: palette.heading,
+                          ),
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        onPressed: () {
+                          _dhikrInput.value = TextEditingValue(
+                            text: suggestion,
+                            selection: TextSelection.collapsed(
+                              offset: suggestion.length,
+                            ),
+                          );
+                          setState(() {});
+                        },
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 18),
                 Text(
