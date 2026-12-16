@@ -14,11 +14,15 @@ class CustomTasbihController extends ChangeNotifier {
   String _dhikr = '';
   int _target = 33;
   int _count = 0;
+  String _sessionId = '';
+  DateTime? _startedAt;
 
   String get dhikr => _dhikr;
   bool get hasDhikr => _dhikr.trim().isNotEmpty;
   int get target => _target;
   int get count => _count;
+  String get sessionId => _sessionId;
+  DateTime? get startedAt => _startedAt;
   bool get isUnlimited => _target == unlimitedTarget;
   bool get isCompleted => hasDhikr && !isUnlimited && _count >= _target;
   double get progress => _target <= 0 ? 0 : (_count / _target).clamp(0.0, 1.0);
@@ -31,6 +35,8 @@ class CustomTasbihController extends ChangeNotifier {
     _dhikr = trimmed;
     if (target != null && targets.contains(target)) _target = target;
     _count = 0;
+    _sessionId = 'tasbih:${DateTime.now().microsecondsSinceEpoch}';
+    _startedAt = DateTime.now();
     notifyListeners();
   }
 
@@ -56,6 +62,8 @@ class CustomTasbihController extends ChangeNotifier {
     _dhikr = '';
     _count = 0;
     _target = 33;
+    _sessionId = '';
+    _startedAt = null;
     notifyListeners();
   }
 }

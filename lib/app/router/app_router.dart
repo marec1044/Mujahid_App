@@ -21,6 +21,7 @@ import '../../features/challenge/presentation/pages/music_challenge_page.dart';
 import '../../features/fajr_companions/presentation/pages/fajr_companions_page.dart';
 import '../../features/good_deeds/presentation/pages/good_deeds_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/intelligent_reminders/presentation/pages/intelligent_reminders_info_page.dart';
 import '../../features/journey/domain/entities/battle_type.dart';
 import '../../features/journey/presentation/pages/battle_selection_page.dart';
 import '../../features/journey/presentation/pages/journey_empty_state_page.dart';
@@ -155,6 +156,11 @@ final appRoutes = <RouteBase>[
     path: AppRoutes.goodDeeds,
     name: 'good-deeds',
     builder: (context, state) => const GoodDeedsPage(),
+  ),
+  GoRoute(
+    path: AppRoutes.intelligentRemindersInfo,
+    name: 'intelligent-reminders-info',
+    builder: (context, state) => const IntelligentRemindersInfoPage(),
   ),
   for (final route in _featureRoutes)
     GoRoute(

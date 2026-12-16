@@ -6,6 +6,8 @@ import '../../domain/entities/dhikr.dart';
 enum AdhkarTapResult { counted, dhikrCompleted, sessionCompleted, ignored }
 
 typedef DhikrCompletedCallback = void Function(Dhikr dhikr);
+typedef SessionCompletedCallback =
+    void Function(AdhkarSessionController session);
 
 /// Holds one category's tap counts and the dhikr currently in progress.
 class AdhkarSessionController extends ChangeNotifier {
@@ -13,6 +15,7 @@ class AdhkarSessionController extends ChangeNotifier {
     required this.category,
     DateTime? startedAt,
     this.onDhikrCompleted,
+    this.onSessionCompleted,
   }) : _startedAt = startedAt ?? DateTime.now(),
        _counts = List<int>.filled(category.dhikrs.length, 0);
 
@@ -20,6 +23,7 @@ class AdhkarSessionController extends ChangeNotifier {
 
   /// Called once a dhikr reaches its target so it can be persisted for 24h.
   final DhikrCompletedCallback? onDhikrCompleted;
+  final SessionCompletedCallback? onSessionCompleted;
 
   final List<int> _counts;
   DateTime _startedAt;
@@ -97,6 +101,7 @@ class AdhkarSessionController extends ChangeNotifier {
     if (completedDhikrCount == category.dhikrs.length) {
       _finished = true;
       _finishedAt = DateTime.now();
+      onSessionCompleted?.call(this);
       notifyListeners();
       return AdhkarTapResult.sessionCompleted;
     }

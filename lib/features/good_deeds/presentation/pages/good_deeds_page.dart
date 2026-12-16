@@ -11,6 +11,7 @@ import 'package:mujahid/shared/widgets/worship_skyline.dart';
 import 'package:mujahid/shared/widgets/worship_top_bar.dart';
 
 import '../../../../app/router/app_routes.dart';
+import '../../../intelligent_reminders/domain/use_cases/record_routine_completion.dart';
 import '../state/custom_tasbih_controller.dart';
 import '../state/tasbih_history_store.dart';
 import '../widgets/tasbih_bead_strand.dart';
@@ -43,6 +44,8 @@ class GoodDeedsPage extends StatefulWidget {
 class _GoodDeedsPageState extends State<GoodDeedsPage> {
   late final CustomTasbihController _controller;
   late final TextEditingController _dhikrInput;
+  final _routineRecorder = RecordRoutineCompletion();
+  bool _routineEventRecorded = false;
 
   bool _editing = true;
   int _selectedTarget = 33;
@@ -69,6 +72,7 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
 
     final palette = WorshipPalette.of(context);
     final count = _controller.count;
+    _recordRoutineEvent();
     await TasbihHistoryStore().add(
       TasbihHistoryEntry(
         dhikr: _controller.dhikr,
@@ -124,9 +128,22 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
         HapticFeedback.selectionClick();
       case CustomTasbihTapResult.completed:
         HapticFeedback.mediumImpact();
+        _recordRoutineEvent();
       case CustomTasbihTapResult.ignored:
         break;
     }
+  }
+
+  void _recordRoutineEvent() {
+    if (_routineEventRecorded || !_controller.hasDhikr) return;
+    final sessionId = _controller.sessionId;
+    if (sessionId.isEmpty) return;
+    _routineEventRecorded = true;
+    _routineRecorder.tasbihSession(
+      sessionId: sessionId,
+      occurredAt: DateTime.now(),
+      count: _controller.count,
+    );
   }
 
   void _start() {
@@ -135,6 +152,7 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
 
     FocusScope.of(context).unfocus();
     _controller.start(text, target: _selectedTarget);
+    _routineEventRecorded = false;
     setState(() => _editing = false);
     HapticFeedback.lightImpact();
   }

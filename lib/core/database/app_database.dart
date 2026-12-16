@@ -9,6 +9,7 @@ import 'tables/adhkar_table.dart';
 import 'tables/local_metadata_table.dart';
 import 'tables/quran_ayahs_table.dart';
 import 'tables/quran_surahs_table.dart';
+import 'tables/routine_events_table.dart';
 
 part 'app_database.g.dart';
 
@@ -26,7 +27,14 @@ class ThrowawayEntries extends Table {
 /// should use [AppDatabase.lazy], which resolves and opens the documents-
 /// directory file only on the first query.
 @DriftDatabase(
-  tables: [ThrowawayEntries, Adhkar, LocalMetadata, QuranSurahs, QuranAyahs],
+  tables: [
+    ThrowawayEntries,
+    Adhkar,
+    LocalMetadata,
+    QuranSurahs,
+    QuranAyahs,
+    RoutineEvents,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
@@ -54,7 +62,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.inMemory() => AppDatabase(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -69,6 +77,9 @@ class AppDatabase extends _$AppDatabase {
         // They are created only when the installed database predates v3.
         await m.createTable(quranSurahs);
         await m.createTable(quranAyahs);
+      }
+      if (from < 4) {
+        await m.createTable(routineEvents);
       }
     },
   );
