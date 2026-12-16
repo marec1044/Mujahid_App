@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +11,9 @@ import 'core/database/adhkar_loader.dart';
 import 'core/database/app_database.dart';
 import 'core/database/quran_loader.dart';
 import 'features/adhkar/presentation/state/adhkar_completion_store.dart';
+import 'core/notifications/routine_notification_scheduler.dart';
+import 'features/intelligent_reminders/data/local/routine_settings_store.dart';
+import 'features/intelligent_reminders/domain/use_cases/refresh_routine_reminders.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -39,5 +44,23 @@ Future<void> _initializeApp() async {
   }
 
   await AdhkarCompletionStore.instance.load();
+  await RoutineSettingsStore.instance.load();
+  if (RoutineSettingsStore.instance.enabled) {
+    final allowed = await RoutineNotificationScheduler.instance
+        .areNotificationsEnabled();
+    debugPrint(
+      '[RoutineReminders] startup permission check: enabled=$allowed',
+    );
+    if (allowed) {
+      unawaited(RefreshRoutineReminders()(enabled: true));
+    } else {
+      debugPrint(
+        '[RoutineReminders] startup without notification permission: '
+        'turning routine reminders off',
+      );
+      await RoutineSettingsStore.instance.setEnabled(false);
+      unawaited(RefreshRoutineReminders()(enabled: false));
+    }
+  }
   await AppBootstrap.connectToEmulatorsIfEnabled();
 }

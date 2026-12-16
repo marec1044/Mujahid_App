@@ -12,10 +12,12 @@ import android.provider.Settings
 import android.provider.Settings.Secure
 import android.app.NotificationManager
 import android.content.ComponentName
+import android.util.Log
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodChannel
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import java.util.TimeZone
 
@@ -73,6 +75,26 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                 }
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            ROUTINE_NOTIFICATION_CHANNEL,
+        ).setMethodCallHandler { call, result ->
+            Log.i(TAG, "MethodChannel invoked: $ROUTINE_NOTIFICATION_CHANNEL#${call.method}")
+            when (call.method) {
+                "areNotificationsEnabled" -> {
+                    val enabled = NotificationManagerCompat.from(this).areNotificationsEnabled()
+                    Log.i(TAG, "areNotificationsEnabled result: $enabled (sdk=${Build.VERSION.SDK_INT})")
+                    result.success(enabled)
+                }
+                "getAndroidSdkInt" -> {
+                    Log.i(TAG, "getAndroidSdkInt result: ${Build.VERSION.SDK_INT}")
+                    result.success(Build.VERSION.SDK_INT)
+                }
+                "openAppNotificationSettings" -> openRoutineNotificationSettings(result)
                 else -> result.notImplemented()
             }
         }
@@ -171,6 +193,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onResume() {
         super.onResume()
+        Log.i(TAG, "MainActivity onResume")
         if (waitingForExactAlarmSettings) {
             waitingForExactAlarmSettings = false
             pendingExactAlarmResult?.success(canScheduleExactAlarms())
@@ -230,6 +253,36 @@ class MainActivity : FlutterActivity() {
             result.success(null)
         } catch (error: Exception) {
             result.error("settings_unavailable", error.message, null)
+        }
+    }
+
+    private fun openRoutineNotificationSettings(result: MethodChannel.Result) {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        }
+        val resolved = intent.resolveActivity(packageManager)
+        Log.i(
+            TAG,
+            "settings intent prepared: action=${Settings.ACTION_APP_NOTIFICATION_SETTINGS}, " +
+                "package=$packageName, resolved=$resolved",
+        )
+        try {
+            Log.i(TAG, "settings intent started")
+            startActivity(intent)
+            result.success(true)
+        } catch (error: Exception) {
+            Log.w(TAG, "direct app notification settings failed", error)
+            try {
+                val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.parse("package:$packageName")
+                }
+                Log.i(TAG, "fallback settings intent started: $fallback")
+                startActivity(fallback)
+                result.success(true)
+            } catch (fallbackError: Exception) {
+                Log.e(TAG, "settings unavailable", fallbackError)
+                result.error("settings_unavailable", fallbackError.message, null)
+            }
         }
     }
 
@@ -333,6 +386,9 @@ class MainActivity : FlutterActivity() {
     }
 
     companion object {
+        private const val TAG = "RoutineNotifications"
+        private const val ROUTINE_NOTIFICATION_CHANNEL =
+            "com.example.mujahid/routine_notifications"
         private const val CONTACT_PICK_REQUEST = 8801
         private const val CALL_PERMISSION_REQUEST = 8802
         private const val MUSIC_NOTIFICATION_PERMISSION_REQUEST = 8803

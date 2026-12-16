@@ -24,6 +24,7 @@ abstract final class AppRoutes {
   static const privacy = '/privacy';
   static const smartDetection = '/smart-detection';
   static const intelligentReminders = '/intelligent-reminders';
+  static const intelligentRemindersInfo = '/settings/intelligent-reminders';
   static const aiAssistant = '/ai-assistant';
   static const goodDeeds = '/good-deeds';
   static const fajrCompanions = '/fajr-companions';

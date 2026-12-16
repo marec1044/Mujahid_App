@@ -1,6 +1,7 @@
 import '../../domain/entities/adhkar_category.dart';
 import 'adhkar_completion_store.dart';
 import 'adhkar_session_controller.dart';
+import '../../../intelligent_reminders/domain/use_cases/record_routine_completion.dart';
 
 /// In-memory session store so progress survives moving between adhkar pages.
 class AdhkarSessionStore {
@@ -9,6 +10,8 @@ class AdhkarSessionStore {
   }
 
   static final AdhkarSessionStore instance = AdhkarSessionStore._();
+
+  final _routineRecorder = RecordRoutineCompletion();
 
   final Map<String, AdhkarSessionController> _sessions = {};
   final Map<String, AdhkarCategory> _categories = {};
@@ -37,6 +40,15 @@ class AdhkarSessionStore {
       category: category,
       onDhikrCompleted: (dhikr) =>
           AdhkarCompletionStore.instance.markCompleted(dhikr.id),
+      onSessionCompleted: (session) {
+        _routineRecorder.adhkarSession(
+          sessionId:
+              'adhkar:${category.id}:${session.startedAt.microsecondsSinceEpoch}',
+          categoryId: category.id,
+          occurredAt: DateTime.now(),
+          durationSeconds: session.elapsed.inSeconds,
+        );
+      },
     );
   }
 
