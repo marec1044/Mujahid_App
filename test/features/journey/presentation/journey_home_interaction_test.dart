@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mujahid/app/theme/app_colors.dart';
 import 'package:mujahid/features/journey/data/repositories/fake_journey_repository.dart';
 import 'package:mujahid/features/journey/domain/entities/battle_type.dart';
 import 'package:mujahid/features/journey/domain/entities/day_answer.dart';
@@ -177,6 +178,40 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('pending today is amber and dashed while missed stays gray', (
+      tester,
+    ) async {
+      await pumpHome(tester);
+
+      final pending = find.byKey(const ValueKey('journey-streak-day-15'));
+      final missed = find.byKey(const ValueKey('journey-streak-day-9'));
+      final pendingBox = tester.widget<Container>(
+        find.descendant(of: pending, matching: find.byType(Container)).first,
+      );
+      final missedBox = tester.widget<Container>(
+        find.descendant(of: missed, matching: find.byType(Container)).first,
+      );
+      expect(
+        (pendingBox.decoration! as BoxDecoration).color,
+        AppColors.gold.withValues(alpha: 0.20),
+      );
+      expect(
+        (missedBox.decoration! as BoxDecoration).color,
+        Theme.of(
+          tester.element(missed),
+        ).colorScheme.outlineVariant.withValues(alpha: 0.35),
+      );
+
+      final pendingPaint = tester.widget<CustomPaint>(
+        find.descendant(of: pending, matching: find.byType(CustomPaint)).first,
+      );
+      final missedPaint = tester.widget<CustomPaint>(
+        find.descendant(of: missed, matching: find.byType(CustomPaint)).first,
+      );
+      expect(pendingPaint.painter, isNotNull);
+      expect(missedPaint.painter, isNull);
     });
 
     testWidgets('streak dots stay compact on wide tablet layouts', (

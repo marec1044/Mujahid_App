@@ -1512,6 +1512,441 @@ class QuranAyahsCompanion extends UpdateCompanion<QuranAyah> {
   }
 }
 
+class $RoutineEventsTable extends RoutineEvents
+    with TableInfo<$RoutineEventsTable, RoutineEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RoutineEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _activityTypeMeta = const VerificationMeta(
+    'activityType',
+  );
+  @override
+  late final GeneratedColumn<String> activityType = GeneratedColumn<String>(
+    'activityType',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _activityKeyMeta = const VerificationMeta(
+    'activityKey',
+  );
+  @override
+  late final GeneratedColumn<String> activityKey = GeneratedColumn<String>(
+    'activityKey',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _occurredAtMeta = const VerificationMeta(
+    'occurredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> occurredAt = GeneratedColumn<DateTime>(
+    'occurredAt',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _durationSecondsMeta = const VerificationMeta(
+    'durationSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> durationSeconds = GeneratedColumn<int>(
+    'durationSeconds',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _countMeta = const VerificationMeta('count');
+  @override
+  late final GeneratedColumn<int> count = GeneratedColumn<int>(
+    'count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    activityType,
+    activityKey,
+    occurredAt,
+    durationSeconds,
+    count,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'routine_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RoutineEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('activityType')) {
+      context.handle(
+        _activityTypeMeta,
+        activityType.isAcceptableOrUnknown(
+          data['activityType']!,
+          _activityTypeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_activityTypeMeta);
+    }
+    if (data.containsKey('activityKey')) {
+      context.handle(
+        _activityKeyMeta,
+        activityKey.isAcceptableOrUnknown(
+          data['activityKey']!,
+          _activityKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_activityKeyMeta);
+    }
+    if (data.containsKey('occurredAt')) {
+      context.handle(
+        _occurredAtMeta,
+        occurredAt.isAcceptableOrUnknown(data['occurredAt']!, _occurredAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_occurredAtMeta);
+    }
+    if (data.containsKey('durationSeconds')) {
+      context.handle(
+        _durationSecondsMeta,
+        durationSeconds.isAcceptableOrUnknown(
+          data['durationSeconds']!,
+          _durationSecondsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('count')) {
+      context.handle(
+        _countMeta,
+        count.isAcceptableOrUnknown(data['count']!, _countMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RoutineEvent map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RoutineEvent(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      activityType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}activityType'],
+      )!,
+      activityKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}activityKey'],
+      )!,
+      occurredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}occurredAt'],
+      )!,
+      durationSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}durationSeconds'],
+      ),
+      count: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}count'],
+      ),
+    );
+  }
+
+  @override
+  $RoutineEventsTable createAlias(String alias) {
+    return $RoutineEventsTable(attachedDatabase, alias);
+  }
+}
+
+class RoutineEvent extends DataClass implements Insertable<RoutineEvent> {
+  final String id;
+  final String activityType;
+  final String activityKey;
+  final DateTime occurredAt;
+  final int? durationSeconds;
+  final int? count;
+  const RoutineEvent({
+    required this.id,
+    required this.activityType,
+    required this.activityKey,
+    required this.occurredAt,
+    this.durationSeconds,
+    this.count,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['activityType'] = Variable<String>(activityType);
+    map['activityKey'] = Variable<String>(activityKey);
+    map['occurredAt'] = Variable<DateTime>(occurredAt);
+    if (!nullToAbsent || durationSeconds != null) {
+      map['durationSeconds'] = Variable<int>(durationSeconds);
+    }
+    if (!nullToAbsent || count != null) {
+      map['count'] = Variable<int>(count);
+    }
+    return map;
+  }
+
+  RoutineEventsCompanion toCompanion(bool nullToAbsent) {
+    return RoutineEventsCompanion(
+      id: Value(id),
+      activityType: Value(activityType),
+      activityKey: Value(activityKey),
+      occurredAt: Value(occurredAt),
+      durationSeconds: durationSeconds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationSeconds),
+      count: count == null && nullToAbsent
+          ? const Value.absent()
+          : Value(count),
+    );
+  }
+
+  factory RoutineEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RoutineEvent(
+      id: serializer.fromJson<String>(json['id']),
+      activityType: serializer.fromJson<String>(json['activityType']),
+      activityKey: serializer.fromJson<String>(json['activityKey']),
+      occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
+      durationSeconds: serializer.fromJson<int?>(json['durationSeconds']),
+      count: serializer.fromJson<int?>(json['count']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'activityType': serializer.toJson<String>(activityType),
+      'activityKey': serializer.toJson<String>(activityKey),
+      'occurredAt': serializer.toJson<DateTime>(occurredAt),
+      'durationSeconds': serializer.toJson<int?>(durationSeconds),
+      'count': serializer.toJson<int?>(count),
+    };
+  }
+
+  RoutineEvent copyWith({
+    String? id,
+    String? activityType,
+    String? activityKey,
+    DateTime? occurredAt,
+    Value<int?> durationSeconds = const Value.absent(),
+    Value<int?> count = const Value.absent(),
+  }) => RoutineEvent(
+    id: id ?? this.id,
+    activityType: activityType ?? this.activityType,
+    activityKey: activityKey ?? this.activityKey,
+    occurredAt: occurredAt ?? this.occurredAt,
+    durationSeconds: durationSeconds.present
+        ? durationSeconds.value
+        : this.durationSeconds,
+    count: count.present ? count.value : this.count,
+  );
+  RoutineEvent copyWithCompanion(RoutineEventsCompanion data) {
+    return RoutineEvent(
+      id: data.id.present ? data.id.value : this.id,
+      activityType: data.activityType.present
+          ? data.activityType.value
+          : this.activityType,
+      activityKey: data.activityKey.present
+          ? data.activityKey.value
+          : this.activityKey,
+      occurredAt: data.occurredAt.present
+          ? data.occurredAt.value
+          : this.occurredAt,
+      durationSeconds: data.durationSeconds.present
+          ? data.durationSeconds.value
+          : this.durationSeconds,
+      count: data.count.present ? data.count.value : this.count,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RoutineEvent(')
+          ..write('id: $id, ')
+          ..write('activityType: $activityType, ')
+          ..write('activityKey: $activityKey, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('durationSeconds: $durationSeconds, ')
+          ..write('count: $count')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    activityType,
+    activityKey,
+    occurredAt,
+    durationSeconds,
+    count,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RoutineEvent &&
+          other.id == this.id &&
+          other.activityType == this.activityType &&
+          other.activityKey == this.activityKey &&
+          other.occurredAt == this.occurredAt &&
+          other.durationSeconds == this.durationSeconds &&
+          other.count == this.count);
+}
+
+class RoutineEventsCompanion extends UpdateCompanion<RoutineEvent> {
+  final Value<String> id;
+  final Value<String> activityType;
+  final Value<String> activityKey;
+  final Value<DateTime> occurredAt;
+  final Value<int?> durationSeconds;
+  final Value<int?> count;
+  final Value<int> rowid;
+  const RoutineEventsCompanion({
+    this.id = const Value.absent(),
+    this.activityType = const Value.absent(),
+    this.activityKey = const Value.absent(),
+    this.occurredAt = const Value.absent(),
+    this.durationSeconds = const Value.absent(),
+    this.count = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RoutineEventsCompanion.insert({
+    required String id,
+    required String activityType,
+    required String activityKey,
+    required DateTime occurredAt,
+    this.durationSeconds = const Value.absent(),
+    this.count = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       activityType = Value(activityType),
+       activityKey = Value(activityKey),
+       occurredAt = Value(occurredAt);
+  static Insertable<RoutineEvent> custom({
+    Expression<String>? id,
+    Expression<String>? activityType,
+    Expression<String>? activityKey,
+    Expression<DateTime>? occurredAt,
+    Expression<int>? durationSeconds,
+    Expression<int>? count,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (activityType != null) 'activityType': activityType,
+      if (activityKey != null) 'activityKey': activityKey,
+      if (occurredAt != null) 'occurredAt': occurredAt,
+      if (durationSeconds != null) 'durationSeconds': durationSeconds,
+      if (count != null) 'count': count,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RoutineEventsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? activityType,
+    Value<String>? activityKey,
+    Value<DateTime>? occurredAt,
+    Value<int?>? durationSeconds,
+    Value<int?>? count,
+    Value<int>? rowid,
+  }) {
+    return RoutineEventsCompanion(
+      id: id ?? this.id,
+      activityType: activityType ?? this.activityType,
+      activityKey: activityKey ?? this.activityKey,
+      occurredAt: occurredAt ?? this.occurredAt,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
+      count: count ?? this.count,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (activityType.present) {
+      map['activityType'] = Variable<String>(activityType.value);
+    }
+    if (activityKey.present) {
+      map['activityKey'] = Variable<String>(activityKey.value);
+    }
+    if (occurredAt.present) {
+      map['occurredAt'] = Variable<DateTime>(occurredAt.value);
+    }
+    if (durationSeconds.present) {
+      map['durationSeconds'] = Variable<int>(durationSeconds.value);
+    }
+    if (count.present) {
+      map['count'] = Variable<int>(count.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RoutineEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('activityType: $activityType, ')
+          ..write('activityKey: $activityKey, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('durationSeconds: $durationSeconds, ')
+          ..write('count: $count, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1522,6 +1957,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $LocalMetadataTable localMetadata = $LocalMetadataTable(this);
   late final $QuranSurahsTable quranSurahs = $QuranSurahsTable(this);
   late final $QuranAyahsTable quranAyahs = $QuranAyahsTable(this);
+  late final $RoutineEventsTable routineEvents = $RoutineEventsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1532,6 +1968,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     localMetadata,
     quranSurahs,
     quranAyahs,
+    routineEvents,
   ];
 }
 
@@ -2411,6 +2848,233 @@ typedef $$QuranAyahsTableProcessedTableManager =
       QuranAyah,
       PrefetchHooks Function()
     >;
+typedef $$RoutineEventsTableCreateCompanionBuilder =
+    RoutineEventsCompanion Function({
+      required String id,
+      required String activityType,
+      required String activityKey,
+      required DateTime occurredAt,
+      Value<int?> durationSeconds,
+      Value<int?> count,
+      Value<int> rowid,
+    });
+typedef $$RoutineEventsTableUpdateCompanionBuilder =
+    RoutineEventsCompanion Function({
+      Value<String> id,
+      Value<String> activityType,
+      Value<String> activityKey,
+      Value<DateTime> occurredAt,
+      Value<int?> durationSeconds,
+      Value<int?> count,
+      Value<int> rowid,
+    });
+
+class $$RoutineEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $RoutineEventsTable> {
+  $$RoutineEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activityType => $composableBuilder(
+    column: $table.activityType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activityKey => $composableBuilder(
+    column: $table.activityKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get count => $composableBuilder(
+    column: $table.count,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RoutineEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $RoutineEventsTable> {
+  $$RoutineEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activityType => $composableBuilder(
+    column: $table.activityType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activityKey => $composableBuilder(
+    column: $table.activityKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get count => $composableBuilder(
+    column: $table.count,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RoutineEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RoutineEventsTable> {
+  $$RoutineEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get activityType => $composableBuilder(
+    column: $table.activityType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get activityKey => $composableBuilder(
+    column: $table.activityKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get count =>
+      $composableBuilder(column: $table.count, builder: (column) => column);
+}
+
+class $$RoutineEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RoutineEventsTable,
+          RoutineEvent,
+          $$RoutineEventsTableFilterComposer,
+          $$RoutineEventsTableOrderingComposer,
+          $$RoutineEventsTableAnnotationComposer,
+          $$RoutineEventsTableCreateCompanionBuilder,
+          $$RoutineEventsTableUpdateCompanionBuilder,
+          (
+            RoutineEvent,
+            BaseReferences<_$AppDatabase, $RoutineEventsTable, RoutineEvent>,
+          ),
+          RoutineEvent,
+          PrefetchHooks Function()
+        > {
+  $$RoutineEventsTableTableManager(_$AppDatabase db, $RoutineEventsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RoutineEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RoutineEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RoutineEventsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> activityType = const Value.absent(),
+                Value<String> activityKey = const Value.absent(),
+                Value<DateTime> occurredAt = const Value.absent(),
+                Value<int?> durationSeconds = const Value.absent(),
+                Value<int?> count = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RoutineEventsCompanion(
+                id: id,
+                activityType: activityType,
+                activityKey: activityKey,
+                occurredAt: occurredAt,
+                durationSeconds: durationSeconds,
+                count: count,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String activityType,
+                required String activityKey,
+                required DateTime occurredAt,
+                Value<int?> durationSeconds = const Value.absent(),
+                Value<int?> count = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RoutineEventsCompanion.insert(
+                id: id,
+                activityType: activityType,
+                activityKey: activityKey,
+                occurredAt: occurredAt,
+                durationSeconds: durationSeconds,
+                count: count,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RoutineEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RoutineEventsTable,
+      RoutineEvent,
+      $$RoutineEventsTableFilterComposer,
+      $$RoutineEventsTableOrderingComposer,
+      $$RoutineEventsTableAnnotationComposer,
+      $$RoutineEventsTableCreateCompanionBuilder,
+      $$RoutineEventsTableUpdateCompanionBuilder,
+      (
+        RoutineEvent,
+        BaseReferences<_$AppDatabase, $RoutineEventsTable, RoutineEvent>,
+      ),
+      RoutineEvent,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2425,4 +3089,6 @@ class $AppDatabaseManager {
       $$QuranSurahsTableTableManager(_db, _db.quranSurahs);
   $$QuranAyahsTableTableManager get quranAyahs =>
       $$QuranAyahsTableTableManager(_db, _db.quranAyahs);
+  $$RoutineEventsTableTableManager get routineEvents =>
+      $$RoutineEventsTableTableManager(_db, _db.routineEvents);
 }

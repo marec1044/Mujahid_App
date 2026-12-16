@@ -1,0 +1,80 @@
+import 'package:flutter/material.dart';
+
+import '../theme/worship_palette.dart';
+
+class WorshipTopBar extends StatelessWidget {
+  const WorshipTopBar({
+    super.key,
+    required this.title,
+    this.onBack,
+    this.onClose,
+    this.trailing,
+  });
+
+  final String title;
+  final VoidCallback? onBack;
+  final VoidCallback? onClose;
+
+  /// Optional control pinned to the opposite side of the back button.
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = WorshipPalette.of(context);
+    return SizedBox(
+      width: double.infinity,
+      height: 56,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (onBack != null)
+            PositionedDirectional(
+              start: 6,
+              child: IconButton(
+                onPressed: onBack,
+                tooltip: 'رجوع',
+                icon: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    size: 26,
+                    color: palette.heading,
+                  ),
+                ),
+              ),
+            ),
+          if (trailing != null)
+            PositionedDirectional(end: 6, child: trailing!)
+          else if (onClose != null)
+            PositionedDirectional(
+              end: 6,
+              child: IconButton(
+                onPressed: onClose,
+                tooltip: 'إغلاق',
+                icon: Icon(
+                  Icons.close_rounded,
+                  size: 22,
+                  color: palette.heading,
+                ),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 56),
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: palette.heading,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../features/adhkar/presentation/state/adhkar_completion_store.dart';
 import '../features/challenge/data/music_detection_platform.dart';
 import 'router/app_routes.dart';
 import 'router/app_router.dart';
@@ -15,10 +16,11 @@ class MujahidApp extends StatefulWidget {
   State<MujahidApp> createState() => _MujahidAppState();
 }
 
-class _MujahidAppState extends State<MujahidApp> {
+class _MujahidAppState extends State<MujahidApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     MusicDetectionPlatform.setActionHandler(_handleMusicAction);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
@@ -30,6 +32,20 @@ class _MujahidAppState extends State<MujahidApp> {
         // Keep the app available if Android settings fail.
       }
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Reset check marks whose 24-hour window elapsed while the app was away.
+      AdhkarCompletionStore.instance.purgeExpired();
+    }
   }
 
   Future<void> _handleMusicAction(String action) async {

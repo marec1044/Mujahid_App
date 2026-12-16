@@ -11,7 +11,7 @@ Assignments follow the eight-person split described in the project plan. Names a
 | Backend 2 | `features/good_deeds/data`, `features/quran/data`, `features/ai_assistant/data`, `features/fajr_companions/data` | Trusted content, opportunity and Fajr circle data integration |
 | AI 1 | `features/ai_assistant/domain`, `features/ai_assistant/presentation` | RAG flows, source display and answer guardrails |
 | AI 2 | `features/intelligent_reminders/domain`, `features/journey/domain` | Personalization signals and user-controlled insight rules |
-| Maps + Security | `features/privacy`, `features/good_deeds/presentation` | Consent, data lifecycle, location UX and safety review |
+| Maps + Security | `features/privacy`, `features/good_deeds/presentation` | Consent, data lifecycle, location UX and safety review, plus the daily misbaha screen |
 
 ## Coordination rules
 

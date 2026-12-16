@@ -8,6 +8,7 @@ import '../../../auth/data/datasources/firebase_auth_datasource.dart';
 import '../../../auth/data/repositories/auth_repository_impl.dart';
 import '../../../auth/domain/repositories/auth_repository.dart';
 import '../../../auth/presentation/widgets/auth_user_builder.dart';
+import '../../../intelligent_reminders/presentation/widgets/intelligent_reminders_settings_tile.dart';
 import '../widgets/user_account_section.dart';
 
 /// Settings now only shows the signed-in account. Editing and sign-out are
@@ -51,6 +52,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   repository: _authRepository,
                   builder: (context, user) => UserAccountSection(user: user),
                 ),
+                const IntelligentRemindersSettingsTile(),
               ],
             ),
           ),
