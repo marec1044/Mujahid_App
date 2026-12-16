@@ -31,6 +31,10 @@ class _RegisterPageState extends State<RegisterPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _nameFocus = FocusNode();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
+  final _confirmPasswordFocus = FocusNode();
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
@@ -65,12 +69,16 @@ class _RegisterPageState extends State<RegisterPage> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _nameFocus.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
+    _confirmPasswordFocus.dispose();
     super.dispose();
   }
 
   void _showSuccess() {
     if (!mounted) return;
-    context.go(AppRoutes.quran);
+    context.go(AppRoutes.home);
   }
 
   void _showError(Object error) {
@@ -136,9 +144,9 @@ class _RegisterPageState extends State<RegisterPage> {
         child: Text(
           message,
           style: const TextStyle(
-            color: AppColors.primary,
+            color: AppColors.error,
             fontSize: 12,
-            fontFamily: 'Cairo',
+            fontFamily: 'IBMPlexSansArabic',
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -190,7 +198,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   style: TextStyle(
                     color: AppColors.darkText,
                     fontSize: 30,
-                    fontFamily: 'Cairo',
+                    fontFamily: 'IBMPlexSansArabic',
                     fontWeight: FontWeight.w700,
                     height: 1.3,
                   ),
@@ -202,54 +210,65 @@ class _RegisterPageState extends State<RegisterPage> {
                   style: TextStyle(
                     color: AppColors.secondaryText,
                     fontSize: 16,
-                    fontFamily: 'Cairo',
+                    fontFamily: 'IBMPlexSansArabic',
                     fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 36),
                 AuthTextField(
                   controller: _nameController,
+                  focusNode: _nameFocus,
                   hintText: 'الاسم الكامل',
                   prefixIcon: Icons.person_outline,
+                  textInputAction: TextInputAction.next,
                   enabled: !_isLoading,
                   onChanged: (_) => setState(() {}),
+                  onSubmitted: (_) => _emailFocus.requestFocus(),
                 ),
                 _errorText(nameError),
                 const SizedBox(height: 16),
                 AuthTextField(
                   controller: _emailController,
+                  focusNode: _emailFocus,
                   hintText: 'البريد الإلكتروني',
                   prefixIcon: Icons.email_outlined,
                   keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
                   enabled: !_isLoading,
                   onChanged: (_) => setState(() {}),
+                  onSubmitted: (_) => _passwordFocus.requestFocus(),
                 ),
                 _errorText(emailError),
                 const SizedBox(height: 16),
                 AuthTextField(
                   controller: _passwordController,
+                  focusNode: _passwordFocus,
                   hintText: 'كلمة المرور',
                   prefixIcon: Icons.lock_outline,
                   suffixIcon: _obscurePassword
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
                   obscureText: _obscurePassword,
+                  textInputAction: TextInputAction.next,
                   enabled: !_isLoading,
                   onToggleVisibility: () {
                     setState(() => _obscurePassword = !_obscurePassword);
                   },
                   onChanged: (_) => setState(() {}),
+                  onSubmitted: (_) => _confirmPasswordFocus.requestFocus(),
                 ),
                 _errorText(passwordError),
                 const SizedBox(height: 16),
                 AuthTextField(
                   controller: _confirmPasswordController,
+                  focusNode: _confirmPasswordFocus,
                   hintText: 'تأكيد كلمة المرور',
                   prefixIcon: Icons.lock_outline,
                   suffixIcon: _obscureConfirmPassword
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
                   obscureText: _obscureConfirmPassword,
+                  textInputAction: TextInputAction.done,
                   enabled: !_isLoading,
                   onToggleVisibility: () {
                     setState(
@@ -257,6 +276,13 @@ class _RegisterPageState extends State<RegisterPage> {
                     );
                   },
                   onChanged: (_) => setState(() {}),
+                  onSubmitted: (_) {
+                    if (_isFormValid && !_isLoading) {
+                      _handleRegister();
+                    } else {
+                      _confirmPasswordFocus.unfocus();
+                    }
+                  },
                 ),
                 _errorText(confirmPasswordError),
                 const SizedBox(height: 20),
@@ -278,7 +304,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         style: TextStyle(
                           color: AppColors.darkText,
                           fontSize: 14,
-                          fontFamily: 'Cairo',
+                          fontFamily: 'IBMPlexSansArabic',
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -322,7 +348,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                 style: TextStyle(
                                   color: AppColors.white,
                                   fontSize: 18,
-                                  fontFamily: 'Cairo',
+                                  fontFamily: 'IBMPlexSansArabic',
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -342,17 +368,17 @@ class _RegisterPageState extends State<RegisterPage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
+                      color: AppColors.error.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.3),
+                        color: AppColors.error.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.error_outline,
-                          color: AppColors.primary,
+                          color: AppColors.error,
                           size: 20,
                         ),
                         const SizedBox(width: 8),
@@ -360,9 +386,9 @@ class _RegisterPageState extends State<RegisterPage> {
                           child: Text(
                             _globalError!,
                             style: const TextStyle(
-                              color: AppColors.primary,
+                              color: AppColors.error,
                               fontSize: 14,
-                              fontFamily: 'Cairo',
+                              fontFamily: 'IBMPlexSansArabic',
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -376,7 +402,8 @@ class _RegisterPageState extends State<RegisterPage> {
                   width: double.infinity,
                   height: 56,
                   child: OutlinedButton.icon(
-                    onPressed: _isGoogleLoading ? null : _handleGoogleSignIn,
+                    onPressed:
+                        _isGoogleLoading ? null : _handleGoogleSignIn,
                     icon: _isGoogleLoading
                         ? const SizedBox(
                             width: 20,
@@ -392,7 +419,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       style: TextStyle(
                         color: AppColors.primary,
                         fontSize: 16,
-                        fontFamily: 'Cairo',
+                        fontFamily: 'IBMPlexSansArabic',
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -417,7 +444,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       style: TextStyle(
                         color: AppColors.darkText,
                         fontSize: 14,
-                        fontFamily: 'Cairo',
+                        fontFamily: 'IBMPlexSansArabic',
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -428,7 +455,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         style: TextStyle(
                           color: AppColors.primary,
                           fontSize: 14,
-                          fontFamily: 'Cairo',
+                          fontFamily: 'IBMPlexSansArabic',
                           fontWeight: FontWeight.w700,
                           decoration: TextDecoration.underline,
                         ),

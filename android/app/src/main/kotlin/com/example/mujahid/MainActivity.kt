@@ -1,137 +1,449 @@
 package com.example.mujahid
 
 import android.Manifest
+import android.app.AlarmManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.ContactsContract
+import android.provider.Settings
+import android.provider.Settings.Secure
+import android.app.NotificationManager
+import android.content.ComponentName
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
-import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import java.util.TimeZone
 
 class MainActivity : FlutterActivity() {
-    private val methodChannelName = "mujahid/quran_recitation"
-    private val eventChannelName = "mujahid/quran_recitation_events"
-    private val audioPermissionRequest = 7314
+    private var pendingContactResult: MethodChannel.Result? = null
+    private var pendingPermissionResult: MethodChannel.Result? = null
+    private var pendingExactAlarmResult: MethodChannel.Result? = null
+    private var pendingMusicPermissionResult: MethodChannel.Result? = null
+    private var waitingForExactAlarmSettings = false
+    private lateinit var localChannel: MethodChannel
+    private var musicChannel: MethodChannel? = null
+    private val recitationPermissionRequest = 7314
+    private val recitationMethodChannelName = "mujahid/quran_recitation"
+    private val recitationEventChannelName = "mujahid/quran_recitation_events"
     private val mainHandler = Handler(Looper.getMainLooper())
-
     private var eventSink: EventChannel.EventSink? = null
     private var speechRecognizer: SpeechRecognizer? = null
-    private var pendingPermissionResult: MethodChannel.Result? = null
+    private var pendingRecitationPermissionResult: MethodChannel.Result? = null
     private var recognitionLocale = "ar-EG"
     private var keepListening = false
-
     private val restartRecognition = Runnable { startRecognitionSession() }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        saveMusicAction(intent)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, methodChannelName)
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "isAvailable" -> result.success(
-                        SpeechRecognizer.isRecognitionAvailable(this)
-                    )
-                    "start" -> {
-                        recognitionLocale = call.argument<String>("locale") ?: "ar-EG"
-                        if (ContextCompat.checkSelfPermission(
-                                this,
-                                Manifest.permission.RECORD_AUDIO
-                            ) == PackageManager.PERMISSION_GRANTED
-                        ) {
-                            keepListening = true
-                            startRecognitionSession()
-                            result.success(true)
-                        } else {
-                            pendingPermissionResult = result
-                            ActivityCompat.requestPermissions(
-                                this,
-                                arrayOf(Manifest.permission.RECORD_AUDIO),
-                                audioPermissionRequest
-                            )
-                        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            recitationMethodChannelName,
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "isAvailable" -> result.success(SpeechRecognizer.isRecognitionAvailable(this))
+                "start" -> {
+                    recognitionLocale = call.argument<String>("locale") ?: "ar-EG"
+                    if (ContextCompat.checkSelfPermission(
+                            this,
+                            Manifest.permission.RECORD_AUDIO,
+                        ) == PackageManager.PERMISSION_GRANTED
+                    ) {
+                        keepListening = true
+                        startRecognitionSession()
+                        result.success(true)
+                    } else {
+                        pendingRecitationPermissionResult = result
+                        ActivityCompat.requestPermissions(
+                            this,
+                            arrayOf(Manifest.permission.RECORD_AUDIO),
+                            recitationPermissionRequest,
+                        )
                     }
-                    "stop" -> {
-                        keepListening = false
-                        mainHandler.removeCallbacks(restartRecognition)
-                        speechRecognizer?.stopListening()
-                        result.success(null)
-                    }
-                    else -> result.notImplemented()
                 }
+                "stop" -> {
+                    keepListening = false
+                    mainHandler.removeCallbacks(restartRecognition)
+                    speechRecognizer?.stopListening()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+        EventChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            recitationEventChannelName,
+        ).setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, sink: EventChannel.EventSink?) {
+                eventSink = sink
             }
 
-        EventChannel(flutterEngine.dartExecutor.binaryMessenger, eventChannelName)
-            .setStreamHandler(object : EventChannel.StreamHandler {
-                override fun onListen(arguments: Any?, sink: EventChannel.EventSink?) {
-                    eventSink = sink
-                }
+            override fun onCancel(arguments: Any?) {
+                eventSink = null
+            }
+        })
 
-                override fun onCancel(arguments: Any?) {
-                    eventSink = null
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.example.mujahid/fajr_timezone",
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "getLocalTimezone") {
+                result.success(TimeZone.getDefault().id)
+            } else {
+                result.notImplemented()
+            }
+        }
+
+        localChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.example.mujahid/fajr_local",
+        )
+        localChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "pickContact" -> pickContact(result)
+                "requestCallPermissions" -> requestCallPermission(result)
+                "canScheduleExactAlarms" -> result.success(canScheduleExactAlarms())
+                "requestExactAlarmAccess" -> requestExactAlarmAccess(result)
+                "scheduleCalls" -> {
+                    try {
+                        val args = call.arguments as Map<*, *>
+                        FajrCallAlarmStore.scheduleList(this, args)
+                        result.success(null)
+                    } catch (error: Exception) {
+                        result.error("schedule_failed", error.message, null)
+                    }
                 }
-            })
+                "cancelCalls" -> {
+                    val listId = (call.arguments as Map<*, *>) ["listId"] as? String
+                    if (listId == null) result.error("invalid_list", "Missing list id", null)
+                    else {
+                        FajrCallAlarmStore.cancelList(this, listId)
+                        result.success(null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        musicChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.example.mujahid/music_detection",
+        )
+        musicChannel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getStatus" -> result.success(musicDetectionStatus())
+                "beginSetup" -> {
+                    musicPrefs().edit().putBoolean("setup_pending", true).apply()
+                    result.success(null)
+                }
+                "requestNotificationPermission" -> requestMusicNotificationPermission(result)
+                "openNotificationAccessSettings" -> openNotificationAccessSettings(result)
+                "setMonitoringEnabled" -> setMusicMonitoring(call.arguments == true, result)
+                "selectSurah" -> {
+                    val number = (call.arguments as? Number)?.toInt()
+                    if (number == null || number !in 1..114) {
+                        result.error("invalid_surah", "Surah number must be 1 to 114", null)
+                    } else {
+                        musicPrefs().edit().putInt("selected_surah", number).apply()
+                        result.success(null)
+                    }
+                }
+                "playSurah" -> playOfflineSurah(call.arguments, result)
+                "consumePendingAction" -> {
+                    val prefs = getSharedPreferences(ACTION_PREFS, MODE_PRIVATE)
+                    val action = prefs.getString(KEY_PENDING_ACTION, null)
+                    prefs.edit().remove(KEY_PENDING_ACTION).apply()
+                    result.success(action)
+                }
+                "clearPendingAction" -> {
+                    getSharedPreferences(ACTION_PREFS, MODE_PRIVATE).edit()
+                        .remove(KEY_PENDING_ACTION)
+                        .apply()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode != audioPermissionRequest) return
-
-        val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
-        val result = pendingPermissionResult
-        pendingPermissionResult = null
-        if (granted) {
-            keepListening = true
-            startRecognitionSession()
+    private fun pickContact(result: MethodChannel.Result) {
+        if (pendingContactResult != null) {
+            result.error("picker_busy", "Contact picker is already open", null)
+            return
         }
-        result?.success(granted)
+        pendingContactResult = result
+        val intent = Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)
+        try {
+            startActivityForResult(intent, CONTACT_PICK_REQUEST)
+        } catch (error: Exception) {
+            pendingContactResult = null
+            result.error("picker_unavailable", error.message, null)
+        }
+    }
+
+    private fun requestCallPermission(result: MethodChannel.Result) {
+        val permissions = arrayOf(Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE)
+        if (permissions.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }) {
+            result.success(true)
+            return
+        }
+        pendingPermissionResult = result
+        ActivityCompat.requestPermissions(this, permissions, CALL_PERMISSION_REQUEST)
+    }
+
+    private fun canScheduleExactAlarms(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        return (getSystemService(ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
+    }
+
+    private fun requestExactAlarmAccess(result: MethodChannel.Result) {
+        if (canScheduleExactAlarms()) {
+            result.success(true)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                pendingExactAlarmResult = result
+                waitingForExactAlarmSettings = true
+                startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+            } catch (_: Exception) {
+                pendingExactAlarmResult = null
+                waitingForExactAlarmSettings = false
+                result.success(false)
+                return
+            }
+            return
+        }
+        result.success(false)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (waitingForExactAlarmSettings) {
+            waitingForExactAlarmSettings = false
+            pendingExactAlarmResult?.success(canScheduleExactAlarms())
+            pendingExactAlarmResult = null
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        saveMusicAction(intent)
+    }
+
+    private fun musicPrefs() = getSharedPreferences(MUSIC_PREFS, MODE_PRIVATE)
+
+    private fun musicDetectionStatus(): Map<String, Any> {
+        val selected = musicPrefs().getInt("selected_surah", 1)
+        return mapOf(
+            "hasNotificationAccess" to hasNotificationListenerAccess(),
+            "notificationsAllowed" to (Build.VERSION.SDK_INT < 33 ||
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED),
+            "monitoringEnabled" to musicPrefs().getBoolean("monitoring_enabled", false),
+            "setupPending" to musicPrefs().getBoolean("setup_pending", false),
+            "selectedSurah" to selected,
+            "availableSurahs" to QuranAudioFiles.availableSurahs(this).toList(),
+        )
+    }
+
+    private fun hasNotificationListenerAccess(): Boolean {
+        val enabled = Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
+        val expected = ComponentName(this, MusicDetectionListener::class.java)
+        return enabled.split(':').any { ComponentName.unflattenFromString(it) == expected }
+    }
+
+    private fun requestMusicNotificationPermission(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        ) {
+            result.success(true)
+            return
+        }
+        if (pendingMusicPermissionResult != null) {
+            result.error("permission_busy", "Notification permission request is already open", null)
+            return
+        }
+        pendingMusicPermissionResult = result
+        ActivityCompat.requestPermissions(
+            this,
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            MUSIC_NOTIFICATION_PERMISSION_REQUEST,
+        )
+    }
+
+    private fun openNotificationAccessSettings(result: MethodChannel.Result) {
+        try {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            result.success(null)
+        } catch (error: Exception) {
+            result.error("settings_unavailable", error.message, null)
+        }
+    }
+
+    private fun setMusicMonitoring(enabled: Boolean, result: MethodChannel.Result) {
+        musicPrefs().edit()
+            .putBoolean("monitoring_enabled", enabled)
+            .putBoolean("setup_pending", false)
+            .apply()
+        if (!enabled) {
+            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
+                .cancel(MusicDetectionListener.NOTIFICATION_ID)
+        }
+        sendBroadcast(Intent(MusicDetectionListener.ACTION_REFRESH).setPackage(packageName))
+        result.success(null)
+    }
+
+    private fun playOfflineSurah(argument: Any?, result: MethodChannel.Result) {
+        val number = (argument as? Number)?.toInt()
+        if (number == null || number !in 1..114) {
+            result.error("invalid_surah", "Surah number must be 1 to 114", null)
+            return
+        }
+        musicPrefs().edit().putInt("selected_surah", number).apply()
+        Thread {
+            val audioFile = QuranAudioFiles.ensureAvailable(this, number)
+            runOnUiThread {
+                if (audioFile == null) {
+                    result.success(false)
+                } else {
+                    val intent = Intent(this, QuranPlaybackService::class.java).apply {
+                        action = QuranPlaybackService.ACTION_PLAY
+                        putExtra(QuranPlaybackService.EXTRA_SURAH, number)
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
+                    else startService(intent)
+                    result.success(true)
+                }
+            }
+        }.start()
+    }
+
+    private fun saveMusicAction(source: Intent?) {
+        val action = when (source?.action) {
+            ACTION_PLAY_QURAN -> "play_quran"
+            ACTION_CHOOSE_SURAH -> "choose_surah"
+            else -> null
+        } ?: return
+        getSharedPreferences(ACTION_PREFS, MODE_PRIVATE).edit()
+            .putString(KEY_PENDING_ACTION, action)
+            .apply()
+        musicChannel?.invokeMethod("onMusicAction", action)
+    }
+
+    @Deprecated("Deprecated by Android but retained for picker compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != CONTACT_PICK_REQUEST) return
+        val pending = pendingContactResult ?: return
+        pendingContactResult = null
+        if (resultCode != RESULT_OK || data?.data == null) {
+            pending.success(null)
+            return
+        }
+        try {
+            val uri = data.data!!
+            contentResolver.query(
+                uri,
+                arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (!cursor.moveToFirst()) {
+                    pending.success(null)
+                    return
+                }
+                pending.success(mapOf(
+                    "name" to cursor.getString(0).orEmpty(),
+                    "phone" to cursor.getString(1).orEmpty(),
+                ))
+            } ?: pending.success(null)
+        } catch (error: Exception) {
+            pending.error("contact_read_failed", error.message, null)
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == recitationPermissionRequest) {
+            val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+            val pending = pendingRecitationPermissionResult
+            pendingRecitationPermissionResult = null
+            if (granted) {
+                keepListening = true
+                startRecognitionSession()
+            }
+            pending?.success(granted)
+            return
+        }
+        if (requestCode == MUSIC_NOTIFICATION_PERMISSION_REQUEST) {
+            pendingMusicPermissionResult?.success(
+                grantResults.size == 1 && grantResults[0] == PackageManager.PERMISSION_GRANTED,
+            )
+            pendingMusicPermissionResult = null
+            return
+        }
+        if (requestCode != CALL_PERMISSION_REQUEST) return
+        pendingPermissionResult?.success(
+            grantResults.size == 2 && grantResults.all { it == PackageManager.PERMISSION_GRANTED },
+        )
+        pendingPermissionResult = null
     }
 
     private fun startRecognitionSession() {
         if (!keepListening) return
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            emit(mapOf("type" to "error", "message" to "لا تتوفر خدمة التعرف على الكلام"))
+            emitRecitation(mapOf("type" to "error", "message" to "لا تتوفر خدمة التعرف على الكلام"))
             keepListening = false
             return
         }
-
         try {
             if (speechRecognizer == null) {
                 speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
                     setRecognitionListener(object : RecognitionListener {
                         override fun onReadyForSpeech(params: Bundle?) {
-                            emit(mapOf("type" to "listening"))
+                            emitRecitation(mapOf("type" to "listening"))
                         }
 
                         override fun onBeginningOfSpeech() {
-                            emit(mapOf("type" to "speechStarted"))
+                            emitRecitation(mapOf("type" to "speechStarted"))
                         }
 
                         override fun onRmsChanged(rmsdB: Float) {
-                            emit(mapOf("type" to "level", "value" to rmsdB))
+                            emitRecitation(mapOf("type" to "level", "value" to rmsdB))
                         }
 
                         override fun onBufferReceived(buffer: ByteArray?) = Unit
                         override fun onEndOfSpeech() = Unit
 
                         override fun onError(error: Int) {
-                            val retry = keepListening && shouldRetryRecognition(error)
-                            emit(
+                            val retry = keepListening && error in setOf(
+                                SpeechRecognizer.ERROR_NO_MATCH,
+                                SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
+                                SpeechRecognizer.ERROR_RECOGNIZER_BUSY,
+                            )
+                            emitRecitation(
                                 mapOf(
                                     "type" to if (retry) "retrying" else "error",
                                     "code" to error,
-                                    "message" to recognitionErrorMessage(error)
-                                )
+                                    "message" to recognitionErrorMessage(error),
+                                ),
                             )
                             if (retry) {
                                 mainHandler.removeCallbacks(restartRecognition)
@@ -147,51 +459,46 @@ class MainActivity : FlutterActivity() {
                                 mainHandler.removeCallbacks(restartRecognition)
                                 mainHandler.postDelayed(restartRecognition, 250)
                             } else {
-                                emit(mapOf("type" to "stopped"))
+                                emitRecitation(mapOf("type" to "stopped"))
                             }
                         }
 
-                        override fun onPartialResults(partialResults: Bundle?) {
-                            emitRecognitionResult("partial", partialResults)
+                        override fun onPartialResults(results: Bundle?) {
+                            emitRecognitionResult("partial", results)
                         }
 
                         override fun onEvent(eventType: Int, params: Bundle?) = Unit
                     })
                 }
             }
-
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(
-                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-                )
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, recognitionLocale)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
             }
             speechRecognizer?.startListening(intent)
-        } catch (exception: Exception) {
-            emit(
+        } catch (error: Exception) {
+            emitRecitation(
                 mapOf(
                     "type" to "error",
-                    "message" to (exception.localizedMessage ?: "تعذر بدء التعرف الصوتي")
-                )
+                    "message" to (error.localizedMessage ?: "تعذر بدء التعرف الصوتي"),
+                ),
             )
             keepListening = false
         }
     }
 
     private fun emitRecognitionResult(type: String, results: Bundle?) {
-        val phrases = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-            ?: arrayListOf()
+        val phrases = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf()
         val confidences = results?.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES)
-        emit(
+        emitRecitation(
             mapOf(
                 "type" to type,
                 "text" to phrases.firstOrNull().orEmpty(),
                 "alternatives" to phrases,
-                "confidence" to confidences?.firstOrNull()
-            )
+                "confidence" to confidences?.firstOrNull(),
+            ),
         )
     }
 
@@ -199,23 +506,14 @@ class MainActivity : FlutterActivity() {
         SpeechRecognizer.ERROR_AUDIO -> "تعذر التقاط الصوت من الميكروفون"
         SpeechRecognizer.ERROR_CLIENT -> "توقفت خدمة التعرف الصوتي"
         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "يلزم السماح باستخدام الميكروفون"
-        SpeechRecognizer.ERROR_NETWORK,
-        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "تحقق من اتصال الإنترنت وخدمة التعرف الصوتي"
-        SpeechRecognizer.ERROR_NO_MATCH,
-        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "لم أتعرف على كلمات واضحة؛ حاولي مرة أخرى"
+        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "تحقق من اتصال الإنترنت وخدمة التعرف الصوتي"
+        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "لم أتعرف على كلمات واضحة؛ حاولي مرة أخرى"
         SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "خدمة التعرف الصوتي مشغولة"
         SpeechRecognizer.ERROR_SERVER -> "تعذر على خدمة التعرف الصوتي معالجة التسجيل"
         else -> "حدث خطأ في التعرف الصوتي ($error)"
     }
 
-    private fun shouldRetryRecognition(error: Int): Boolean = when (error) {
-        SpeechRecognizer.ERROR_NO_MATCH,
-        SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
-        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> true
-        else -> false
-    }
-
-    private fun emit(event: Map<String, Any?>) {
+    private fun emitRecitation(event: Map<String, Any?>) {
         mainHandler.post { eventSink?.success(event) }
     }
 
@@ -225,5 +523,16 @@ class MainActivity : FlutterActivity() {
         speechRecognizer?.destroy()
         speechRecognizer = null
         super.onDestroy()
+    }
+
+    companion object {
+        private const val CONTACT_PICK_REQUEST = 8801
+        private const val CALL_PERMISSION_REQUEST = 8802
+        private const val MUSIC_NOTIFICATION_PERMISSION_REQUEST = 8803
+        private const val MUSIC_PREFS = "MusicDetectionPrefs"
+        private const val ACTION_PREFS = "MusicNotificationActions"
+        private const val KEY_PENDING_ACTION = "pending_action"
+        const val ACTION_PLAY_QURAN = "com.example.mujahid.PLAY_QURAN"
+        const val ACTION_CHOOSE_SURAH = "com.example.mujahid.CHOOSE_SURAH"
     }
 }

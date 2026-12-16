@@ -7,6 +7,7 @@ class UserModel extends AppUser {
     super.email,
     super.displayName,
     super.photoUrl,
+    super.providerIds,
   });
 
   factory UserModel.fromFirebaseUser(User user) {
@@ -15,6 +16,9 @@ class UserModel extends AppUser {
       email: user.email,
       displayName: user.displayName,
       photoUrl: user.photoURL,
+      providerIds: [
+        for (final provider in user.providerData) provider.providerId,
+      ],
     );
   }
 }
