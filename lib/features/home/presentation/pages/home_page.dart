@@ -470,6 +470,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 MujahidDestination.home => AppRoutes.home,
                 MujahidDestination.settings => AppRoutes.settings,
                 MujahidDestination.prayer => AppRoutes.prayer,
+                MujahidDestination.prayerCompanions => AppRoutes.fajrCompanions,
                 MujahidDestination.ai => AppRoutes.aiAssistant,
                 MujahidDestination.quran => AppRoutes.quran,
               }),

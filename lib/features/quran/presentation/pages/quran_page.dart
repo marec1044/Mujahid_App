@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../data/repositories/tanzil_quran_repository.dart';
 import '../../data/repositories/quranenc_content_repository.dart';
@@ -903,7 +904,9 @@ class _QuranPageState extends State<QuranPage> {
                 if (destination == MujahidDestination.quran) return;
                 final router = GoRouter.of(context);
                 router.go(switch (destination) {
+                  MujahidDestination.home => AppRoutes.home,
                   MujahidDestination.settings => '/settings',
+                  MujahidDestination.prayer => AppRoutes.prayer,
                   MujahidDestination.prayerCompanions => '/fajr-companions',
                   MujahidDestination.ai => '/ai-assistant',
                   MujahidDestination.quran => '/quran',

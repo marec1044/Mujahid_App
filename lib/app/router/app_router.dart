@@ -22,6 +22,9 @@ import '../../features/fajr_companions/presentation/pages/fajr_companions_page.d
 import '../../features/good_deeds/presentation/pages/good_deeds_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/intelligent_reminders/presentation/pages/intelligent_reminders_info_page.dart';
+import '../../features/prayer/presentation/pages/prayer_adherence_page.dart';
+import '../../features/prayer/presentation/pages/prayer_page.dart';
+import '../../features/prayer/presentation/pages/qibla_page.dart';
 import '../../features/journey/domain/entities/battle_type.dart';
 import '../../features/journey/presentation/pages/battle_selection_page.dart';
 import '../../features/journey/presentation/pages/journey_empty_state_page.dart';
@@ -162,27 +165,41 @@ final appRoutes = <RouteBase>[
     name: 'intelligent-reminders-info',
     builder: (context, state) => const IntelligentRemindersInfoPage(),
   ),
+  GoRoute(
+    path: AppRoutes.qibla,
+    name: 'qibla',
+    builder: (context, state) => const QiblaPage(),
+  ),
+  GoRoute(
+    path: AppRoutes.prayerAdherence,
+    name: 'prayer-adherence',
+    builder: (context, state) => const PrayerAdherencePage(),
+  ),
   for (final route in _featureRoutes)
     GoRoute(
       path: route.path,
       name: route.name,
-      builder: (context, state) => switch (route.destination) {
-        MujahidDestination.ai => const AssistantChatPage(),
-        MujahidDestination.settings => const SettingsPage(),
-        MujahidDestination.quran => FeaturePageShell(
-          currentDestination: MujahidDestination.quran,
-          child: QuranDemoWidget(
-            repository: DriftQuranRepository(database: AppDatabase.instance),
-          ),
-        ),
-        MujahidDestination.prayer => FajrCompanionsPage(
-          openSessionId: state.uri.queryParameters['sessionId'],
-          openSessionExpiresAt: int.tryParse(
-            state.uri.queryParameters['expiresAt'] ?? '',
-          ),
-        ),
-        _ => FeaturePageShell(currentDestination: route.destination),
-      },
+      builder: (context, state) => route.name == 'prayer'
+          ? const PrayerPage()
+          : switch (route.destination) {
+              MujahidDestination.ai => const AssistantChatPage(),
+              MujahidDestination.settings => const SettingsPage(),
+              MujahidDestination.quran => FeaturePageShell(
+                currentDestination: MujahidDestination.quran,
+                child: QuranDemoWidget(
+                  repository: DriftQuranRepository(
+                    database: AppDatabase.instance,
+                  ),
+                ),
+              ),
+              MujahidDestination.prayer => FajrCompanionsPage(
+                openSessionId: state.uri.queryParameters['sessionId'],
+                openSessionExpiresAt: int.tryParse(
+                  state.uri.queryParameters['expiresAt'] ?? '',
+                ),
+              ),
+              _ => FeaturePageShell(currentDestination: route.destination),
+            },
     ),
 ];
 

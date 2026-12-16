@@ -1,6 +1,8 @@
 package com.example.mujahid
 
 import android.Manifest
+import android.media.AudioManager
+import android.hardware.GeomagneticField
 import android.app.AlarmManager
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -35,6 +37,7 @@ class MainActivity : FlutterActivity() {
     private var waitingForExactAlarmSettings = false
     private lateinit var localChannel: MethodChannel
     private var musicChannel: MethodChannel? = null
+    private var prayerChannel: MethodChannel? = null
     private val recitationPermissionRequest = 7314
     private val recitationMethodChannelName = "mujahid/quran_recitation"
     private val recitationEventChannelName = "mujahid/quran_recitation_events"
@@ -48,11 +51,67 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        volumeControlStream = AudioManager.STREAM_ALARM
         saveMusicAction(intent)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        prayerChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.example.mujahid/prayer_alarms",
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "schedulePrayerReminders" -> try {
+                        val rawTimes = call.argument<List<List<Number>>>("prayerTimesByDay")
+                            ?: throw IllegalArgumentException("Missing prayer times")
+                        val enabled = call.argument<List<Boolean>>("enabledPrayers")
+                            ?: throw IllegalArgumentException("Missing enabled prayer list")
+                        val voices = call.argument<List<String>>("muadhdhinIdsByPrayer")
+                            ?: List(5) { "attached" }
+                        PrayerAlarmScheduler.schedule(
+                            context = this,
+                            prayerTimesByDay = rawTimes.map { day -> day.map { it.toLong() } },
+                            enabledPrayers = enabled,
+                            volumePercent = (call.argument<Int>("volumePercent") ?: 100).coerceIn(0, 100),
+                            muadhdhinIdsByPrayer = voices,
+                        )
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error("SCHEDULE_FAILED", error.message, null)
+                    }
+                    "cancelPrayerReminders" -> {
+                        PrayerAlarmScheduler.cancel(this, clearSavedSchedule = true)
+                        result.success(true)
+                    }
+                    "getNotificationRoute" -> {
+                        result.success(intent.getStringExtra(EXTRA_NOTIFICATION_ROUTE))
+                        intent.removeExtra(EXTRA_NOTIFICATION_ROUTE)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.example.mujahid/qibla",
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "magneticDeclination") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val latitude = call.argument<Number>("latitude")?.toFloat()
+            val longitude = call.argument<Number>("longitude")?.toFloat()
+            if (latitude == null || longitude == null) {
+                result.error("INVALID_COORDINATES", "Missing coordinates", null)
+            } else {
+                val altitude = call.argument<Number>("altitude")?.toFloat() ?: 0f
+                val time = call.argument<Number>("timeMillis")?.toLong()
+                    ?: System.currentTimeMillis()
+                result.success(GeomagneticField(latitude, longitude, altitude, time).declination.toDouble())
+            }
+        }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             recitationMethodChannelName,
@@ -268,6 +327,10 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         saveMusicAction(intent)
+        intent.getStringExtra(EXTRA_NOTIFICATION_ROUTE)?.let { route ->
+            prayerChannel?.invokeMethod("openNotificationRoute", route)
+            intent.removeExtra(EXTRA_NOTIFICATION_ROUTE)
+        }
     }
 
     private fun musicPrefs() = getSharedPreferences(MUSIC_PREFS, MODE_PRIVATE)
@@ -579,6 +642,7 @@ class MainActivity : FlutterActivity() {
     }
 
     companion object {
+        const val EXTRA_NOTIFICATION_ROUTE = "notificationRoute"
         private const val TAG = "RoutineNotifications"
         private const val ROUTINE_NOTIFICATION_CHANNEL =
             "com.example.mujahid/routine_notifications"

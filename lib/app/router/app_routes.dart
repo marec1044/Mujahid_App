@@ -4,6 +4,8 @@ abstract final class AppRoutes {
   static const home = '/home';
   static const settings = '/settings';
   static const prayer = '/prayer';
+  static const prayerAdherence = '/prayer/adherence';
+  static const qibla = '/qibla';
   static const quran = '/quran';
   static const adhkar = '/adhkar';
   static const adhkarSessionPattern = '/adhkar/:categoryId';

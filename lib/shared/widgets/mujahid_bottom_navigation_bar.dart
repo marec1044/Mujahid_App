@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_assets.dart';
 
-enum MujahidDestination { home, settings, prayer, ai, quran }
+enum MujahidDestination { home, settings, prayer, prayerCompanions, ai, quran }
 
 class MujahidBottomNavigationBar extends StatelessWidget {
   const MujahidBottomNavigationBar({
