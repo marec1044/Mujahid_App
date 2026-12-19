@@ -19,10 +19,18 @@ class FakeJourneyRepository implements JourneyRepository {
   final Map<String, Map<DateTime, DayAnswer>> _answersByJourney = {};
   final StreamController<Journey?> _journeyChanges =
       StreamController<Journey?>.broadcast();
+  final StreamController<void> _allJourneyChanges =
+      StreamController<void>.broadcast();
   final StreamController<String> _answerChanges =
       StreamController<String>.broadcast();
 
   int _sequence = 0;
+
+  @override
+  Stream<List<Journey>> watchJourneys() async* {
+    yield _sortedJourneys();
+    yield* _allJourneyChanges.stream.map((_) => _sortedJourneys());
+  }
 
   @override
   Stream<Journey?> watchActiveJourney() async* {
@@ -55,6 +63,7 @@ class FakeJourneyRepository implements JourneyRepository {
     _journeys.add(journey);
     _answersByJourney[journey.id] = <DateTime, DayAnswer>{};
     _journeyChanges.add(_activeJourney);
+    _allJourneyChanges.add(null);
     return journey;
   }
 
@@ -71,6 +80,7 @@ class FakeJourneyRepository implements JourneyRepository {
       endedAt: _clock(),
     );
     _journeyChanges.add(_activeJourney);
+    _allJourneyChanges.add(null);
   }
 
   @override
@@ -113,6 +123,7 @@ class FakeJourneyRepository implements JourneyRepository {
     };
     _journeyChanges.add(_activeJourney);
     _answerChanges.add(journey.id);
+    _allJourneyChanges.add(null);
   }
 
   /// Convenience seed for an already-active journey.
@@ -138,7 +149,14 @@ class FakeJourneyRepository implements JourneyRepository {
   /// Closes the streams. Call when the repository is no longer needed.
   void dispose() {
     _journeyChanges.close();
+    _allJourneyChanges.close();
     _answerChanges.close();
+  }
+
+  List<Journey> _sortedJourneys() {
+    final journeys = List<Journey>.of(_journeys)
+      ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+    return List<Journey>.unmodifiable(journeys);
   }
 
   Journey? get _activeJourney {

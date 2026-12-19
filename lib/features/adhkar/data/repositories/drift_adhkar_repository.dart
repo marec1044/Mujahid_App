@@ -24,9 +24,16 @@ class DriftAdhkarRepository implements AdhkarRepository {
     'أذكار المساء',
     'أذكار النوم',
     'أذكار الاستيقاظ',
+    'أذكار اللبس والوضوء والخلاء',
+    'أذكار الصلاة والوضوء',
     'أذكار بعد الصلاة',
+    'أدعية الهم والكرب والوسوسة',
+    'أدعية الموت والمرض',
+    'أدعية المطر والريح والاستحضار',
     'أذكار الطعام',
+    'أدعية المجلس والزواج والفضائل',
     'أذكار السفر',
+    'فضل الذكر والأذكار الجامعة',
   ];
 
   @override
@@ -42,10 +49,7 @@ class DriftAdhkarRepository implements AdhkarRepository {
     final names = grouped.keys.toList()
       ..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
 
-    return [
-      for (final name in names)
-        _toCategory(name, grouped[name]!),
-    ];
+    return [for (final name in names) _toCategory(name, grouped[name]!)];
   }
 
   @override
@@ -69,21 +73,15 @@ class DriftAdhkarRepository implements AdhkarRepository {
       for (var i = 0; i < sorted.length; i++) _toDhikr(sorted[i], i),
     ];
     final stripped = name.replaceFirst(RegExp(r'^أذكار\s+'), '');
-    final minutes = dhikrs.fold<int>(
-      0,
-      (total, dhikr) => total + dhikr.estimatedMinutes,
-    );
 
     return AdhkarCategory(
       id: _slug(name),
       title: name,
       subtitle: 'وردٌ من الأذكار المأثورة',
-      detail:
-          '${arabicDigits(dhikrs.length)} أذكار • '
-          '${arabicDigits(minutes)} دقيقة',
+      detail: '${arabicDigits(dhikrs.length)} أذكار',
       sessionTitle: 'ورد $stripped',
       wirdLabel: 'ورد $stripped',
-      completionNote: 'حُفظ اكتمال وردك، ويتجدد بعد ٢٤ ساعة.',
+      completionNote: 'حُفظ اكتمال وردك.',
       dhikrs: dhikrs,
     );
   }
@@ -130,9 +128,16 @@ class DriftAdhkarRepository implements AdhkarRepository {
     'أذكار المساء' => 'evening',
     'أذكار النوم' => 'sleep',
     'أذكار الاستيقاظ' => 'wake',
+    'أذكار اللبس والوضوء والخلاء' => 'cleanliness',
+    'أذكار الصلاة والوضوء' => 'prayer',
     'أذكار بعد الصلاة' => 'after_prayer',
     'أذكار الطعام' => 'food',
     'أذكار السفر' => 'travel',
+    'أدعية الهم والكرب والوسوسة' => 'hardship',
+    'أدعية الموت والمرض' => 'death',
+    'أدعية المطر والريح والاستحضار' => 'weather',
+    'أدعية المجلس والزواج والفضائل' => 'social',
+    'فضل الذكر والأذكار الجامعة' => 'virtues',
     _ => name,
   };
 }

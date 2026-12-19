@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app_bootstrap.dart';
+import 'core/notifications/adhkar_notification_scheduler.dart';
+import 'features/adhkar/presentation/state/adhkar_schedule_store.dart';
 import 'app/mujahid_app.dart';
 import 'core/database/adhkar_loader.dart';
 import 'core/database/app_database.dart';
@@ -26,6 +28,18 @@ Future<void> main() async {
 
 Future<void> _initializeApp() async {
   await SharedPreferences.getInstance();
+  final adhkarSchedule = AdhkarScheduleStore.instance;
+  adhkarSchedule.onScheduleChanged = (requestPermission) =>
+      AdhkarNotificationScheduler.instance.apply(
+        adhkarSchedule,
+        requestPermission: requestPermission,
+      );
+  await adhkarSchedule.load();
+  try {
+    await AdhkarNotificationScheduler.instance.apply(adhkarSchedule);
+  } catch (error) {
+    debugPrint('Adhkar reminder reconciliation failed: $error');
+  }
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   FirebaseFirestore.instance.settings = const Settings(
     persistenceEnabled: true,
@@ -48,9 +62,7 @@ Future<void> _initializeApp() async {
   if (RoutineSettingsStore.instance.enabled) {
     final allowed = await RoutineNotificationScheduler.instance
         .areNotificationsEnabled();
-    debugPrint(
-      '[RoutineReminders] startup permission check: enabled=$allowed',
-    );
+    debugPrint('[RoutineReminders] startup permission check: enabled=$allowed');
     if (allowed) {
       unawaited(RefreshRoutineReminders()(enabled: true));
     } else {

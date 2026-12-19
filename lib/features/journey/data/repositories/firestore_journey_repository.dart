@@ -45,6 +45,22 @@ class FirestoreJourneyRepository implements JourneyRepository {
   }
 
   @override
+  Stream<List<Journey>> watchJourneys() async* {
+    final firestore = await _firestore();
+    yield* JourneyFirestorePaths.journeysOf(firestore, uid)
+        .orderBy(JourneyFirestoreFields.startedAt, descending: true)
+        .snapshots()
+        .map((snapshot) {
+          final journeys = <Journey>[];
+          for (final document in snapshot.docs) {
+            final journey = journeyFromData(document.id, document.data());
+            if (journey != null) journeys.add(journey);
+          }
+          return List<Journey>.unmodifiable(journeys);
+        });
+  }
+
+  @override
   Stream<Journey?> watchActiveJourney() async* {
     final firestore = await _firestore();
     yield* JourneyFirestorePaths.activeJourneyQuery(

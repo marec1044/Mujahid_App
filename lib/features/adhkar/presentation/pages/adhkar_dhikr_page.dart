@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
@@ -7,12 +9,8 @@ import '../../domain/entities/adhkar_category.dart';
 import '../state/adhkar_session_controller.dart';
 import '../state/adhkar_session_store.dart';
 import '../utils/adhkar_formatters.dart';
-import 'package:mujahid/shared/widgets/worship_background.dart';
-import 'package:mujahid/shared/widgets/worship_buttons.dart';
+import '../../../../shared/widgets/app_page_chrome.dart';
 import '../widgets/adhkar_counter_dial.dart';
-import 'package:mujahid/shared/widgets/worship_ornament.dart';
-import 'package:mujahid/shared/theme/worship_palette.dart';
-import 'package:mujahid/shared/widgets/worship_top_bar.dart';
 import '../widgets/adhkar_unknown_page.dart';
 
 class AdhkarDhikrPage extends StatefulWidget {
@@ -36,7 +34,9 @@ class _AdhkarDhikrPageState extends State<AdhkarDhikrPage> {
   @override
   void initState() {
     super.initState();
-    _category = AdhkarRepositoryProvider.instance.getCategory(widget.categoryId);
+    _category = AdhkarRepositoryProvider.instance.getCategory(
+      widget.categoryId,
+    );
   }
 
   @override
@@ -95,75 +95,84 @@ class _AdhkarDhikrPageState extends State<AdhkarDhikrPage> {
   }
 
   Future<void> _showPauseSheet() async {
-    final palette = WorshipPalette.of(context);
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => Container(
-        padding: const EdgeInsets.fromLTRB(22, 12, 22, 26),
-        decoration: BoxDecoration(
-          color: palette.card,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(color: palette.border),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 42,
-              height: 4,
-              decoration: BoxDecoration(
-                color: palette.track,
-                borderRadius: BorderRadius.circular(4),
+      builder: (sheetContext) {
+        final sheetColors = AppPageColors.of(sheetContext);
+        final theme = Theme.of(sheetContext);
+        return Container(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 26),
+          decoration: BoxDecoration(
+            color: sheetColors.card,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border.all(color: sheetColors.border),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: sheetColors.track,
+                  borderRadius: BorderRadius.circular(4),
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
-            Icon(
-              Icons.pause_circle_outline_rounded,
-              size: 46,
-              color: palette.gold,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'الجلسة متوقفة مؤقتًا',
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-                color: palette.heading,
+              const SizedBox(height: 20),
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: sheetColors.accentSoft,
+                ),
+                child: Icon(
+                  Icons.pause_rounded,
+                  size: 30,
+                  color: sheetColors.accent,
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'تقدّمك محفوظ، ويمكنك المتابعة من حيث توقفت.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 12.5,
-                height: 1.7,
-                color: palette.muted,
+              const SizedBox(height: 14),
+              Text(
+                'الجلسة متوقفة مؤقتًا',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: sheetColors.heading,
+                ),
               ),
-            ),
-            const SizedBox(height: 22),
-            WorshipPrimaryButton(
-              label: 'متابعة الورد',
-              icon: Icons.play_arrow_rounded,
-              onPressed: () => Navigator.of(sheetContext).pop(),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: WorshipOutlineButton(
-                label: 'الخروج إلى الأذكار',
-                onPressed: () {
-                  Navigator.of(sheetContext).pop();
-                  context.go(AppRoutes.adhkar);
-                },
+              const SizedBox(height: 6),
+              Text(
+                'تقدّمك محفوظ، ويمكنك المتابعة من حيث توقفت.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 12.5,
+                  height: 1.7,
+                  color: sheetColors.muted,
+                ),
               ),
-            ),
-          ],
-        ),
-      ),
+              const SizedBox(height: 22),
+              AppPrimaryButton(
+                label: 'متابعة الورد',
+                icon: Icons.play_arrow_rounded,
+                onPressed: () => Navigator.of(sheetContext).pop(),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: AppOutlineButton(
+                  label: 'الخروج إلى الأذكار',
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    context.go(AppRoutes.adhkar);
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -173,20 +182,14 @@ class _AdhkarDhikrPageState extends State<AdhkarDhikrPage> {
       future: _category,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Scaffold(
-            body: WorshipBackground(
-              child: SafeArea(
-                child: Center(child: CircularProgressIndicator()),
-              ),
-            ),
+          return const AppPageScaffold(
+            child: Center(child: CircularProgressIndicator()),
           );
         }
 
         final category = snapshot.data;
         if (category == null) {
-          return AdhkarUnknownPage(
-            onBack: () => context.go(AppRoutes.adhkar),
-          );
+          return AdhkarUnknownPage(onBack: () => context.go(AppRoutes.adhkar));
         }
         return _buildDhikr(context, category);
       },
@@ -199,182 +202,172 @@ class _AdhkarDhikrPageState extends State<AdhkarDhikrPage> {
     final controller = AdhkarSessionStore.instance.sessionFor(category)
       ..selectDhikr(widget.index, notify: false);
 
-    final palette = WorshipPalette.of(context);
+    final theme = Theme.of(context);
+    final colors = AppPageColors.of(context);
 
-    return Scaffold(
-      body: WorshipBackground(
-        child: SafeArea(
-          child: AnimatedBuilder(
-            animation: controller,
-            builder: (context, _) {
-              final dhikr = controller.currentDhikr;
-              final totalDhikrs = category.dhikrs.length;
-              final currentIndex = controller.currentIndex;
+    return AppPageScaffold(
+      child: AnimatedBuilder(
+        animation: controller,
+        builder: (context, _) {
+          final dhikr = controller.currentDhikr;
+          final totalDhikrs = category.dhikrs.length;
+          final currentIndex = controller.currentIndex;
 
-              return Column(
-                children: [
-                  WorshipTopBar(
-                    title: category.title,
-                    onBack: () =>
-                        context.go(AppRoutes.adhkarSession(widget.categoryId)),
-                    onClose: () => context.go(AppRoutes.adhkar),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                    child: Column(
+          return Column(
+            children: [
+              AppTopBar(
+                title: category.title,
+                onBack: () =>
+                    context.go(AppRoutes.adhkarSession(widget.categoryId)),
+                onClose: () => context.go(AppRoutes.adhkar),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                child: Column(
+                  children: [
+                    Row(
                       children: [
-                        Row(
-                          children: [
-                            Text(
-                              '${arabicDigits(currentIndex + 1)} من '
-                              '${arabicDigits(totalDhikrs)}',
-                              textDirection: TextDirection.rtl,
-                              style: TextStyle(
-                                fontFamily: 'Cairo',
-                                fontSize: 12,
-                                color: palette.muted,
-                              ),
-                            ),
-                            const Spacer(),
-                            Text(
-                              'الذكر الحالي',
-                              style: TextStyle(
-                                fontFamily: 'Cairo',
-                                fontSize: 12,
-                                color: palette.muted,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            for (var i = 0; i < totalDhikrs; i++) ...[
-                              if (i > 0) const SizedBox(width: 6),
-                              Expanded(
-                                child: Container(
-                                  height: 4,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(4),
-                                    color: controller.isDhikrComplete(i)
-                                        ? palette.gold
-                                        : i == currentIndex
-                                        ? palette.heading
-                                        : palette.track,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-                      children: [
-                        _DhikrTextCard(
-                          title: dhikr.title,
-                          text: dhikr.text,
-                          source: dhikr.source,
-                          target: dhikr.targetCount,
-                        ),
-                        const SizedBox(height: 30),
-                        Center(
-                          child: AdhkarCounterDial(
-                            count: controller.currentCount,
-                            target: dhikr.targetCount,
-                            enabled: !_advancing,
-                            onTap: () => _handleTap(controller),
-                          ),
-                        ),
-                        const SizedBox(height: 18),
                         Text(
-                          dhikr.targetCount == 1
-                              ? 'بعد الضغط تنتقل تلقائيًا إلى الذكر التالي.'
-                              : 'بعد إتمام التكرارات تنتقل تلقائيًا إلى الذكر التالي.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
+                          '${arabicDigits(currentIndex + 1)} من '
+                          '${arabicDigits(totalDhikrs)}',
+                          textDirection: TextDirection.rtl,
+                          style: theme.textTheme.labelSmall?.copyWith(
                             fontSize: 12,
-                            height: 1.7,
-                            color: palette.muted,
+                            color: colors.muted,
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const Spacer(),
+                        Text(
+                          'الذكر الحالي',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontSize: 12,
+                            color: colors.muted,
+                          ),
+                        ),
                       ],
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
+                    const SizedBox(height: 8),
+                    Row(
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: WorshipOutlineButton(
-                                label: 'السابق',
-                                iconAtStart: true,
-                                iconWidget: const Directionality(
-                                  textDirection: TextDirection.ltr,
-                                  child: Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 18,
-                                  ),
-                                ),
-                                onPressed: () => _goPrevious(controller),
+                        for (var i = 0; i < totalDhikrs; i++) ...[
+                          if (i > 0) const SizedBox(width: 6),
+                          Expanded(
+                            child: Container(
+                              height: 4,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(4),
+                                color: controller.isDhikrComplete(i)
+                                    ? colors.accent
+                                    : i == currentIndex
+                                    ? colors.heading
+                                    : colors.track,
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: WorshipOutlineButton(
-                                label: 'إيقاف مؤقت',
-                                icon: Icons.pause_rounded,
-                                onPressed: _showPauseSheet,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.close_rounded,
-                              size: 13,
-                              color: palette.muted,
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                'يمكنك الخروج: جلستك وتقدمك محفوظان.',
-                                style: TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontSize: 11,
-                                  color: palette.muted,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        WorshipOrnament(),
+                          ),
+                        ],
                       ],
                     ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                  children: [
+                    _DhikrTextCard(
+                      title: dhikr.title,
+                      text: dhikr.text,
+                      source: dhikr.source,
+                      target: dhikr.targetCount,
+                    ),
+                    const SizedBox(height: 28),
+                    Center(
+                      child: AdhkarCounterDial(
+                        count: controller.currentCount,
+                        target: dhikr.targetCount,
+                        enabled: !_advancing,
+                        onTap: () => _handleTap(controller),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      dhikr.targetCount == 1
+                          ? 'بعد الضغط تنتقل تلقائيًا إلى الذكر التالي.'
+                          : 'بعد إتمام التكرارات تنتقل تلقائيًا إلى الذكر التالي.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 12,
+                        height: 1.7,
+                        color: colors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppOutlineButton(
+                            label: 'السابق',
+                            iconWidget: const Directionality(
+                              textDirection: TextDirection.ltr,
+                              child: Icon(
+                                Icons.chevron_right_rounded,
+                                size: 18,
+                              ),
+                            ),
+                            onPressed: () => _goPrevious(controller),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: AppOutlineButton(
+                            label: 'إيقاف مؤقت',
+                            icon: Icons.pause_rounded,
+                            onPressed: _showPauseSheet,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          size: 13,
+                          color: colors.muted,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'يمكنك الخروج: جلستك وتقدمك محفوظان.',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontSize: 11,
+                              color: colors.muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
-class _DhikrTextCard extends StatelessWidget {
+class _DhikrTextCard extends StatefulWidget {
   const _DhikrTextCard({
     required this.title,
     required this.text,
@@ -388,62 +381,115 @@ class _DhikrTextCard extends StatelessWidget {
   final int target;
 
   @override
+  State<_DhikrTextCard> createState() => _DhikrTextCardState();
+}
+
+class _DhikrTextCardState extends State<_DhikrTextCard> {
+  @override
   Widget build(BuildContext context) {
-    final palette = WorshipPalette.of(context);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 20, 14, 18),
-      decoration: BoxDecoration(
-        color: palette.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: palette.border),
-      ),
+    final theme = Theme.of(context);
+    final colors = AppPageColors.of(context);
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+      radius: 20,
       child: Column(
         children: [
           Text(
-            title,
+            widget.title,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Cairo',
+            style: theme.textTheme.labelMedium?.copyWith(
               fontSize: 12,
-              color: palette.muted,
+              color: colors.muted,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Text(
-            text,
+            widget.text,
             textAlign: TextAlign.center,
             textDirection: TextDirection.rtl,
-            style: TextStyle(
-              fontFamily: 'Cairo',
-              fontSize: 24,
-              height: 2,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontSize: 20,
+              height: 1.85,
               fontWeight: FontWeight.w600,
-              color: palette.heading,
+              color: colors.heading,
             ),
           ),
           const SizedBox(height: 20),
+          Divider(color: colors.border, height: 1),
+          const SizedBox(height: 14),
           Text(
-            source,
+            widget.source,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Cairo',
-              fontSize: 11,
-              color: palette.muted,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: 11.5,
+              color: colors.muted,
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
           Text(
-            'التكرار المطلوب: ${arabicDigits(target)} مرات',
+            'التكرار المطلوب: ${arabicDigits(widget.target)} مرات',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Cairo',
+            style: theme.textTheme.labelLarge?.copyWith(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: palette.heading,
+              color: colors.accent,
             ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: AppPrimaryButton(
+                  label: 'نسخ',
+                  icon: Icons.copy_rounded,
+                  height: 48,
+                  onPressed: _copy,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: AppOutlineButton(
+                  label: 'مشاركة',
+                  icon: Icons.share_outlined,
+                  height: 48,
+                  onPressed: _share,
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(
+      ClipboardData(text: '${widget.text}\n\n${widget.source}'),
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('تم النسخ')));
+  }
+
+  Future<void> _share() async {
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box != null && box.hasSize
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: '${widget.text}\n\n${widget.source}',
+          subject: 'ذكر من الأذكار',
+          sharePositionOrigin: origin,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('تعذّر فتح نافذة المشاركة')));
+    }
   }
 }

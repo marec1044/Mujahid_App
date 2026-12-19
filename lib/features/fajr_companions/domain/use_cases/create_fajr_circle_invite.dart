@@ -1,4 +1,3 @@
-import '../entities/fajr_circle_invite.dart';
 import '../repositories/fajr_companions_repository.dart';
 
 class CreateFajrCircleInvite {
@@ -6,7 +5,7 @@ class CreateFajrCircleInvite {
 
   final FajrCompanionsRepository _repository;
 
-  Future<FajrCircleInvite> call({
+  Future<String> call({
     required String circleId,
     required String createdByUserId,
     required DateTime expiresAt,
@@ -19,10 +18,7 @@ class CreateFajrCircleInvite {
         'Invite must expire in the future.',
       );
     }
-    return _repository.createInvite(
-      circleId: circleId,
-      createdByUserId: createdByUserId,
-      expiresAt: expiresAt,
-    );
+    // Invite metadata and expiry are owned by the backend invite-code flow.
+    return _repository.createInviteCode(circleId);
   }
 }

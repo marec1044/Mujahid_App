@@ -262,9 +262,22 @@ void main() {
       await _frames(tester);
       expect(router.state.uri.path, AppRoutes.battleSelection);
 
+      // Leaving the replacement flow must not end the current journey.
+      expect((await repository.watchActiveJourney().first)!.id, oldJourney!.id);
+      router.pop();
+      await _frames(tester);
+      expect(router.state.uri.path, AppRoutes.journeyHome);
+      expect(find.text('اليوم 15'), findsOneWidget);
+
+      await tester.tap(find.text('تغيير معركتي'));
+      await _frames(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'تغيير المعركة'));
+      await _frames(tester);
+      expect(router.state.uri.path, AppRoutes.battleSelection);
+
       // The previous journey is ended, never deleted: its answers are intact.
       expect(
-        await repository.watchDayAnswers(oldJourney!.id).first,
+        await repository.watchDayAnswers(oldJourney.id).first,
         hasLength(14),
       );
 

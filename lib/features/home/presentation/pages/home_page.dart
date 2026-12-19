@@ -12,6 +12,8 @@ import '../../../../app/app_assets.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/mujahid_bottom_navigation_bar.dart';
+import '../../../../features/hadith/domain/entities/hadith.dart';
+import '../../../../features/hadith/data/repositories/hadith_repository_provider.dart';
 
 abstract final class _HomePalette {
   static const primary = Color(0xFF153D32);
@@ -104,36 +106,6 @@ List<_PrayerTime> _prayerScheduleFor(DateTime date) {
     ),
   ];
 }
-
-class _DailyContent {
-  const _DailyContent({
-    required this.kind,
-    required this.text,
-    required this.source,
-    required this.icon,
-  });
-
-  final String kind;
-  final String text;
-  final String source;
-  final IconData icon;
-}
-
-const _dailyHadiths = <_DailyContent>[
-  _DailyContent(
-    kind: 'حديث اليوم',
-    text:
-        'كلمتان خفيفتان على اللسان، ثقيلتان في الميزان، حبيبتان إلى الرحمن: سبحان الله العظيم، سبحان الله وبحمده.',
-    source: 'صحيح البخاري • ٦٤٠٦',
-    icon: Icons.auto_awesome_rounded,
-  ),
-  _DailyContent(
-    kind: 'حديث اليوم',
-    text: 'ألا أدلك على كلمة هي كنز من كنوز الجنة؟ لا حول ولا قوة إلا بالله.',
-    source: 'صحيح البخاري • ٦٣٨٤',
-    icon: Icons.menu_book_rounded,
-  ),
-];
 
 ({_PrayerTime prayer, DateTime at, DateTime previous}) _resolveNext(
   DateTime now,
@@ -273,6 +245,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   late List<_PrayerTime> _tomorrowSchedule;
   late DateTime _scheduleDay;
   bool _selfDisciplineActive = false;
+  Hadith? _dailyHadith;
+  bool _dailyHadithLoading = false;
+  String? _dailyHadithError;
+  int _dailyHadithVersion = 0;
 
   @override
   void initState() {
@@ -281,6 +257,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _now = ValueNotifier(DateTime.now());
     _refreshPrayerSchedules(_now.value);
     _loadSelfDisciplinePreference();
+    _computeDailyHadith();
     _startHomeClock();
   }
 
@@ -305,12 +282,40 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void _updateHomeClock() {
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
     final current = DateTime.now();
-    if (current.year != _scheduleDay.year ||
+    final dateChanged =
+        current.year != _scheduleDay.year ||
         current.month != _scheduleDay.month ||
-        current.day != _scheduleDay.day) {
+        current.day != _scheduleDay.day;
+    if (dateChanged) {
       _refreshPrayerSchedules(current);
+      _computeDailyHadith();
     }
     _now.value = current;
+  }
+
+  Future<void> _computeDailyHadith() async {
+    if (!mounted) return;
+    final version = ++_dailyHadithVersion;
+    setState(() {
+      _dailyHadithLoading = true;
+      _dailyHadithError = null;
+      _dailyHadith = null;
+    });
+    try {
+      final repo = await HadithRepositoryProvider.instance;
+      final hadith = await repo.getDailyHadith(DateTime.now());
+      if (!mounted || version != _dailyHadithVersion) return;
+      setState(() {
+        _dailyHadith = hadith;
+        _dailyHadithLoading = false;
+      });
+    } catch (e) {
+      if (!mounted || version != _dailyHadithVersion) return;
+      setState(() {
+        _dailyHadithLoading = false;
+        _dailyHadithError = e.toString();
+      });
+    }
   }
 
   void _refreshPrayerSchedules(DateTime date) {
@@ -425,7 +430,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         eyebrow: 'ركن الأحاديث',
                         title: 'أحاديث نبوية',
                         description: 'اقرأ ما يلهم قلبك',
-                        onTap: () => context.go(AppRoutes.adhkar),
+                        onTap: () => context.go(AppRoutes.hadith),
                       ),
                     ),
                   ],
@@ -457,7 +462,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: _DailyQuoteCard(
-                  onTap: () => context.go(AppRoutes.adhkar),
+                  hadith: _dailyHadith,
+                  loading: _dailyHadithLoading,
+                  error: _dailyHadithError,
+                  onTap: () {
+                    final hadith = _dailyHadith;
+                    if (hadith == null) {
+                      context.go(AppRoutes.hadith);
+                    } else {
+                      context.pushNamed(
+                        'hadith-detail',
+                        pathParameters: {'hadithId': hadith.id},
+                      );
+                    }
+                  },
                 ),
               ),
             ],
@@ -1299,48 +1317,23 @@ class _SelfDisciplineCard extends StatelessWidget {
 }
 
 class _DailyQuoteCard extends StatelessWidget {
-  const _DailyQuoteCard({required this.onTap});
+  const _DailyQuoteCard({
+    required this.hadith,
+    required this.onTap,
+    this.loading = false,
+    this.error,
+  });
 
+  final Hadith? hadith;
   final VoidCallback onTap;
-
-  Future<void> _copy(BuildContext context, _DailyContent content) async {
-    await Clipboard.setData(
-      ClipboardData(text: '${content.text}\n\n${content.source}'),
-    );
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('تم نسخ الحديث')));
-  }
-
-  Future<void> _share(BuildContext context, _DailyContent content) async {
-    final box = context.findRenderObject() as RenderBox?;
-    final origin = box != null && box.hasSize
-        ? box.localToGlobal(Offset.zero) & box.size
-        : null;
-    try {
-      await SharePlus.instance.share(
-        ShareParams(
-          title: 'حديث اليوم',
-          text: '${content.text}\n\n${content.source}',
-          sharePositionOrigin: origin,
-        ),
-      );
-    } catch (_) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('تعذرت مشاركة الحديث الآن')));
-    }
-  }
+  final bool loading;
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final now = DateTime.now();
-    final dayIndex = now.difference(DateTime(now.year)).inDays;
-    final hadith = _dailyHadiths[dayIndex % _dailyHadiths.length];
+    final h = hadith;
 
     return Material(
       color: scheme.surface,
@@ -1371,6 +1364,7 @@ class _DailyQuoteCard extends StatelessWidget {
                 border: Border.all(color: _HomePalette.border),
               ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Row(
                     children: [
@@ -1389,13 +1383,23 @@ class _DailyQuoteCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Text(
-                        'يتجدد كل يوم',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontSize: 11,
+                      if (h != null) ...[
+                        Text(
+                          h.book.name,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
+                      ] else ...[
+                        Text(
+                          'جديد كل يوم',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -1404,53 +1408,109 @@ class _DailyQuoteCard extends StatelessWidget {
                     color: _HomePalette.gold.withValues(alpha: .8),
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    hadith.text,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      height: 1.75,
-                      color: scheme.onSurface,
-                      fontWeight: FontWeight.w700,
+                  // Loading state
+                  if (loading) ...[
+                    const Center(
+                      child: SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          hadith.source,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w700,
+                  ] else if (error != null) ...[
+                    // Error state
+                    Text(
+                      'تعذّر تحميل الحديث',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ] else if (h != null) ...[
+                    // Success state
+                    Text(
+                      h.text,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        height: 1.75,
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            h.source,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ),
-                      TextButton.icon(
-                        onPressed: () {
-                          _copy(context, hadith);
-                        },
-                        style: TextButton.styleFrom(
-                          foregroundColor: _HomePalette.primary,
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        const SizedBox(width: 8),
+                        Tooltip(
+                          message: 'نسخ',
+                          child: IconButton(
+                            icon: const Icon(Icons.copy_rounded, size: 16),
+                            onPressed: () async {
+                              await Clipboard.setData(
+                                ClipboardData(text: '${h.text}\n\n${h.source}'),
+                              );
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('تم النسخ')),
+                              );
+                            },
+                          ),
                         ),
-                        icon: const Icon(Icons.copy_rounded, size: 15),
-                        label: const Text('نسخ'),
-                      ),
-                      TextButton.icon(
-                        onPressed: () {
-                          _share(context, hadith);
-                        },
-                        style: TextButton.styleFrom(
-                          foregroundColor: _HomePalette.primary,
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        Tooltip(
+                          message: 'مشاركة',
+                          child: IconButton(
+                            icon: const Icon(Icons.share_outlined, size: 16),
+                            onPressed: () async {
+                              final box =
+                                  context.findRenderObject() as RenderBox?;
+                              final origin = box != null && box.hasSize
+                                  ? box.localToGlobal(Offset.zero) & box.size
+                                  : null;
+                              try {
+                                await SharePlus.instance.share(
+                                  ShareParams(
+                                    title: 'حديث نبوي',
+                                    text: '${h.text}\n\n${h.source}',
+                                    sharePositionOrigin: origin,
+                                  ),
+                                );
+                              } catch (_) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('تعذرت المشاركة الآن'),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
                         ),
-                        icon: const Icon(Icons.share_outlined, size: 15),
-                        label: const Text('مشاركة'),
+                      ],
+                    ),
+                  ] else ...[
+                    // Null/placeholder state
+                    const Text(
+                      'سيظهر الحديث عند فتح الميزة',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey,
+                        fontWeight: FontWeight.w500,
                       ),
-                    ],
-                  ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ],
               ),
             ),

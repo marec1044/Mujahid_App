@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mujahid/features/journey/data/repositories/fake_journey_repository.dart';
 import 'package:mujahid/features/journey/domain/entities/battle_type.dart';
+import 'package:mujahid/features/journey/domain/entities/journey.dart';
+import 'package:mujahid/features/journey/domain/entities/journey_status.dart';
 import 'package:mujahid/features/journey/domain/entities/day_answer.dart';
+import 'package:mujahid/features/journey/domain/services/battle_type_display.dart';
 import 'package:mujahid/features/journey/domain/services/journey_derived.dart';
 import 'package:mujahid/features/journey/presentation/pages/journey_progress_history_page.dart';
 import 'package:mujahid/features/journey/presentation/state/journey_state.dart';
@@ -245,6 +248,97 @@ void main() {
       expect(data.totalCompletedDays, 5);
       expect(data.currentStreak, 5);
       expect(data.consistency, 1);
+    });
+  });
+
+  group('multiple journey history', () {
+    testWidgets(
+      'lists active and ended journeys newest first and expands history',
+      (tester) async {
+        final repository = FakeJourneyRepository(clock: testClock());
+        addTearDown(repository.dispose);
+
+        final endedStart = DateTime(2026, 11, 20);
+        repository.seedJourney(
+          Journey(
+            id: 'ended-journey',
+            battleType: BattleType.wakeForFajr,
+            status: JourneyStatus.ended,
+            startedAt: DateTime(2026, 11, 20, 8),
+            startDate: endedStart,
+            endedAt: DateTime(2026, 11, 22, 20),
+          ),
+          answersFrom(endedStart, [
+            DayAnswerValue.completed,
+            DayAnswerValue.completed,
+            DayAnswerValue.completed,
+          ]),
+        );
+
+        final activeStart = DateTime(2026, 12, 2);
+        repository.seedActiveJourney(
+          battleType: BattleType.maintainPrayer,
+          startDate: activeStart,
+          answers: answersFrom(activeStart, [
+            DayAnswerValue.completed,
+            DayAnswerValue.missed,
+            DayAnswerValue.completed,
+          ]),
+        );
+
+        await pumpHistory(tester, repository);
+
+        expect(find.text('أحافظ على الصلاة'), findsNothing);
+        expect(find.text('مكتمل'), findsNWidgets(2));
+        expect(find.text('لم يكتمل'), findsOneWidget);
+        expect(find.text('بانتظار تسجيلك'), findsOneWidget);
+
+        final endedTitle = find.text(BattleType.wakeForFajr.arabicLabel);
+        expect(endedTitle, findsOneWidget);
+        expect(find.textContaining('انتهت'), findsOneWidget);
+        expect(find.text('3 من 3'), findsOneWidget);
+
+        // Active journey rows appear above the ended journey card.
+        final newestActive = tester.getTopLeft(find.text('اليوم 4')).dy;
+        final endedTop = tester.getTopLeft(endedTitle).dy;
+        expect(newestActive, lessThan(endedTop));
+
+        // Ended journeys can be expanded to show their stored day grid.
+        await tester.tap(endedTitle);
+        await _frames(tester);
+        expect(find.textContaining('البداية:'), findsOneWidget);
+        expect(find.text('1'), findsWidgets);
+      },
+    );
+
+    testWidgets('ended journey summary uses its end date, not today', (
+      tester,
+    ) async {
+      final repository = FakeJourneyRepository(clock: testClock());
+      addTearDown(repository.dispose);
+      final endedStart = DateTime(2026, 11, 20);
+      repository.seedJourney(
+        Journey(
+          id: 'short-ended',
+          battleType: BattleType.dailyQuran,
+          status: JourneyStatus.ended,
+          startedAt: DateTime(2026, 11, 20, 8),
+          startDate: endedStart,
+          endedAt: DateTime(2026, 11, 22, 20),
+        ),
+        answersFrom(endedStart, [
+          DayAnswerValue.completed,
+          DayAnswerValue.missed,
+          DayAnswerValue.completed,
+        ]),
+      );
+
+      await pumpHistory(tester, repository);
+
+      expect(find.text(BattleType.dailyQuran.arabicLabel), findsOneWidget);
+      // 2 completed of 3 elapsed days, not of 16 days through today.
+      expect(find.text('2 من 3'), findsOneWidget);
+      expect(find.textContaining('انتهت'), findsOneWidget);
     });
   });
 }

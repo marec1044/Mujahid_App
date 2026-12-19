@@ -59,7 +59,11 @@ class WorshipTopBar extends StatelessWidget {
               ),
             ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 56),
+            // Reserve the trailing control group so a wide segmented control
+            // cannot sit underneath the centered title on narrow phones.
+            padding: EdgeInsets.symmetric(
+              horizontal: trailing != null ? 150 : 56,
+            ),
             child: Text(
               title,
               textAlign: TextAlign.center,

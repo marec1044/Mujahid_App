@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mujahid/shared/theme/worship_palette.dart';
 import 'package:mujahid/shared/utils/arabic_digits.dart';
@@ -42,6 +43,7 @@ class GoodDeedsPage extends StatefulWidget {
 }
 
 class _GoodDeedsPageState extends State<GoodDeedsPage> {
+  static const _preferredStyleKey = 'good_deeds.preferred_tasbih_style';
   late final CustomTasbihController _controller;
   late final TextEditingController _dhikrInput;
   final _routineRecorder = RecordRoutineCompletion();
@@ -50,12 +52,31 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
   bool _editing = true;
   int _selectedTarget = 33;
   _SibhaStyle _style = _SibhaStyle.beads;
+  bool _styleChosenByUser = false;
 
   @override
   void initState() {
     super.initState();
     _controller = CustomTasbihController();
     _dhikrInput = TextEditingController();
+    _loadPreferredStyle();
+  }
+
+  Future<void> _loadPreferredStyle() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_preferredStyleKey);
+    final style = saved == 'digital' ? _SibhaStyle.digital : _SibhaStyle.beads;
+    if (mounted && !_styleChosenByUser) setState(() => _style = style);
+  }
+
+  Future<void> _setStyle(_SibhaStyle style) async {
+    _styleChosenByUser = true;
+    setState(() => _style = style);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _preferredStyleKey,
+      style == _SibhaStyle.digital ? 'digital' : 'beads',
+    );
   }
 
   @override
@@ -248,10 +269,7 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _SibhaStyleToggle(
-                          style: _style,
-                          onChanged: (style) => setState(() => _style = style),
-                        ),
+                        _SibhaStyleToggle(style: _style, onChanged: _setStyle),
                         const SizedBox(width: 6),
                         _HistoryButton(
                           onPressed: () => showTasbihHistorySheet(context),
@@ -833,11 +851,11 @@ class _SibhaStyleToggle extends StatelessWidget {
     final palette = WorshipPalette.of(context);
 
     return Container(
-      height: 34,
+      height: 40,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: palette.card,
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: palette.border),
       ),
       child: Row(
@@ -845,6 +863,7 @@ class _SibhaStyleToggle extends StatelessWidget {
         children: [
           _StyleTab(
             icon: Icons.blur_circular_rounded,
+            label: 'خرز',
             tooltip: 'سبحة الخرز',
             active: style == _SibhaStyle.beads,
             onTap: () => onChanged(_SibhaStyle.beads),
@@ -852,6 +871,7 @@ class _SibhaStyleToggle extends StatelessWidget {
           const SizedBox(width: 2),
           _StyleTab(
             icon: Icons.dialpad_rounded,
+            label: 'رقمية',
             tooltip: 'السبحة الرقمية',
             active: style == _SibhaStyle.digital,
             onTap: () => onChanged(_SibhaStyle.digital),
@@ -865,12 +885,14 @@ class _SibhaStyleToggle extends StatelessWidget {
 class _StyleTab extends StatelessWidget {
   const _StyleTab({
     required this.icon,
+    required this.label,
     required this.tooltip,
     required this.active,
     required this.onTap,
   });
 
   final IconData icon;
+  final String label;
   final String tooltip;
   final bool active;
   final VoidCallback onTap;
@@ -890,16 +912,31 @@ class _StyleTab extends StatelessWidget {
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            width: 30,
-            height: 28,
+            width: 60,
+            height: 32,
             decoration: BoxDecoration(
               color: active ? palette.button : Colors.transparent,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(
-              icon,
-              size: 17,
-              color: active ? palette.onButton : palette.muted,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 14,
+                  color: active ? palette.onButton : palette.muted,
+                ),
+                const SizedBox(width: 2),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 8,
+                    fontWeight: FontWeight.w800,
+                    color: active ? palette.onButton : palette.muted,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

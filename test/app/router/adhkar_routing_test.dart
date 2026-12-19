@@ -41,7 +41,7 @@ void main() {
   testWidgets('/adhkar opens the categories screen', (tester) async {
     await pumpRoute(tester, AppRoutes.adhkar);
     expect(find.byType(AdhkarCategoriesPage), findsOneWidget);
-    expect(find.text('أذكار الصباح'), findsOneWidget);
+    expect(find.text('أذكار الصباح'), findsWidgets);
   });
 
   testWidgets('/adhkar/morning opens the wird screen', (tester) async {

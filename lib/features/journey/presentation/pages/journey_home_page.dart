@@ -261,7 +261,6 @@ class _JourneyHomeViewState extends State<_JourneyHomeView> {
   }
 
   Future<void> _confirmChangeBattle(BuildContext context) async {
-    final cubit = context.read<JourneyCubit>();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -283,8 +282,11 @@ class _JourneyHomeViewState extends State<_JourneyHomeView> {
     );
 
     if (confirmed != true || !context.mounted) return;
-    await cubit.endActiveJourney();
-    if (context.mounted) context.go(AppRoutes.battleSelection);
+    // Keep the current journey active while the user decides on a replacement.
+    // BattleSelectionPage.startJourney() uses the repository's atomic
+    // replace semantics, so cancelling or backing out of that page cannot
+    // leave the user without an active journey.
+    context.push(AppRoutes.battleSelection);
   }
 }
 

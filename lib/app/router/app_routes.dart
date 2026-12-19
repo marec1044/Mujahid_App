@@ -8,6 +8,8 @@ abstract final class AppRoutes {
   static const qibla = '/qibla';
   static const quran = '/quran';
   static const adhkar = '/adhkar';
+  static const hadith = '/hadith';
+  static const hadithDetail = '/hadith/:hadithId';
   static const adhkarSessionPattern = '/adhkar/:categoryId';
   static const adhkarDhikrPattern = '/adhkar/:categoryId/dhikr/:index';
   static const adhkarCompletePattern = '/adhkar/:categoryId/complete';
@@ -17,7 +19,6 @@ abstract final class AppRoutes {
       '/adhkar/$categoryId/dhikr/$index';
   static String adhkarComplete(String categoryId) =>
       '/adhkar/$categoryId/complete';
-
   static const journey = '/journey';
   static const challenge = '/challenge';
   static const musicChallenge = '/music-challenge';

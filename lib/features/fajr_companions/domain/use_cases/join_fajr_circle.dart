@@ -14,9 +14,6 @@ class JoinFajrCircle {
         'Invite code cannot be empty.',
       );
     }
-    return _repository.joinWithInvite(
-      inviteCode: normalizedCode,
-      userId: userId,
-    );
+    return _repository.requestJoinByInviteCode(normalizedCode);
   }
 }

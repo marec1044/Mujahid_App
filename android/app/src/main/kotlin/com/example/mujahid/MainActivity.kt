@@ -37,6 +37,7 @@ class MainActivity : FlutterActivity() {
     private var waitingForExactAlarmSettings = false
     private lateinit var localChannel: MethodChannel
     private var musicChannel: MethodChannel? = null
+    private var adhkarChannel: MethodChannel? = null
     private var prayerChannel: MethodChannel? = null
     private val recitationPermissionRequest = 7314
     private val recitationMethodChannelName = "mujahid/quran_recitation"
@@ -57,6 +58,23 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        adhkarChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.example.mujahid/adhkar_reminders")
+        adhkarChannel!!.setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "configure" -> {
+                            AdhkarReminderScheduler.configure(this, call.arguments as? Map<*, *> ?: emptyMap<Any, Any>())
+                            result.success(true)
+                        }
+                        "restore" -> { AdhkarReminderScheduler.restore(this); result.success(true) }
+                        "getNotificationRoute" -> {
+                            result.success(intent.getStringExtra("adhkarNotificationRoute"))
+                            intent.removeExtra("adhkarNotificationRoute")
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (error: Exception) { result.error("ADHKAR_SCHEDULE_FAILED", error.message, null) }
+            }
         prayerChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "com.example.mujahid/prayer_alarms",
@@ -327,6 +345,10 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         saveMusicAction(intent)
+        intent.getStringExtra("adhkarNotificationRoute")?.let { route ->
+            adhkarChannel?.invokeMethod("openNotificationRoute", route)
+            intent.removeExtra("adhkarNotificationRoute")
+        }
         intent.getStringExtra(EXTRA_NOTIFICATION_ROUTE)?.let { route ->
             prayerChannel?.invokeMethod("openNotificationRoute", route)
             intent.removeExtra(EXTRA_NOTIFICATION_ROUTE)
