@@ -41,4 +41,22 @@ class RecordRoutineCompletion {
       count: count,
     ),
   );
+
+  /// Records a completed Quran wird for the local routine learner.
+  Future<void> quranSession({
+    required String sessionId,
+    required String activityKey,
+    required DateTime occurredAt,
+    int? count,
+    int? durationSeconds,
+  }) => _events.record(
+    RoutineCompletionEvent(
+      id: sessionId,
+      activityType: RoutineActivityType.quran,
+      activityKey: activityKey,
+      occurredAt: occurredAt,
+      count: count,
+      durationSeconds: durationSeconds,
+    ),
+  );
 }

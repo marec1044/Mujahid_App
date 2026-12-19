@@ -2,15 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
+import '../../../../shared/utils/arabic_digits.dart';
 import '../../data/repositories/adhkar_repository_provider.dart';
 import '../../domain/entities/adhkar_category.dart';
 import '../state/adhkar_session_store.dart';
-import 'package:mujahid/shared/widgets/worship_background.dart';
 import '../widgets/adhkar_category_card.dart';
-import 'package:mujahid/shared/widgets/worship_ornament.dart';
-import 'package:mujahid/shared/theme/worship_palette.dart';
-import 'package:mujahid/shared/widgets/worship_skyline.dart';
-import 'package:mujahid/shared/widgets/worship_top_bar.dart';
+import '../../../../shared/widgets/app_page_chrome.dart';
 
 class AdhkarCategoriesPage extends StatefulWidget {
   const AdhkarCategoriesPage({super.key});
@@ -20,8 +17,9 @@ class AdhkarCategoriesPage extends StatefulWidget {
 }
 
 class _AdhkarCategoriesPageState extends State<AdhkarCategoriesPage> {
-  late final Future<List<AdhkarCategory>> _categories =
-      AdhkarRepositoryProvider.instance.getCategories();
+  late final Future<List<AdhkarCategory>> _categories = AdhkarRepositoryProvider
+      .instance
+      .getCategories();
 
   void _handleBack(BuildContext context) {
     if (context.canPop()) {
@@ -33,73 +31,63 @@ class _AdhkarCategoriesPageState extends State<AdhkarCategoriesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: WorshipBackground(
-        child: SafeArea(
-          child: FutureBuilder<List<AdhkarCategory>>(
-            future: _categories,
-            builder: (context, snapshot) {
-              final categories = snapshot.data ?? const <AdhkarCategory>[];
-              return Column(
-                children: [
-                  WorshipTopBar(
-                    title: 'الأذكار',
-                    onBack: () => _handleBack(context),
-                  ),
-                  Expanded(
-                    child: snapshot.connectionState != ConnectionState.done
-                        ? const Center(child: CircularProgressIndicator())
-                        : _buildList(context, categories),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: const WorshipSkyline(height: 88),
-                  ),
-                  const SizedBox(height: 6),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: WorshipOrnament(),
-                  ),
-                  const SizedBox(height: 14),
-                ],
-              );
-            },
-          ),
-        ),
+    return AppPageScaffold(
+      child: FutureBuilder<List<AdhkarCategory>>(
+        future: _categories,
+        builder: (context, snapshot) {
+          final categories = snapshot.data ?? const <AdhkarCategory>[];
+          return Column(
+            children: [
+              AppTopBar(title: 'الأذكار', onBack: () => _handleBack(context)),
+              Expanded(
+                child: snapshot.connectionState != ConnectionState.done
+                    ? const Center(child: CircularProgressIndicator())
+                    : snapshot.hasError
+                    ? _ErrorState()
+                    : _buildList(context, categories),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
   Widget _buildList(BuildContext context, List<AdhkarCategory> categories) {
-    final palette = WorshipPalette.of(context);
+    final totalDhikrs = categories.fold<int>(
+      0,
+      (total, category) => total + category.dhikrs.length,
+    );
+    final theme = Theme.of(context);
+    final colors = AppPageColors.of(context);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 2, 20, 16),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
       children: [
-        const SizedBox(height: 12),
         Text(
-          'ألا بذكر الله تطمئن القلوب',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'Cairo',
-            fontSize: 27,
-            height: 1.45,
+          'أذكارك اليومية',
+          style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w800,
-            color: palette.heading,
+            color: colors.heading,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(
-          'اختَر وردك، واجعل للذكر وقتًا في يومك.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'Cairo',
-            fontSize: 12.5,
+          'اختر وردك وابدأ بهدوء، خطوة خطوة.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colors.muted,
             height: 1.6,
-            color: palette.muted,
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 18),
+        Text(
+          '${arabicDigits(totalDhikrs)} أذكار في ${arabicDigits(categories.length)} فئة',
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontSize: 12,
+            color: colors.muted,
+          ),
+        ),
+        const SizedBox(height: 18),
         for (final category in categories) ...[
           AdhkarCategoryCard(
             category: category,
@@ -108,10 +96,41 @@ class _AdhkarCategoriesPageState extends State<AdhkarCategoriesPage> {
               context.go(AppRoutes.adhkarSession(category.id));
             },
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
         ],
-        const SizedBox(height: 6),
       ],
+    );
+  }
+}
+
+class _ErrorState extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = AppPageColors.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppIconTile(icon: Icons.menu_book_outlined, size: 56, radius: 18),
+            const SizedBox(height: 14),
+            Text(
+              'تعذّر تحميل الأذكار',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: colors.heading,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'حاول مرة أخرى بعد قليل.',
+              style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

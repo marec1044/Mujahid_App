@@ -13,6 +13,8 @@ import '../../domain/entities/next_prayer.dart';
 import '../../data/prayer_notification_service.dart';
 import '../../data/prayer_reminder_settings.dart';
 import '../../data/cached_qibla_location.dart';
+import '../../data/prayer_commitment_sync.dart';
+import '../../data/prayer_tracker.dart';
 import '../widgets/next_prayer_card.dart';
 import '../../../../shared/widgets/mujahid_bottom_navigation_bar.dart';
 
@@ -148,6 +150,7 @@ class _PrayerPageState extends State<PrayerPage> {
   final AudioPlayer _previewPlayer = AudioPlayer();
   String? _previewVoiceId;
   bool _previewPlaying = false;
+  List<bool> _prayersChecked = List<bool>.filled(5, false);
   Timer? _minuteTicker;
 
   @override
@@ -181,6 +184,34 @@ class _PrayerPageState extends State<PrayerPage> {
           .toList(growable: false);
     });
     await _detectLocation();
+    await _loadPrayerChecks();
+  }
+
+  Future<void> _loadPrayerChecks() async {
+    final requestedDate = _date;
+    final checked = await PrayerTracker.loadDay(requestedDate);
+    if (!mounted || !DateUtils.isSameDay(_date, requestedDate)) return;
+    setState(() => _prayersChecked = List<bool>.generate(5, checked.contains));
+  }
+
+  Future<void> _togglePrayerCheck(int prayerIndex) async {
+    final requestedDate = _date;
+    final updated = List<bool>.of(_prayersChecked);
+    updated[prayerIndex] = !updated[prayerIndex];
+    setState(() => _prayersChecked = updated);
+    await PrayerTracker.setChecked(
+      requestedDate,
+      prayerIndex,
+      updated[prayerIndex],
+    );
+    // Only today's log is relevant to an active Journey/Challenge, and
+    // merely viewing (or flipping through) dates must never write to them.
+    if (!DateUtils.isSameDay(requestedDate, DateTime.now())) return;
+    try {
+      await PrayerCommitmentSync.sync(day: requestedDate, prayers: updated);
+    } catch (error) {
+      debugPrint('Prayer commitment sync skipped: $error');
+    }
   }
 
   Future<void> _detectLocation({bool openSettingsIfNeeded = false}) async {
@@ -650,8 +681,10 @@ class _PrayerPageState extends State<PrayerPage> {
     ];
   }
 
-  void _changeDate(DateTime date) =>
-      setState(() => _date = DateUtils.dateOnly(date));
+  void _changeDate(DateTime date) {
+    setState(() => _date = DateUtils.dateOnly(date));
+    _loadPrayerChecks();
+  }
 
   Future<void> _togglePrayerReminder(int prayerIndex, bool enabled) async {
     if (enabled) {
@@ -1443,6 +1476,9 @@ class _PrayerPageState extends State<PrayerPage> {
     final reminderIndex = index == 0 ? 0 : index - 1;
     final canRemind = index != 1;
     final isReminderEnabled = canRemind && _prayerNotifications[reminderIndex];
+    final tracksPrayer = index != 1;
+    final prayerIndex = index > 1 ? index - 1 : index;
+    final isChecked = tracksPrayer && _prayersChecked[prayerIndex];
     return _surface(
       theme,
       Semantics(
@@ -1453,38 +1489,56 @@ class _PrayerPageState extends State<PrayerPage> {
           child: Row(
             textDirection: TextDirection.ltr,
             children: [
-              SizedBox(
-                width: 46,
-                child: IconButton(
-                  tooltip: canRemind
-                      ? (isReminderEnabled
-                            ? 'إيقاف أذان ${_names[index]} · ضغطة مطولة لإعداد الصوت'
-                            : 'تفعيل أذان ${_names[index]} · ضغطة مطولة لإعداد الصوت')
-                      : 'لا يوجد أذان لوقت الشروق',
-                  onPressed: canRemind
-                      ? () => _togglePrayerReminder(
-                          reminderIndex,
-                          !isReminderEnabled,
-                        )
-                      : null,
-                  onLongPress: canRemind
-                      ? () => _chooseAdhanVoice(reminderIndex)
-                      : null,
-                  icon: Icon(
-                    isReminderEnabled
-                        ? Icons.notifications_active_rounded
-                        : Icons.notifications_none_rounded,
-                    size: 27,
+              if (tracksPrayer)
+                SizedBox(
+                  width: 46,
+                  child: IconButton(
+                    tooltip: isChecked
+                        ? 'إلغاء تسجيل ${_names[index]}'
+                        : 'تسجيل ${_names[index]}',
+                    onPressed: () => _togglePrayerCheck(prayerIndex),
+                    icon: Icon(
+                      isChecked
+                          ? Icons.check_circle_rounded
+                          : Icons.circle_outlined,
+                      size: 27,
+                    ),
+                    color: isChecked
+                        ? AppColors.gold
+                        : theme.colorScheme.onSurfaceVariant.withValues(
+                            alpha: .48,
+                          ),
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
                   ),
-                  color: isReminderEnabled
-                      ? _accent(theme)
-                      : theme.colorScheme.onSurfaceVariant.withValues(
-                          alpha: .48,
-                        ),
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
                 ),
-              ),
+              if (canRemind)
+                SizedBox(
+                  width: 46,
+                  child: IconButton(
+                    tooltip: isReminderEnabled
+                        ? 'إيقاف أذان ${_names[index]} · ضغطة مطولة لإعداد الصوت'
+                        : 'تفعيل أذان ${_names[index]} · ضغطة مطولة لإعداد الصوت',
+                    onPressed: () => _togglePrayerReminder(
+                      reminderIndex,
+                      !isReminderEnabled,
+                    ),
+                    onLongPress: () => _chooseAdhanVoice(reminderIndex),
+                    icon: Icon(
+                      isReminderEnabled
+                          ? Icons.notifications_active_rounded
+                          : Icons.notifications_none_rounded,
+                      size: 27,
+                    ),
+                    color: isReminderEnabled
+                        ? _accent(theme)
+                        : theme.colorScheme.onSurfaceVariant.withValues(
+                            alpha: .48,
+                          ),
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                  ),
+                ),
               SizedBox(
                 width: 70,
                 child: Text(

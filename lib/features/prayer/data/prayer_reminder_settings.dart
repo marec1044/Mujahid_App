@@ -31,18 +31,21 @@ class PrayerReminderSettings {
   static const _volumeKey = 'prayer_adhan_volume_percent';
   static const _defaultMuadhdhinKey = 'prayer_adhan_voice';
   static const _prayerMuadhdhinPrefix = 'prayer_adhan_voice_for_';
+  static const _voiceMigrationKey = 'prayer_adhan_voice_migrated_v1';
 
   static Future<PrayerReminderSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
     final legacyEnabled = prefs.getBool(_legacyMasterKey) ?? false;
+    final alreadyMigrated = prefs.getBool(_voiceMigrationKey) ?? false;
     final storedDefault = prefs.getString(_defaultMuadhdhinKey);
-    final migrateOldDefault =
+    final storedIsLegacyDefault =
         storedDefault == null ||
         storedDefault == 'abdulbasit' ||
         storedDefault == 'attached';
+    final migrateOldDefault = !alreadyMigrated && storedIsLegacyDefault;
     final defaultMuadhdhinId = migrateOldDefault
         ? 'naqshabandi'
-        : storedDefault;
+        : (storedDefault ?? 'naqshabandi');
     if (storedDefault != defaultMuadhdhinId) {
       await prefs.setString(_defaultMuadhdhinKey, defaultMuadhdhinId);
     }
@@ -61,6 +64,9 @@ class PrayerReminderSettings {
         await prefs.setString(key, muadhdhinIdsByPrayer[index]);
       }
     }
+    if (!alreadyMigrated) {
+      await prefs.setBool(_voiceMigrationKey, true);
+    }
     return PrayerReminderSettings(
       enabledPrayers: List.generate(
         obligatoryPrayerCount,
@@ -76,6 +82,7 @@ class PrayerReminderSettings {
   Future<void> save() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_legacyMasterKey, anyEnabled);
+    await prefs.setBool(_voiceMigrationKey, true);
     await prefs.setInt(_volumeKey, volumePercent);
     await prefs.setString(_defaultMuadhdhinKey, defaultMuadhdhinId);
     for (var index = 0; index < obligatoryPrayerCount; index++) {

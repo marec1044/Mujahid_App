@@ -27,9 +27,7 @@ class _IntelligentRemindersSettingsTileState
   Future<void> _toggle(bool value) async {
     debugPrint('$_logPrefix toggle changed: value=$value source=settings_tile');
     if (_controller.isBusy) {
-      debugPrint(
-        '$_logPrefix toggle ignored: enable flow already in progress',
-      );
+      debugPrint('$_logPrefix toggle ignored: enable flow already in progress');
       return;
     }
     if (!value) {
@@ -150,9 +148,17 @@ class _IntelligentRemindersSettingsTileState
             textDirection: TextDirection.rtl,
             style: TextStyle(color: scheme.onSurfaceVariant),
           ),
-          trailing: Switch.adaptive(
-            value: _settings.enabled,
-            onChanged: _toggle,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.chevron_left_rounded,
+                color: scheme.onSurfaceVariant,
+                size: 22,
+              ),
+              const SizedBox(width: 2),
+              Switch.adaptive(value: _settings.enabled, onChanged: _toggle),
+            ],
           ),
         ),
       ),

@@ -296,4 +296,51 @@ void main() {
     expect(find.textContaining('المجموع ١ من ٣٣'), findsOneWidget);
     expect(tester.getTopLeft(find.text('تصفير')).dy, footerTop);
   });
+
+  testWidgets('chosen sibha style is saved and restored after reopening', (
+    tester,
+  ) async {
+    await pumpMisbaha(tester);
+
+    await tester.enterText(find.byType(TextField), 'سبحان الله');
+    await tester.pump();
+    await tester.tap(find.text('ابدأ التسبيح'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('السبحة الرقمية'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TasbihDigitalCounter), findsOneWidget);
+    final preferences = await SharedPreferences.getInstance();
+    expect(
+      preferences.getString('good_deeds.preferred_tasbih_style'),
+      'digital',
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await pumpMisbaha(tester);
+
+    await tester.enterText(find.byType(TextField), 'أستغفر الله');
+    await tester.pump();
+    await tester.tap(find.text('ابدأ التسبيح'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TasbihDigitalCounter), findsOneWidget);
+    expect(find.byType(TasbihProgressRing), findsNothing);
+  });
+
+  testWidgets('a saved digital style is applied on first open', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'good_deeds.preferred_tasbih_style': 'digital',
+    });
+    await pumpMisbaha(tester);
+
+    await tester.enterText(find.byType(TextField), 'أستغفر الله');
+    await tester.pump();
+    await tester.tap(find.text('ابدأ التسبيح'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TasbihDigitalCounter), findsOneWidget);
+    expect(find.byTooltip('سبّح'), findsOneWidget);
+  });
 }

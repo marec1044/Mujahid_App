@@ -70,7 +70,9 @@ void main() {
 
   test('an expired completion clears the active session count', () async {
     final categories = await loadAdhkarCategories();
-    final morning = categories.firstWhere((category) => category.id == 'morning');
+    final morning = categories.firstWhere(
+      (category) => category.id == 'morning',
+    );
     final dhikrId = morning.dhikrs.first.id;
     final controller = AdhkarSessionStore.instance.startFresh(morning);
     controller.tap();

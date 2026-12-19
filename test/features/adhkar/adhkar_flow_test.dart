@@ -77,6 +77,6 @@ void main() {
     await pumpAdhkar(tester, AppRoutes.adhkarSession('morning'));
 
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-    expect(find.text('تمت القراءة • يتجدد بعد ٢٤ ساعة'), findsOneWidget);
+    expect(find.text('تمت القراءة'), findsOneWidget);
   });
 }

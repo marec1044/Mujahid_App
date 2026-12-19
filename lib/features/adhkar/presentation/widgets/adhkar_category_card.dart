@@ -1,13 +1,24 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/adhkar_category.dart';
-import 'package:mujahid/shared/theme/worship_palette.dart';
+import '../../../../shared/widgets/app_page_chrome.dart';
 
 IconData adhkarCategoryIcon(String categoryId) => switch (categoryId) {
   'morning' => Icons.wb_sunny_outlined,
-  'evening' => Icons.wb_twilight_outlined,
-  'after_prayer' => Icons.menu_book_outlined,
-  _ => Icons.dark_mode_outlined,
+  'evening' => Icons.nights_stay_outlined,
+  'sleep' => Icons.bedtime_outlined,
+  'wake' => Icons.wb_twilight_outlined,
+  'cleanliness' => Icons.wash_outlined,
+  'prayer' => Icons.mosque_outlined,
+  'after_prayer' => Icons.mosque_outlined,
+  'hardship' => Icons.psychology_outlined,
+  'death' => Icons.medical_services_outlined,
+  'weather' => Icons.cloud_outlined,
+  'food' => Icons.restaurant_outlined,
+  'social' => Icons.group_outlined,
+  'travel' => Icons.explore_outlined,
+  'virtues' => Icons.stars_outlined,
+  _ => Icons.menu_book_outlined,
 };
 
 class AdhkarCategoryCard extends StatelessWidget {
@@ -22,106 +33,76 @@ class AdhkarCategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = WorshipPalette.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: palette.shadow,
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Material(
-        color: palette.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: palette.border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 15, 16, 15),
-            child: Row(
+    final theme = Theme.of(context);
+    final colors = AppPageColors.of(context);
+
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+      child: Row(
+        children: [
+          AppIconTile(icon: adhkarCategoryIcon(category.id)),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: LinearGradient(
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                      colors: [
-                        palette.iconBackground,
-                        palette.goldSoft.withValues(alpha: 0.35),
-                      ],
-                    ),
-                    border: Border.all(
-                      color: palette.goldSoft.withValues(alpha: 0.45),
-                    ),
-                  ),
-                  child: Icon(
-                    adhkarCategoryIcon(category.id),
-                    color: palette.gold,
-                    size: 26,
+                Text(
+                  category.title,
+                  textAlign: TextAlign.start,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 17,
+                    height: 1.3,
+                    fontWeight: FontWeight.w700,
+                    color: colors.heading,
                   ),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        category.title,
-                        textAlign: TextAlign.start,
-                        style: TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 19,
-                          height: 1.3,
-                          fontWeight: FontWeight.w800,
-                          color: palette.heading,
-                        ),
+                const SizedBox(height: 3),
+                Text(
+                  category.subtitle,
+                  textAlign: TextAlign.start,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 12.5,
+                    height: 1.5,
+                    color: colors.muted,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Container(
+                      width: 5,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: colors.accent,
+                        shape: BoxShape.circle,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        category.subtitle,
-                        textAlign: TextAlign.start,
-                        style: TextStyle(
-                          fontFamily: 'Cairo',
-                          fontSize: 12.5,
-                          height: 1.5,
-                          color: palette.muted,
-                        ),
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
                         category.detail,
                         textAlign: TextAlign.start,
-                        style: TextStyle(
-                          fontFamily: 'Cairo',
+                        style: theme.textTheme.labelSmall?.copyWith(
                           fontSize: 11.5,
-                          height: 1.5,
-                          color: palette.gold.withValues(alpha: 0.85),
+                          fontWeight: FontWeight.w600,
+                          color: colors.accent,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  Icons.chevron_left_rounded,
-                  size: 22,
-                  textDirection: TextDirection.ltr,
-                  color: palette.heading.withValues(alpha: 0.65),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-        ),
+          const SizedBox(width: 8),
+          Icon(
+            Icons.chevron_left_rounded,
+            size: 22,
+            textDirection: TextDirection.ltr,
+            color: colors.muted,
+          ),
+        ],
       ),
     );
   }

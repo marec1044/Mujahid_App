@@ -31,6 +31,7 @@ dependencies:
   drift: ^2.34.4
   path: ^1.9.1
   path_provider: ^2.1.6
+  sqlite3: ^3.5.2
   sqlite3_flutter_libs: ^0.6.0+eol
   cloud_firestore: ^7.1.0
   share_plus: ^13.3.1
@@ -61,15 +62,12 @@ flutter:
       fonts:
         - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
           weight: 400
-    - family: KFGQPCUthmanicHafs
-      fonts:
-        - asset: assets/fonts/KFGQPC Hafs V30.ttf
-          weight: 400
   assets:
     - assets/
     - assets/animations/
     - assets/data/adhkar.json
     - assets/data/quran_uthmani.json
+    - assets/data/hadith.sqlite
     - assets/fonts/
     - assets/icons/
     - assets/images/

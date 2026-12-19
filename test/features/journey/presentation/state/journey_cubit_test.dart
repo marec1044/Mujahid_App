@@ -194,6 +194,9 @@ class _PendingJourneyRepository implements JourneyRepository {
   final controller = StreamController<Journey?>.broadcast();
 
   @override
+  Stream<List<Journey>> watchJourneys() => const Stream<List<Journey>>.empty();
+
+  @override
   Stream<Journey?> watchActiveJourney() => controller.stream;
 
   @override
@@ -214,6 +217,9 @@ class _PendingJourneyRepository implements JourneyRepository {
 class _FlakyJourneyRepository implements JourneyRepository {
   final FakeJourneyRepository _delegate = FakeJourneyRepository();
   bool fail = true;
+
+  @override
+  Stream<List<Journey>> watchJourneys() => _delegate.watchJourneys();
 
   @override
   Stream<Journey?> watchActiveJourney() {

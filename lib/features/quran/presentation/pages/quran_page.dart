@@ -12,11 +12,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/theme_controller.dart';
 import '../../data/repositories/tanzil_quran_repository.dart';
 import '../../data/repositories/quranenc_content_repository.dart';
 import '../../data/services/quran_daily_reminder_service.dart';
 import '../../data/services/quran_recitation_catalog.dart';
 import '../../data/services/quran_recitation_matcher.dart';
+import '../../../intelligent_reminders/domain/use_cases/record_routine_completion.dart';
+import '../state/quran_wird_store.dart';
 import '../../../../shared/widgets/mujahid_bottom_navigation_bar.dart';
 
 const _surahNames = <String>[
@@ -137,9 +140,12 @@ const _surahNames = <String>[
 ];
 
 class QuranPage extends StatefulWidget {
-  const QuranPage({super.key, this.contentRepository});
+  const QuranPage({super.key, this.contentRepository, this.routineRecorder});
 
   final QuranEncContentRepository? contentRepository;
+
+  /// Injectable for widget tests; production records through the local DB.
+  final RecordRoutineCompletion? routineRecorder;
 
   @override
   State<QuranPage> createState() => _QuranPageState();
@@ -172,7 +178,6 @@ class _QuranPageState extends State<QuranPage> {
   static const _hideAllVerseTextKey = 'quran.reader.hideAllVerseText';
   static const _dailyHifzTargetKey = 'quran.reader.dailyHifzTarget';
   static const _khatmaDaysKey = 'quran.reader.khatmaDays';
-  static const _wirdDaysKey = 'quran.reader.completedWirdDays';
   static const _khatmaStartKey = 'quran.reader.khatmaStartDay';
   static const _dailyReminderEnabledKey = 'quran.reader.dailyReminderEnabled';
   static const _dailyReminderHourKey = 'quran.reader.dailyReminderHour';
@@ -227,6 +232,8 @@ class _QuranPageState extends State<QuranPage> {
   late final QuranEncContentRepository _quranEnc =
       widget.contentRepository ?? QuranEncContentRepository();
   final QuranDailyReminderService _dailyReminder = QuranDailyReminderService();
+  late final _routineRecorder =
+      widget.routineRecorder ?? RecordRoutineCompletion();
   AudioPlayer? _audioPlayer;
   int _reciterIndex = 0;
   bool _audioPlaying = false;
@@ -338,7 +345,8 @@ class _QuranPageState extends State<QuranPage> {
           ? prefs.getInt(_khatmaDaysKey)!
           : 30;
       _khatmaStartDay = startDay;
-      _completedWirdDays = (prefs.getStringList(_wirdDaysKey) ?? []).toSet();
+      _completedWirdDays =
+          (prefs.getStringList(QuranWirdStore.storageKey) ?? []).toSet();
       final rawNotes = prefs.getString(_notesKey);
       if (rawNotes != null) {
         try {
@@ -1340,10 +1348,15 @@ class _QuranPageState extends State<QuranPage> {
           icon: const Icon(Icons.text_increase_rounded),
         ),
         IconButton(
-          tooltip: _comfort ? 'إيقاف وضع القراءة' : 'وضع القراءة المريح',
-          onPressed: _toggleComfort,
+          tooltip: Theme.of(context).brightness == Brightness.dark
+              ? 'تفعيل الوضع الفاتح'
+              : 'تفعيل الوضع الداكن',
+          onPressed: () =>
+              AppThemeController.toggleFrom(Theme.of(context).brightness),
           icon: Icon(
-            _comfort ? Icons.wb_sunny_outlined : Icons.nightlight_round,
+            Theme.of(context).brightness == Brightness.dark
+                ? Icons.light_mode_outlined
+                : Icons.dark_mode_outlined,
           ),
         ),
       ],
@@ -3042,7 +3055,9 @@ class _QuranPageState extends State<QuranPage> {
     final text =
         '${verse.text}\n${_surahName(verse.surah)} - الآية ${_toArabic(verse.number)}';
     try {
-      await Share.share(text, subject: 'مشاركة آية من القرآن الكريم');
+      await SharePlus.instance.share(
+        ShareParams(text: text, subject: 'مشاركة آية من القرآن الكريم'),
+      );
     } catch (_) {
       if (mounted) _message('تعذر فتح نافذة المشاركة على هذا الجهاز.');
     }
@@ -3735,10 +3750,7 @@ class _QuranPageState extends State<QuranPage> {
     );
   }
 
-  String get _todayKey {
-    final now = DateTime.now();
-    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-  }
+  String get _todayKey => QuranWirdStore.dayKeyFor(DateTime.now());
 
   Future<void> _setKhatmaDays(int? value) async {
     if (value == null) return;
@@ -3750,18 +3762,21 @@ class _QuranPageState extends State<QuranPage> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_khatmaDaysKey, value);
     await prefs.setString(_khatmaStartKey, _khatmaStartDay);
-    await prefs.setStringList(_wirdDaysKey, []);
+    await prefs.setStringList(QuranWirdStore.storageKey, []);
   }
 
   Future<void> _toggleWirdComplete() async {
     if (_catalog == null) return;
-    setState(() {
-      if (!_completedWirdDays.add(_todayKey)) {
-        _completedWirdDays.remove(_todayKey);
-      }
-    });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_wirdDaysKey, _completedWirdDays.toList());
+    final toggle = QuranWirdStore.toggle(
+      completedDays: _completedWirdDays,
+      now: DateTime.now(),
+      khatmaDays: _khatmaDays,
+      hasStructuredPages: _catalog?.hasStructuredMetadata == true,
+      recorder: _routineRecorder,
+    );
+    // The store mutates the set synchronously before its first await.
+    setState(() {});
+    await toggle;
   }
 
   Future<void> _playOrPauseSurah() async {

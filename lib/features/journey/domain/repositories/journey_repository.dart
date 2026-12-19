@@ -7,6 +7,9 @@ import '../entities/journey.dart';
 /// Only explicit [DayAnswer]s are stored. Day number, elapsed days, pending,
 /// future and streak are all derived elsewhere from dates.
 abstract interface class JourneyRepository {
+  /// Streams all journeys, newest first, including ended journeys.
+  Stream<List<Journey>> watchJourneys();
+
   /// Streams the most recent active journey, or null when none is active.
   Stream<Journey?> watchActiveJourney();
 

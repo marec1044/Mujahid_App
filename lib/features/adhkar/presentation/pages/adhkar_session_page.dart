@@ -8,13 +8,9 @@ import '../state/adhkar_completion_store.dart';
 import '../state/adhkar_session_controller.dart';
 import '../state/adhkar_session_store.dart';
 import '../utils/adhkar_formatters.dart';
-import 'package:mujahid/shared/widgets/worship_background.dart';
-import 'package:mujahid/shared/widgets/worship_buttons.dart';
 import '../widgets/adhkar_category_card.dart';
+import '../../../../shared/widgets/app_page_chrome.dart';
 import '../widgets/adhkar_dhikr_tile.dart';
-import 'package:mujahid/shared/widgets/worship_ornament.dart';
-import 'package:mujahid/shared/theme/worship_palette.dart';
-import 'package:mujahid/shared/widgets/worship_top_bar.dart';
 import '../widgets/adhkar_unknown_page.dart';
 
 class AdhkarSessionPage extends StatefulWidget {
@@ -53,20 +49,14 @@ class _AdhkarSessionPageState extends State<AdhkarSessionPage> {
       future: _category,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Scaffold(
-            body: WorshipBackground(
-              child: SafeArea(
-                child: Center(child: CircularProgressIndicator()),
-              ),
-            ),
+          return const AppPageScaffold(
+            child: Center(child: CircularProgressIndicator()),
           );
         }
 
         final category = snapshot.data;
         if (category == null) {
-          return AdhkarUnknownPage(
-            onBack: () => context.go(AppRoutes.adhkar),
-          );
+          return AdhkarUnknownPage(onBack: () => context.go(AppRoutes.adhkar));
         }
         return _buildSession(context, category);
       },
@@ -74,121 +64,148 @@ class _AdhkarSessionPageState extends State<AdhkarSessionPage> {
   }
 
   Widget _buildSession(BuildContext context, AdhkarCategory category) {
-    final palette = WorshipPalette.of(context);
     final controller = AdhkarSessionStore.instance.sessionFor(category);
     final completionStore = AdhkarCompletionStore.instance;
     final categoryId = widget.categoryId;
 
-    return Scaffold(
-      body: WorshipBackground(
-        child: SafeArea(
-          child: AnimatedBuilder(
-            animation: Listenable.merge([controller, completionStore]),
-            builder: (context, _) {
-              final completedDhikrs = [
-                for (var i = 0; i < category.dhikrs.length; i++)
-                  controller.isDhikrComplete(i) ||
-                      completionStore.isCompleted(category.dhikrs[i].id),
-              ];
-              final completedDhikrCount = completedDhikrs
-                  .where((completed) => completed)
-                  .length;
+    return AppPageScaffold(
+      child: AnimatedBuilder(
+        animation: Listenable.merge([controller, completionStore]),
+        builder: (context, _) {
+          final completedDhikrs = [
+            for (var i = 0; i < category.dhikrs.length; i++)
+              controller.isDhikrComplete(i) ||
+                  completionStore.isCompleted(category.dhikrs[i].id),
+          ];
+          final completedDhikrCount = completedDhikrs
+              .where((completed) => completed)
+              .length;
 
-              return Column(
-                children: [
-                  WorshipTopBar(
-                    title: category.title,
-                    onBack: () => context.go(AppRoutes.adhkar),
-                  ),
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 2, 20, 16),
-                      children: [
-                        const SizedBox(height: 26),
-                        Center(
-                          child: Container(
-                            width: 66,
-                            height: 66,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  palette.goldSoft.withValues(alpha: 0.45),
-                                  palette.goldSoft.withValues(alpha: 0),
-                                ],
-                              ),
-                            ),
-                            child: Icon(
-                              adhkarCategoryIcon(category.id),
-                              color: palette.gold,
-                              size: 30,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          category.sessionTitle,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 25,
-                            height: 1.45,
-                            fontWeight: FontWeight.w800,
-                            color: palette.heading,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          sessionStats(
-                            category.dhikrs.length,
-                            category.totalRepeats,
-                            category.estimatedMinutes,
-                          ),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 12,
-                            height: 1.6,
-                            color: palette.muted,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        _SessionProgressCard(
-                          completedDhikrs: completedDhikrCount,
-                          totalDhikrs: category.dhikrs.length,
-                          completedRepeats: _completedRepeats(
-                            category,
-                            controller,
-                            completedDhikrs,
-                          ),
-                          totalRepeats: category.totalRepeats,
-                        ),
-                        const SizedBox(height: 16),
-                        for (var i = 0; i < category.dhikrs.length; i++) ...[
-                          AdhkarDhikrTile(
-                            dhikr: category.dhikrs[i],
-                            count: controller.counts[i],
-                            isCurrent: controller.currentIndex == i,
-                            isCompleted: completedDhikrs[i],
-                            onTap: () => context.go(
-                              AppRoutes.adhkarDhikr(categoryId, i),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                      ],
+          return Column(
+            children: [
+              AppTopBar(
+                title: category.title,
+                onBack: () => context.go(AppRoutes.adhkar),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                  children: [
+                    _SessionHeader(category: category),
+                    const SizedBox(height: 14),
+                    _SessionProgressCard(
+                      completedDhikrs: completedDhikrCount,
+                      totalDhikrs: category.dhikrs.length,
+                      completedRepeats: _completedRepeats(
+                        category,
+                        controller,
+                        completedDhikrs,
+                      ),
+                      totalRepeats: category.totalRepeats,
                     ),
-                  ),
-                  _SessionFooter(
-                    categoryId: categoryId,
-                    resumeIndex: _resumeIndex(controller, completedDhikrs),
-                  ),
-                ],
-              );
-            },
+                    const SizedBox(height: 16),
+                    _DhikrListHeading(count: category.dhikrs.length),
+                    const SizedBox(height: 8),
+                    for (var i = 0; i < category.dhikrs.length; i++) ...[
+                      AdhkarDhikrTile(
+                        dhikr: category.dhikrs[i],
+                        count: controller.counts[i],
+                        isCurrent: controller.currentIndex == i,
+                        isCompleted: completedDhikrs[i],
+                        onTap: () =>
+                            context.go(AppRoutes.adhkarDhikr(categoryId, i)),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                  ],
+                ),
+              ),
+              _SessionFooter(
+                categoryId: categoryId,
+                resumeIndex: _resumeIndex(controller, completedDhikrs),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SessionHeader extends StatelessWidget {
+  const _SessionHeader({required this.category});
+
+  final AdhkarCategory category;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = AppPageColors.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppIconTile(icon: adhkarCategoryIcon(category.id), size: 56),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                category.sessionTitle,
+                textAlign: TextAlign.start,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontSize: 24,
+                  height: 1.35,
+                  fontWeight: FontWeight.w800,
+                  color: colors.heading,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                sessionStats(category.dhikrs.length, category.totalRepeats),
+                textAlign: TextAlign.start,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 12,
+                  height: 1.6,
+                  color: colors.muted,
+                ),
+              ),
+            ],
           ),
         ),
-      ),
+      ],
+    );
+  }
+}
+
+class _DhikrListHeading extends StatelessWidget {
+  const _DhikrListHeading({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = AppPageColors.of(context);
+    return Row(
+      children: [
+        Text(
+          'أذكار الورد',
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: colors.heading,
+          ),
+        ),
+        const Spacer(),
+        Text(
+          arabicDigits(count),
+          style: theme.textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: colors.muted,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -242,66 +259,67 @@ class _SessionProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = WorshipPalette.of(context);
+    final theme = Theme.of(context);
+    final colors = AppPageColors.of(context);
     final progress = totalRepeats == 0
         ? 0.0
         : (completedRepeats / totalRepeats).clamp(0.0, 1.0);
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-      decoration: BoxDecoration(
-        color: palette.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: palette.border),
-      ),
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            completedDhikrLabel(completedDhikrs, totalDhikrs),
-            textAlign: TextAlign.start,
-            style: TextStyle(
-              fontFamily: 'Cairo',
-              fontSize: 12.5,
-              height: 1.5,
-              fontWeight: FontWeight.w600,
-              color: palette.heading,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  completedDhikrLabel(completedDhikrs, totalDhikrs),
+                  textAlign: TextAlign.start,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontSize: 12.5,
+                    height: 1.5,
+                    fontWeight: FontWeight.w600,
+                    color: colors.heading,
+                  ),
+                ),
+              ),
+              Text(
+                '${arabicDigits((progress * 100).round())}٪',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colors.accent,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: SizedBox(
-              height: 5,
+              height: 6,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ColoredBox(color: palette.track),
+                  ColoredBox(color: colors.track),
                   FractionallySizedBox(
                     alignment: AlignmentDirectional.centerStart,
                     widthFactor: progress,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [palette.goldSoft, palette.gold],
-                        ),
-                      ),
-                    ),
+                    child: ColoredBox(color: colors.accent),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 9),
           Text(
             '${arabicDigits(completedRepeats)} من '
             '${arabicDigits(totalRepeats)} تكرارات في الجلسة',
             textAlign: TextAlign.start,
-            style: TextStyle(
-              fontFamily: 'Cairo',
+            style: theme.textTheme.labelSmall?.copyWith(
               fontSize: 11.5,
               height: 1.5,
-              color: palette.muted,
+              color: colors.muted,
             ),
           ),
         ],
@@ -318,13 +336,14 @@ class _SessionFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = WorshipPalette.of(context);
+    final theme = Theme.of(context);
+    final colors = AppPageColors.of(context);
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
       decoration: BoxDecoration(
-        color: palette.background.withValues(alpha: 0.92),
+        color: colors.background,
         border: Border(
-          top: BorderSide(color: palette.border.withValues(alpha: 0.65)),
+          top: BorderSide(color: colors.border.withValues(alpha: .8)),
         ),
       ),
       child: Column(
@@ -332,21 +351,18 @@ class _SessionFooter extends StatelessWidget {
         children: [
           Text(
             'جلستك محفوظة: تابع من حيث توقفت.',
-            style: TextStyle(
-              fontFamily: 'Cairo',
+            style: theme.textTheme.labelSmall?.copyWith(
               fontSize: 11.5,
-              color: palette.muted,
+              color: colors.muted,
             ),
           ),
-          const SizedBox(height: 8),
-          WorshipPrimaryButton(
+          const SizedBox(height: 10),
+          AppPrimaryButton(
             label: 'متابعة الورد',
             icon: Icons.play_arrow_rounded,
             onPressed: () =>
                 context.go(AppRoutes.adhkarDhikr(categoryId, resumeIndex)),
           ),
-          const SizedBox(height: 10),
-          WorshipOrnament(),
         ],
       ),
     );

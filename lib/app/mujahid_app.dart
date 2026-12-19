@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import '../core/notifications/adhkar_notification_scheduler.dart';
+import '../features/adhkar/presentation/state/adhkar_schedule_store.dart';
 import 'package:flutter/services.dart';
 
 import '../features/adhkar/presentation/state/adhkar_completion_store.dart';
@@ -17,12 +21,47 @@ class MujahidApp extends StatefulWidget {
 }
 
 class _MujahidAppState extends State<MujahidApp> with WidgetsBindingObserver {
+  static const _adhkarChannel = MethodChannel(
+    'com.example.mujahid/adhkar_reminders',
+  );
+
+  void _openAdhkarRoute(String route) {
+    if (route == AppRoutes.adhkar ||
+        route == '/adhkar/morning' ||
+        route == '/adhkar/evening') {
+      appRouter.go(route);
+    }
+  }
+
+  Future<void> _connectAdhkarRoutes() async {
+    _adhkarChannel.setMethodCallHandler((call) async {
+      if (call.method == 'openNotificationRoute' && call.arguments is String) {
+        _openAdhkarRoute(call.arguments as String);
+      }
+    });
+    try {
+      final route = await _adhkarChannel.invokeMethod<String>(
+        'getNotificationRoute',
+      );
+      if (route != null && mounted) {
+        appRouter.go(
+          '${AppRoutes.splash}?returnTo=${Uri.encodeComponent(route)}',
+        );
+      }
+    } on MissingPluginException {
+      // The durable reminder engine is Android-only.
+    } on PlatformException catch (error) {
+      debugPrint('Adhkar notification route unavailable: $error');
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     MusicDetectionPlatform.setActionHandler(_handleMusicAction);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _connectAdhkarRoutes();
       try {
         final action = await MusicDetectionPlatform.consumePendingAction();
         if (action != null) _handleMusicAction(action);
@@ -37,6 +76,7 @@ class _MujahidAppState extends State<MujahidApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _adhkarChannel.setMethodCallHandler(null);
     super.dispose();
   }
 
@@ -45,6 +85,17 @@ class _MujahidAppState extends State<MujahidApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       // Reset check marks whose 24-hour window elapsed while the app was away.
       AdhkarCompletionStore.instance.purgeExpired();
+      final schedule = AdhkarScheduleStore.instance;
+      if (schedule.isLoaded) {
+        unawaited(
+          AdhkarNotificationScheduler.instance
+              .apply(schedule)
+              .catchError(
+                (Object error) =>
+                    debugPrint('Adhkar reminder refresh failed: $error'),
+              ),
+        );
+      }
     }
   }
 

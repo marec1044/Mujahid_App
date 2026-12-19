@@ -17,25 +17,32 @@ void main() {
   });
 
   group('DriftAdhkarRepository', () {
-    test('exposes the bundled rows grouped into seven categories', () async {
+    test('exposes the bundled rows grouped into fourteen categories', () async {
       final categories = await repository.getCategories();
 
-      expect(categories, hasLength(7));
+      expect(categories, hasLength(14));
       expect(
         categories.fold<int>(0, (total, c) => total + c.dhikrs.length),
-        49,
+        302,
       );
       expect(categories.map((c) => c.id), [
         'morning',
         'evening',
         'sleep',
         'wake',
+        'cleanliness',
+        'prayer',
         'after_prayer',
+        'hardship',
+        'death',
+        'weather',
         'food',
+        'social',
         'travel',
+        'virtues',
       ]);
       expect(categories.first.title, 'أذكار الصباح');
-      expect(categories.first.dhikrs, hasLength(15));
+      expect(categories.first.dhikrs, hasLength(41));
     });
 
     test('maps table fields to the UI entities', () async {

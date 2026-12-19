@@ -42,6 +42,16 @@ void main() {
     expect(await repository.watchActiveJourney().first, isNull);
   });
 
+  test('watchJourneys includes ended journeys newest first', () async {
+    final first = await repository.startJourney(BattleType.maintainPrayer);
+    now = now.add(const Duration(minutes: 1));
+    final second = await repository.startJourney(BattleType.dailyQuran);
+
+    final journeys = await repository.watchJourneys().first;
+    expect(journeys.map((journey) => journey.id), [second.id, first.id]);
+    expect(journeys.last.status, JourneyStatus.ended);
+  });
+
   test('endActiveJourney clears the active journey', () async {
     await repository.startJourney(BattleType.wakeForFajr);
     await repository.endActiveJourney();

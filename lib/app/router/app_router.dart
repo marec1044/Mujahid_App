@@ -3,11 +3,12 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
-import '../../core/database/app_database.dart';
 import '../../features/adhkar/presentation/pages/adhkar_categories_page.dart';
 import '../../features/adhkar/presentation/pages/adhkar_completion_page.dart';
 import '../../features/adhkar/presentation/pages/adhkar_dhikr_page.dart';
 import '../../features/adhkar/presentation/pages/adhkar_session_page.dart';
+import '../../features/hadith/presentation/pages/hadith_collection_page.dart';
+import '../../features/hadith/presentation/pages/hadith_detail_page.dart';
 import '../../features/ai_assistant/presentation/pages/assistant_chat_page.dart';
 import '../../features/auth/data/datasources/firebase_auth_datasource.dart';
 import '../../features/auth/data/repositories/auth_repository_impl.dart';
@@ -30,8 +31,7 @@ import '../../features/journey/presentation/pages/battle_selection_page.dart';
 import '../../features/journey/presentation/pages/journey_empty_state_page.dart';
 import '../../features/journey/presentation/pages/journey_home_page.dart';
 import '../../features/journey/presentation/pages/journey_progress_history_page.dart';
-import '../../features/quran/data/repositories/drift_quran_repository.dart';
-import '../../features/quran/presentation/widgets/quran_demo_widget.dart';
+import '../../features/quran/presentation/pages/quran_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
@@ -156,6 +156,17 @@ final appRoutes = <RouteBase>[
         AdhkarCompletionPage(categoryId: state.pathParameters['categoryId']!),
   ),
   GoRoute(
+    path: AppRoutes.hadith,
+    name: 'hadith',
+    builder: (context, state) => const HadithCollectionPage(),
+  ),
+  GoRoute(
+    path: AppRoutes.hadithDetail,
+    name: 'hadith-detail',
+    builder: (context, state) =>
+        HadithDetailPage(hadithId: state.pathParameters['hadithId']!),
+  ),
+  GoRoute(
     path: AppRoutes.goodDeeds,
     name: 'good-deeds',
     builder: (context, state) => const GoodDeedsPage(),
@@ -184,14 +195,9 @@ final appRoutes = <RouteBase>[
           : switch (route.destination) {
               MujahidDestination.ai => const AssistantChatPage(),
               MujahidDestination.settings => const SettingsPage(),
-              MujahidDestination.quran => FeaturePageShell(
-                currentDestination: MujahidDestination.quran,
-                child: QuranDemoWidget(
-                  repository: DriftQuranRepository(
-                    database: AppDatabase.instance,
-                  ),
-                ),
-              ),
+              // QuranPage owns its reader controls and bottom navigation.
+              // Wrapping it in FeaturePageShell would render a second nav bar.
+              MujahidDestination.quran => const QuranPage(),
               MujahidDestination.prayer => FajrCompanionsPage(
                 openSessionId: state.uri.queryParameters['sessionId'],
                 openSessionExpiresAt: int.tryParse(
