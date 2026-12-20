@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/dhikr.dart';
 import '../utils/adhkar_formatters.dart';
 import '../../../../shared/widgets/app_page_chrome.dart';
+import '../../../../shared/utils/arabic_text_formatters.dart';
 
 class AdhkarDhikrTile extends StatelessWidget {
   const AdhkarDhikrTile({
@@ -44,12 +45,14 @@ class AdhkarDhikrTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  dhikr.title,
-                  textAlign: TextAlign.start,
+                  normalizeUthmaniSukun(dhikr.title),
+                  textAlign: TextAlign.right,
+                  textDirection: TextDirection.rtl,
                   style: theme.textTheme.titleSmall?.copyWith(
+                    fontFamily: 'QuranUthmani',
                     fontSize: 16,
-                    height: 1.4,
-                    fontWeight: FontWeight.w700,
+                    height: 2,
+                    fontWeight: FontWeight.w400,
                     color: colors.heading,
                   ),
                 ),

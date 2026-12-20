@@ -33,10 +33,7 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 200)),
       );
       await tester.pump();
-      if (find
-          .textContaining('النص العثماني • Tanzil Project')
-          .evaluate()
-          .isNotEmpty) {
+      if (find.textContaining('صفحة ١ من ٦٠٤').evaluate().isNotEmpty) {
         return;
       }
     }
@@ -63,8 +60,7 @@ void main() {
   testWidgets('Quran dashboard exposes dedicated feature pages', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: QuranPage()));
-    await tester.pumpAndSettle();
+    await pumpReader(tester);
     await tapSection(tester, 'الرئيسية');
     expect(find.text('القرآن الكريم'), findsWidgets);
     expect(find.textContaining('متابعة القراءة'), findsOneWidget);
@@ -88,8 +84,8 @@ void main() {
     await pumpReader(tester);
 
     expect(find.text('سُورَةُ الفاتحة'), findsWidgets);
-    expect(find.textContaining('صفحة ١'), findsOneWidget);
-    expect(find.textContaining('جزء ١'), findsOneWidget);
+    expect(find.text('صفحة ١ من ٦٠٤'), findsOneWidget);
+    expect(find.text('جزء ١'), findsOneWidget);
     expect(find.textContaining('حزب ١'), findsOneWidget);
     expect(
       find.textContaining('بِسْمِ', findRichText: true, skipOffstage: false),
@@ -119,7 +115,9 @@ void main() {
     ))!.surah(1)!.verses.first.text;
     expect(find.textContaining(firstVerse, findRichText: true), findsOneWidget);
 
-    await tester.tap(find.byTooltip('إخفاء نص الآيات'));
+    await tester.tap(find.byTooltip('المزيد'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إخفاء الآيات'));
     await tester.pumpAndSettle();
     expect(find.textContaining(firstVerse, findRichText: true), findsNothing);
     expect(find.textContaining('ـ', findRichText: true), findsWidgets);
@@ -128,7 +126,9 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.byTooltip('إظهار نص الآيات'));
+    await tester.tap(find.byTooltip('المزيد'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إظهار الآيات'));
     await tester.pumpAndSettle();
     expect(find.textContaining(firstVerse, findRichText: true), findsOneWidget);
   });
@@ -183,21 +183,21 @@ void main() {
     tester,
   ) async {
     await pumpReader(tester);
-    await tester.tap(find.byTooltip('إعدادات المصحف'));
+    await tester.tap(find.byTooltip('إعدادات المصحف والتلاوة'));
     await tester.pumpAndSettle();
 
-    expect(find.text('إعدادات المصحف والتلاوة'), findsOneWidget);
+    expect(find.text('إعدادات القراءة'), findsOneWidget);
     expect(find.text('القارئ'), findsOneWidget);
     expect(find.text('سرعة التلاوة'), findsOneWidget);
     expect(find.text('تكرار السورة الحالية'), findsOneWidget);
-    expect(
-      find.textContaining('لا تتوفر مقاطع آية أو نطاق آيات'),
-      findsOneWidget,
-    );
-    expect(find.text('وضع القراءة المريح'), findsOneWidget);
-    expect(find.text('إظهار صفحات المصحف'), findsOneWidget);
+    expect(find.text('لون قراءة هادئ'), findsOneWidget);
+    expect(find.text('صفحات'), findsOneWidget);
+    expect(find.text('سورة كاملة'), findsOneWidget);
 
-    await tester.tap(find.byType(DropdownButton<double>));
+    final audioRate = find.byType(DropdownButton<double>);
+    await tester.ensureVisible(audioRate);
+    await tester.pumpAndSettle();
+    await tester.tap(audioRate);
     await tester.pumpAndSettle();
     expect(find.text('0.5x'), findsOneWidget);
     expect(find.text('1.75x'), findsOneWidget);
@@ -210,9 +210,9 @@ void main() {
       1.75,
     );
 
-    await tester.tap(find.byTooltip('إعدادات المصحف'));
+    await tester.ensureVisible(audioRate);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButton<double>));
+    await tester.tap(audioRate);
     await tester.pumpAndSettle();
     await tester.tap(find.text('0.5x').last);
     await tester.pumpAndSettle();
@@ -233,7 +233,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await pumpReader(tester);
 
-    await tester.tap(find.byTooltip('توسيع مشغل التلاوة'));
+    await tester.tap(find.byTooltip('المزيد'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إظهار مشغل التلاوة'));
     await tester.pumpAndSettle();
     expect(find.textContaining('تسجيل كامل'), findsOneWidget);
     expect(find.byTooltip('إيقاف التلاوة'), findsOneWidget);
@@ -241,7 +243,9 @@ void main() {
     expect(find.byTooltip('الصفحة التالية'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byTooltip('طي مشغل التلاوة'));
+    await tester.tap(find.byTooltip('المزيد'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('طي مشغل التلاوة'));
     await tester.pumpAndSettle();
     expect(find.textContaining('تسجيل كامل'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -322,10 +326,7 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 200)),
       );
       await tester.pump();
-      if (find
-          .textContaining('النص العثماني • Tanzil Project')
-          .evaluate()
-          .isNotEmpty) {
+      if (find.textContaining('صفحة ١ من ٦٠٤').evaluate().isNotEmpty) {
         break;
       }
     }
@@ -362,7 +363,10 @@ void main() {
     await tester.tap(find.text('المتشابهات'));
     await tester.pumpAndSettle();
     expect(find.text('المتشابهات'), findsOneWidget);
-    expect(find.textContaining('لا تتوفر في بيانات المشروع'), findsOneWidget);
+    expect(
+      find.textContaining('لا توجد آيات متشابهة موثقة معروضة'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('إغلاق'));
     await tester.pumpAndSettle();
 
@@ -371,7 +375,10 @@ void main() {
     await tester.tap(find.text('راجع 4 آيات متشابهة'));
     await tester.pumpAndSettle();
     expect(find.text('مراجعة المتشابهات'), findsOneWidget);
-    expect(find.textContaining('لم تُعرض نتائج تقديرية'), findsOneWidget);
+    expect(
+      find.textContaining('لا توجد آيات متشابهة موثقة معروضة'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('navigates through the surah index and page controls', (
@@ -411,8 +418,11 @@ void main() {
     await pumpReader(tester);
     final verse = (await QuranCatalog.load()).surah(1)!.verses[1].text;
 
-    await tester.tap(find.byTooltip('عرض آيات السورة'));
+    await tester.tap(find.byTooltip('إعدادات المصحف والتلاوة'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('سورة كاملة'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PageView), findsNothing);
     expect(find.text(verse, skipOffstage: false), findsOneWidget);
     expect(
       (await SharedPreferences.getInstance()).getBool(
@@ -421,14 +431,42 @@ void main() {
       isFalse,
     );
 
-    await tester.tap(find.byTooltip('عرض صفحات المصحف'));
+    await tester.tap(find.text('صفحات'));
     await tester.pumpAndSettle();
+    expect(find.byType(PageView), findsOneWidget);
+    expect(
+      Directionality.of(tester.element(find.byType(PageView))),
+      TextDirection.rtl,
+    );
     expect(
       (await SharedPreferences.getInstance()).getBool(
         'quran.reader.displayPages',
       ),
       isTrue,
     );
+  });
+
+  testWidgets('reader pages swipe in RTL and show Uthmani type', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await pumpReader(tester);
+    expect(find.byType(PageView), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Text && widget.style?.fontFamily == 'QuranUthmani',
+      ),
+      findsWidgets,
+    );
+
+    await tester.fling(find.byType(PageView), const Offset(320, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('صفحة ٢ من ٦٠٤'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('searches the surah index by English name and opens it', (
@@ -619,7 +657,7 @@ void main() {
     await tester.tap(find.text('الناس').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('سُورَةُ الناس'), findsAtLeastNWidgets(2));
+    expect(find.text('سُورَةُ الناس'), findsOneWidget);
     final finalVerse = (await QuranCatalog.load())
         .surah(114)!
         .verses

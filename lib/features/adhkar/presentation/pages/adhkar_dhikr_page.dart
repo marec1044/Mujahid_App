@@ -10,6 +10,7 @@ import '../state/adhkar_session_controller.dart';
 import '../state/adhkar_session_store.dart';
 import '../utils/adhkar_formatters.dart';
 import '../../../../shared/widgets/app_page_chrome.dart';
+import '../../../../shared/utils/arabic_text_formatters.dart';
 import '../widgets/adhkar_counter_dial.dart';
 import '../widgets/adhkar_unknown_page.dart';
 
@@ -275,8 +276,8 @@ class _AdhkarDhikrPageState extends State<AdhkarDhikrPage> {
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
                   children: [
                     _DhikrTextCard(
-                      title: dhikr.title,
-                      text: dhikr.text,
+                      title: normalizeUthmaniSukun(dhikr.title),
+                      text: normalizeUthmaniSukun(dhikr.text),
                       source: dhikr.source,
                       target: dhikr.targetCount,
                     ),
@@ -404,13 +405,14 @@ class _DhikrTextCardState extends State<_DhikrTextCard> {
           ),
           const SizedBox(height: 16),
           Text(
-            widget.text,
+            normalizeUthmaniSukun(widget.text),
             textAlign: TextAlign.center,
             textDirection: TextDirection.rtl,
             style: theme.textTheme.titleLarge?.copyWith(
+              fontFamily: 'QuranUthmani',
               fontSize: 20,
-              height: 1.85,
-              fontWeight: FontWeight.w600,
+              height: 2.2,
+              fontWeight: FontWeight.w400,
               color: colors.heading,
             ),
           ),
@@ -464,7 +466,9 @@ class _DhikrTextCardState extends State<_DhikrTextCard> {
 
   Future<void> _copy() async {
     await Clipboard.setData(
-      ClipboardData(text: '${widget.text}\n\n${widget.source}'),
+      ClipboardData(
+        text: '${normalizeUthmaniSukun(widget.text)}\n\n${widget.source}',
+      ),
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -480,7 +484,7 @@ class _DhikrTextCardState extends State<_DhikrTextCard> {
     try {
       await SharePlus.instance.share(
         ShareParams(
-          text: '${widget.text}\n\n${widget.source}',
+          text: '${normalizeUthmaniSukun(widget.text)}\n\n${widget.source}',
           subject: 'ذكر من الأذكار',
           sharePositionOrigin: origin,
         ),

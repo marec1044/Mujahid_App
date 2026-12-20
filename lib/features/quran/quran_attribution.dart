@@ -10,10 +10,7 @@ library;
 /// origin of the Arabic text (Tanzil's Uthmani text). Full licence texts are in
 /// `lib/features/quran/README.md`.
 const String kQuranAttributionText =
-    'نص القرآن الكريم: مشروع Tanzil (https://tanzil.net)، عبر risan/quran-json '
-    '(رخصة CC BY 3.0 للنص، وCC BY-SA 4.0 للبيانات). '
-    'المرجع للبيانات الوصفية: gaitco/quran-database (رخصة MIT). '
-    'كلا المصدرين يعتمدان النص العثماني من مشروع Tanzil.';
+    'النص القرآني بالرسم العثماني: مشروع Tanzil (https://tanzil.net).';
 
 /// The Tanzil copyright notice that must accompany copies of the Quran text.
 ///
