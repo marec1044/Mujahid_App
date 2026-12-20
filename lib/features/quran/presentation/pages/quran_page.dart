@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/mujahid_fonts.dart';
 import '../../../../app/theme/theme_controller.dart';
 import '../../data/repositories/tanzil_quran_repository.dart';
 import '../../data/repositories/quranenc_content_repository.dart';
@@ -868,7 +869,11 @@ class _QuranPageState extends State<QuranPage> {
                 textDirection: TextDirection.rtl,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontFamily: 'Cairo', fontSize: 12),
+                style: const TextStyle(
+                  fontFamily: MujahidFonts.hafs,
+                  fontFamilyFallback: MujahidFonts.hafsFallback,
+                  fontSize: 12,
+                ),
               ),
               Text(
                 match.exact
@@ -2175,12 +2180,18 @@ class _QuranPageState extends State<QuranPage> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                SelectableText(
-                  verse.text,
+                SelectableText.rich(
+                  TextSpan(
+                    children: hafsSpans(
+                      verse.text,
+                      TextStyle(fontSize: _fontSize, height: 1.9),
+                    ),
+                  ),
                   textDirection: TextDirection.rtl,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: 'Cairo',
+                    fontFamily: MujahidFonts.hafs,
+                    fontFamilyFallback: MujahidFonts.hafsFallback,
                     fontSize: _fontSize,
                     height: 1.9,
                   ),
@@ -2380,7 +2391,16 @@ class _QuranPageState extends State<QuranPage> {
                       Icons.replay_circle_filled_outlined,
                       color: AppColors.primary,
                     ),
-                    title: Text(verse?.text ?? 'مرجع آية محفوظة'),
+                    title: Text(
+                      verse?.text ?? 'مرجع آية محفوظة',
+                      textDirection: TextDirection.rtl,
+                      style: const TextStyle(
+                        fontFamily: MujahidFonts.hafs,
+                        fontFamilyFallback: MujahidFonts.hafsFallback,
+                        fontSize: 16,
+                        height: 1.7,
+                      ),
+                    ),
                     subtitle: Text(
                       verse == null
                           ? key
@@ -2409,7 +2429,16 @@ class _QuranPageState extends State<QuranPage> {
                       Icons.check_circle_outline_rounded,
                       color: AppColors.primary,
                     ),
-                    title: Text(verse?.text ?? 'مرجع آية محفوظة'),
+                    title: Text(
+                      verse?.text ?? 'مرجع آية محفوظة',
+                      textDirection: TextDirection.rtl,
+                      style: const TextStyle(
+                        fontFamily: MujahidFonts.hafs,
+                        fontFamilyFallback: MujahidFonts.hafsFallback,
+                        fontSize: 16,
+                        height: 1.7,
+                      ),
+                    ),
                     subtitle: Text(
                       verse == null
                           ? key
@@ -2652,6 +2681,8 @@ class _QuranPageState extends State<QuranPage> {
           TextSpan(
             text: '${verse.bismillah}\n',
             style: TextStyle(
+              fontFamily: MujahidFonts.hafs,
+              fontFamilyFallback: MujahidFonts.hafsFallback,
               fontSize: _fontSize * .82,
               height: 1.9,
               color: colors.onSurface,
@@ -2668,6 +2699,8 @@ class _QuranPageState extends State<QuranPage> {
                 TapGestureRecognizer()..onTap = () => _openVerseActions(verse),
           ),
           style: TextStyle(
+            fontFamily: MujahidFonts.hafs,
+            fontFamilyFallback: MujahidFonts.hafsFallback,
             fontSize: _fontSize,
             height: 2,
             color: colors.onSurface,
@@ -2700,7 +2733,8 @@ class _QuranPageState extends State<QuranPage> {
             TextSpan(children: spans),
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: 'Cairo',
+              fontFamily: MujahidFonts.hafs,
+              fontFamilyFallback: MujahidFonts.hafsFallback,
               fontSize: _fontSize,
               height: 2,
               color: colors.onSurface,
@@ -2749,7 +2783,8 @@ class _QuranPageState extends State<QuranPage> {
                     textAlign: TextAlign.center,
                     textDirection: TextDirection.rtl,
                     style: TextStyle(
-                      fontFamily: 'Cairo',
+                      fontFamily: MujahidFonts.hafs,
+                      fontFamilyFallback: MujahidFonts.hafsFallback,
                       fontSize: _fontSize * .86,
                       height: 1.8,
                       color: colors.onSurface,
@@ -2769,7 +2804,8 @@ class _QuranPageState extends State<QuranPage> {
                         textDirection: TextDirection.rtl,
                         textAlign: TextAlign.justify,
                         style: TextStyle(
-                          fontFamily: 'Cairo',
+                          fontFamily: MujahidFonts.hafs,
+                          fontFamilyFallback: MujahidFonts.hafsFallback,
                           fontSize: _fontSize,
                           height: 2,
                           color: colors.onSurface,
@@ -3519,7 +3555,8 @@ class _QuranPageState extends State<QuranPage> {
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontFamily: 'Cairo',
+                            fontFamily: MujahidFonts.hafs,
+                            fontFamilyFallback: MujahidFonts.hafsFallback,
                             fontSize: 18,
                             height: 1.8,
                           ),

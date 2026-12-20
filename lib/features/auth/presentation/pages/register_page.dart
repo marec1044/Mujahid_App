@@ -11,6 +11,7 @@ import 'package:mujahid/features/auth/domain/validators/auth_validator.dart';
 import 'package:mujahid/features/auth/presentation/widgets/auth_text_field.dart';
 import 'package:mujahid/features/auth/presentation/widgets/google_g_icon.dart';
 import 'package:mujahid/features/onboarding/presentation/widgets/splash_decoration.dart';
+import 'package:mujahid/shared/widgets/mujahid_app_logo.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -125,8 +126,7 @@ class _RegisterPageState extends State<RegisterPage> {
     });
 
     try {
-      final user = await _authRepository.loginWithGoogle();
-      if (user == null) return; // User cancelled — not an error.
+      await _authRepository.loginWithGoogle();
       _showSuccess();
     } catch (e) {
       _showError(e);
@@ -186,12 +186,8 @@ class _RegisterPageState extends State<RegisterPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const SizedBox(height: 20),
-                Image.asset(
-                  'assets/images/features/auth/logo_text.png',
-                  width: 120,
-                  height: 120,
-                ),
-                const SizedBox(height: 32),
+                const MujahidAppLogo(size: 112),
+                const SizedBox(height: 28),
                 const Text(
                   'إنشاء حساب جديد',
                   textAlign: TextAlign.center,
@@ -402,8 +398,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   width: double.infinity,
                   height: 56,
                   child: OutlinedButton.icon(
-                    onPressed:
-                        _isGoogleLoading ? null : _handleGoogleSignIn,
+                    onPressed: _isGoogleLoading ? null : _handleGoogleSignIn,
                     icon: _isGoogleLoading
                         ? const SizedBox(
                             width: 20,

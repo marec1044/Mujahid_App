@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app/app_assets.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/widgets/hafs_text.dart';
 import '../../../../shared/widgets/mujahid_bottom_navigation_bar.dart';
 import '../../../../features/hadith/domain/entities/hadith.dart';
 import '../../../../features/hadith/data/repositories/hadith_repository_provider.dart';
@@ -1430,7 +1431,7 @@ class _DailyQuoteCard extends StatelessWidget {
                     ),
                   ] else if (h != null) ...[
                     // Success state
-                    Text(
+                    HafsText(
                       h.text,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.titleMedium?.copyWith(

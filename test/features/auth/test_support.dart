@@ -36,7 +36,7 @@ class FakeAuthRepository implements AuthRepository {
   }) => _unsupported();
 
   @override
-  Future<AppUser?> loginWithGoogle() => _unsupported();
+  Future<AppUser> loginWithGoogle() => _unsupported();
 
   @override
   Future<void> sendPasswordResetEmail({required String email}) =>

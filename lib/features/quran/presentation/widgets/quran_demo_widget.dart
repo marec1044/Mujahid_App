@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/mujahid_fonts.dart';
 import '../../domain/entities/quran_ayah.dart';
 import '../../domain/repositories/quran_repository.dart';
 
@@ -50,7 +51,9 @@ class QuranDemoWidget extends StatelessWidget {
                 ayah.text,
                 textDirection: TextDirection.rtl,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge,
+                style: MujahidFonts.applyHafs(
+                  Theme.of(context).textTheme.bodyLarge,
+                ),
               ),
             );
           },

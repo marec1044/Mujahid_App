@@ -58,15 +58,15 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<AppUser?> loginWithGoogle() async {
+  Future<AppUser> loginWithGoogle() async {
     final credential = await dataSource.loginWithGoogle();
-    if (credential == null) {
-      return null; // User cancelled
-    }
 
     final user = credential.user;
     if (user == null) {
-      return null;
+      throw const UnknownAuthException(
+        code: 'google-sign-in-no-user',
+        message: 'فشل تسجيل الدخول عبر جوجل',
+      );
     }
 
     return _mapToAppUser(user);

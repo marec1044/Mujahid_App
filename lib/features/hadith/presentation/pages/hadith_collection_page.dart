@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../shared/utils/arabic_digits.dart';
 import '../../../../shared/widgets/app_page_chrome.dart';
+import '../../../../shared/widgets/hafs_text.dart';
 import '../../../../shared/widgets/mujahid_bottom_navigation_bar.dart';
 import '../../data/repositories/hadith_repository_provider.dart';
 import '../../domain/entities/hadith.dart';
@@ -375,7 +376,7 @@ class _HadithTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                HafsText(
                   hadith.text,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,

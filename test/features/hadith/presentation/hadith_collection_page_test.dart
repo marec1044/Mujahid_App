@@ -126,4 +126,40 @@ void main() {
     expect(copied.single, contains('إنما الأعمال بالنيات'));
     expect(find.text('تم النسخ'), findsOneWidget);
   });
+
+  testWidgets('each hadith can be shared without opening it', (tester) async {
+    final items = [
+      const Hadith(
+        id: 'bukhari:1',
+        book: HadithBook(id: 'bukhari', name: 'صحيح البخاري'),
+        number: 1,
+        text: 'إنما الأعمال بالنيات',
+        grades: [HadithGrade(name: 'البخاري', grade: 'صحيح')],
+      ),
+    ];
+    HadithRepositoryProvider.override = _FakeHadithRepository(items);
+    addTearDown(() => HadithRepositoryProvider.override = null);
+
+    final shared = <Map<Object?, Object?>>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const shareChannel = MethodChannel('dev.fluttercommunity.plus/share');
+    messenger.setMockMethodCallHandler(shareChannel, (call) async {
+      if (call.method == 'share') {
+        shared.add(call.arguments as Map<Object?, Object?>);
+      }
+      return 'dev.fluttercommunity.plus/share/success';
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(shareChannel, null));
+
+    await tester.pumpWidget(const MaterialApp(home: HadithCollectionPage()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('مشاركة الحديث'));
+    await tester.pumpAndSettle();
+
+    expect(shared, hasLength(1));
+    expect(shared.single['text'], contains('إنما الأعمال بالنيات'));
+    expect(shared.single['title'], 'حديث نبوي');
+  });
 }

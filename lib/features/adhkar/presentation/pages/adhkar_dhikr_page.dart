@@ -10,6 +10,7 @@ import '../state/adhkar_session_controller.dart';
 import '../state/adhkar_session_store.dart';
 import '../utils/adhkar_formatters.dart';
 import '../../../../shared/widgets/app_page_chrome.dart';
+import '../../../../shared/widgets/hafs_text.dart';
 import '../widgets/adhkar_counter_dial.dart';
 import '../widgets/adhkar_unknown_page.dart';
 
@@ -394,7 +395,7 @@ class _DhikrTextCardState extends State<_DhikrTextCard> {
       radius: 20,
       child: Column(
         children: [
-          Text(
+          HafsText(
             widget.title,
             textAlign: TextAlign.center,
             style: theme.textTheme.labelMedium?.copyWith(
@@ -403,7 +404,7 @@ class _DhikrTextCardState extends State<_DhikrTextCard> {
             ),
           ),
           const SizedBox(height: 16),
-          Text(
+          HafsText(
             widget.text,
             textAlign: TextAlign.center,
             textDirection: TextDirection.rtl,
@@ -417,7 +418,7 @@ class _DhikrTextCardState extends State<_DhikrTextCard> {
           const SizedBox(height: 20),
           Divider(color: colors.border, height: 1),
           const SizedBox(height: 14),
-          Text(
+          HafsText(
             widget.source,
             textAlign: TextAlign.center,
             style: theme.textTheme.labelSmall?.copyWith(
@@ -426,7 +427,7 @@ class _DhikrTextCardState extends State<_DhikrTextCard> {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
+          HafsText(
             'التكرار المطلوب: ${arabicDigits(widget.target)} مرات',
             textAlign: TextAlign.center,
             style: theme.textTheme.labelLarge?.copyWith(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/dhikr.dart';
 import '../utils/adhkar_formatters.dart';
 import '../../../../shared/widgets/app_page_chrome.dart';
+import '../../../../shared/widgets/hafs_text.dart';
 
 class AdhkarDhikrTile extends StatelessWidget {
   const AdhkarDhikrTile({
@@ -43,7 +44,7 @@ class AdhkarDhikrTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                HafsText(
                   dhikr.title,
                   textAlign: TextAlign.start,
                   style: theme.textTheme.titleSmall?.copyWith(

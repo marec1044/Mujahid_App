@@ -6,6 +6,7 @@ import 'package:mujahid/app/router/app_routes.dart';
 import 'package:mujahid/app/theme/app_colors.dart';
 import 'package:mujahid/features/onboarding/data/onboarding_content.dart';
 import 'package:mujahid/features/onboarding/presentation/widgets/splash_decoration.dart';
+import 'package:mujahid/shared/widgets/mujahid_app_logo.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
@@ -119,13 +120,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
           child: Column(
             children: [
               const SizedBox(height: 12),
-              Image.asset(
-                'assets/images/features/auth/logo_text.png',
-                width: 76,
-                height: 76,
-                fit: BoxFit.contain,
-              ),
-              const SizedBox(height: 16),
+              const MujahidAppLogo(size: 68),
+              const SizedBox(height: 12),
               Text(
                 page.title,
                 textAlign: TextAlign.center,
