@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/app_assets.dart';
 import '../../app/theme/app_colors.dart';
 
-/// The app's launcher mark clipped to the rounded-square app icon shape,
-/// optionally followed by the "Mujahid" wordmark.
+/// The transparent Mujahid emblem, optionally followed by the "Mujahid"
+/// wordmark.
 class MujahidAppLogo extends StatelessWidget {
   const MujahidAppLogo({
     super.key,
@@ -21,15 +22,11 @@ class MujahidAppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mark = ClipRRect(
-      borderRadius: BorderRadius.circular(size * 0.235),
-      child: Image.asset(
-        AppAssets.appIcon,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        semanticLabel: semanticLabel,
-      ),
+    final mark = SvgPicture.asset(
+      AppAssets.logoRiver,
+      width: size,
+      height: size,
+      semanticsLabel: semanticLabel,
     );
 
     if (!showWordmark) return mark;
