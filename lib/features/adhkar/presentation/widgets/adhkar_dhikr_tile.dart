@@ -4,6 +4,7 @@ import '../../domain/entities/dhikr.dart';
 import '../utils/adhkar_formatters.dart';
 import '../../../../shared/widgets/app_page_chrome.dart';
 import '../../../../shared/utils/arabic_text_formatters.dart';
+import '../../../../shared/widgets/hafs_text.dart';
 
 class AdhkarDhikrTile extends StatelessWidget {
   const AdhkarDhikrTile({
@@ -44,7 +45,7 @@ class AdhkarDhikrTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                HafsText(
                   normalizeUthmaniSukun(dhikr.title),
                   textAlign: TextAlign.right,
                   textDirection: TextDirection.rtl,

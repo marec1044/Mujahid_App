@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/widgets/hafs_text.dart';
 import '../../domain/entities/quran_ayah.dart';
 import '../../domain/repositories/quran_repository.dart';
 
@@ -46,7 +47,7 @@ class QuranDemoWidget extends StatelessWidget {
             final ayah = ayahs[index];
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(
+              child: HafsText(
                 ayah.text,
                 textDirection: TextDirection.rtl,
                 textAlign: TextAlign.center,

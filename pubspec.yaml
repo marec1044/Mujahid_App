@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   shared_preferences: ^2.3.3
+  adhan: ^2.0.0+1
   adhan_dart: ^2.0.2
   geolocator: ^14.1.2
   flutter_compass: ^0.8.1
@@ -63,6 +64,9 @@ flutter:
     - family: Cairo
       fonts:
         - asset: assets/fonts/Cairo-Variable.ttf
+    - family: KFGQPCUthmanicHafs
+      fonts:
+        - asset: assets/fonts/KFGQPC-Uthmanic-Hafs.ttf
     - family: QuranUthmani
       fonts:
         - asset: assets/fonts/KFGQPC-Hafs-V30.ttf
@@ -73,9 +77,6 @@ flutter:
     - assets/data/adhkar.json
     - assets/data/quran_uthmani.json
     - assets/data/hadith.sqlite
-    - assets/data/egypt_mosques.json
-    - assets/data/egypt_map/
-    - assets/data/openfreemap_mujahid_style.json
     - assets/fonts/
     - assets/icons/
     - assets/images/

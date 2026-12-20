@@ -14,6 +14,9 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.TypefaceSpan
 import android.util.Log
 import android.view.Gravity
 import android.view.MotionEvent
@@ -314,13 +317,26 @@ class FloatingDhikrService : Service() {
         setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1), GREEN_BORDER)
     }
 
-    private fun formatDhikrText(text: String): String {
+    private fun formatDhikrText(text: String): CharSequence {
         val normalized = text
             .replace('\u06DF', '\u0652')
             .replace('\u00A0', ' ')
-        return PUNCTUATION_SPACING.replace(normalized) { match ->
+        val collapsed = PUNCTUATION_SPACING.replace(normalized) { match ->
             match.groupValues[1]
         }.trim()
+        // Hafs is a Quranic font: it draws the Arabic comma and semicolon as
+        // rosette markers (the same shape as an ayah end). Draw those two
+        // characters with the system font while the rest keeps Hafs.
+        val styled = SpannableString(collapsed)
+        for (match in UI_PUNCTUATION.findAll(collapsed)) {
+            styled.setSpan(
+                TypefaceSpan("sans-serif"),
+                match.range.first,
+                match.range.last + 1,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
+        return styled
     }
 
     private fun foregroundNotification(): Notification {
@@ -392,6 +408,7 @@ class FloatingDhikrService : Service() {
         private const val UTHMANI_FONT_ASSET =
             "flutter_assets/assets/fonts/KFGQPC-Hafs-V30.ttf"
         private val PUNCTUATION_SPACING = Regex("\\s+([،؛:,.!?؟۔ۖۗۘۙۚۛۜ۞۩۝])")
+        private val UI_PUNCTUATION = Regex("[،؛]")
         private var isActive = false
 
         fun isRunning(): Boolean = isActive

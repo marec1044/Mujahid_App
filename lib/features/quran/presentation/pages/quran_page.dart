@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/mujahid_fonts.dart';
 import '../../../../app/theme/theme_controller.dart';
 import '../../../../shared/utils/arabic_text_formatters.dart';
 import '../../data/repositories/tanzil_quran_repository.dart';
@@ -24,6 +25,7 @@ import '../../../intelligent_reminders/domain/use_cases/record_routine_completio
 import '../state/quran_wird_store.dart';
 import '../state/quran_progress_store.dart';
 import '../../quran_attribution.dart';
+import '../../../../shared/widgets/hafs_text.dart';
 import '../../../../shared/widgets/mujahid_bottom_navigation_bar.dart';
 
 const _surahNames = <String>[
@@ -2509,12 +2511,18 @@ class _QuranPageState extends State<QuranPage> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                SelectableText(
-                  normalizeUthmaniSukun(verse.text),
+                SelectableText.rich(
+                  TextSpan(
+                    children: hafsSpans(
+                      normalizeUthmaniSukun(verse.text),
+                      TextStyle(fontSize: _fontSize, height: 1.9),
+                    ),
+                  ),
                   textDirection: TextDirection.rtl,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: 'QuranUthmani',
+                    fontFamily: MujahidFonts.hafs,
+                    fontFamilyFallback: MujahidFonts.hafsFallback,
                     fontSize: _fontSize,
                     height: 1.9,
                   ),
@@ -2714,7 +2722,11 @@ class _QuranPageState extends State<QuranPage> {
                       Icons.replay_circle_filled_outlined,
                       color: AppColors.primary,
                     ),
-                    title: Text(verse?.text ?? 'مرجع آية محفوظة'),
+                    title: HafsText(
+                      verse?.text ?? 'مرجع آية محفوظة',
+                      textDirection: TextDirection.rtl,
+                      style: const TextStyle(fontSize: 16, height: 1.7),
+                    ),
                     subtitle: Text(
                       verse == null
                           ? key
@@ -2743,7 +2755,11 @@ class _QuranPageState extends State<QuranPage> {
                       Icons.check_circle_outline_rounded,
                       color: AppColors.primary,
                     ),
-                    title: Text(verse?.text ?? 'مرجع آية محفوظة'),
+                    title: HafsText(
+                      verse?.text ?? 'مرجع آية محفوظة',
+                      textDirection: TextDirection.rtl,
+                      style: const TextStyle(fontSize: 16, height: 1.7),
+                    ),
                     subtitle: Text(
                       verse == null
                           ? key
@@ -2943,11 +2959,10 @@ class _QuranPageState extends State<QuranPage> {
         );
       }
       if (verse.number == 1 && verse.bismillah != null) {
-        spans.add(
-          TextSpan(
-            text: '${normalizeUthmaniSukun(verse.bismillah!)}\n',
-            style: TextStyle(
-              fontFamily: 'QuranUthmani',
+        spans.addAll(
+          hafsSpans(
+            '${normalizeUthmaniSukun(verse.bismillah!)}\n',
+            TextStyle(
               fontSize: _fontSize * .82,
               height: 1.75,
               color: colors.onSurface,
@@ -2957,22 +2972,23 @@ class _QuranPageState extends State<QuranPage> {
       }
       spans.add(
         TextSpan(
-          text: _displayVerseText(verse),
           recognizer: _verseTapRecognizers.putIfAbsent(
             _verseKey(verse),
             () =>
                 TapGestureRecognizer()..onTap = () => _openVerseActions(verse),
           ),
-          style: TextStyle(
-            fontFamily: 'QuranUthmani',
-            fontSize: _fontSize,
-            height: 1.75,
-            color: colors.onSurface,
-            backgroundColor:
-                _favorites.contains(_verseKey(verse)) ||
-                    _selectedVerseKey == _verseKey(verse)
-                ? AppColors.gold.withValues(alpha: .18)
-                : null,
+          children: hafsSpans(
+            _displayVerseText(verse),
+            TextStyle(
+              fontSize: _fontSize,
+              height: 1.75,
+              color: colors.onSurface,
+              backgroundColor:
+                  _favorites.contains(_verseKey(verse)) ||
+                      _selectedVerseKey == _verseKey(verse)
+                  ? AppColors.gold.withValues(alpha: .18)
+                  : null,
+            ),
           ),
         ),
       );
@@ -2997,7 +3013,8 @@ class _QuranPageState extends State<QuranPage> {
           TextSpan(children: spans),
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontFamily: 'QuranUthmani',
+            fontFamily: MujahidFonts.hafs,
+            fontFamilyFallback: MujahidFonts.hafsFallback,
             fontSize: _fontSize,
             height: 1.75,
             color: colors.onSurface,
@@ -3040,12 +3057,11 @@ class _QuranPageState extends State<QuranPage> {
               if (verse.number == 1 && verse.bismillah != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
+                  child: HafsText(
                     normalizeUthmaniSukun(verse.bismillah!),
                     textAlign: TextAlign.center,
                     textDirection: TextDirection.rtl,
                     style: TextStyle(
-                      fontFamily: 'QuranUthmani',
                       fontSize: _fontSize * .86,
                       height: 1.7,
                       color: colors.onSurface,
@@ -3060,12 +3076,11 @@ class _QuranPageState extends State<QuranPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Text(
+                      child: HafsText(
                         _displayVerseText(verse),
                         textDirection: TextDirection.rtl,
                         textAlign: TextAlign.justify,
                         style: TextStyle(
-                          fontFamily: 'QuranUthmani',
                           fontSize: _fontSize,
                           height: 1.75,
                           color: colors.onSurface,
@@ -3782,16 +3797,12 @@ class _QuranPageState extends State<QuranPage> {
                     itemBuilder: (context, index) {
                       final verse = _searchResults[index];
                       return ListTile(
-                        title: Text(
+                        title: HafsText(
                           normalizeUthmaniSukun(verse.text),
                           textDirection: TextDirection.rtl,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'QuranUthmani',
-                            fontSize: 18,
-                            height: 1.8,
-                          ),
+                          style: const TextStyle(fontSize: 18, height: 1.8),
                         ),
                         subtitle: Text(
                           '${_surahName(verse.surah)} • الآية ${_toArabic(verse.number)}',

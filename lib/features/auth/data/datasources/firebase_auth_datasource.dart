@@ -1,23 +1,70 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:mujahid/core/firebase/google_auth_config.dart';
 import 'package:mujahid/features/auth/domain/exceptions/auth_exception.dart';
 
 class FirebaseAuthDataSource {
   FirebaseAuthDataSource({
     required this.firebaseAuth,
     required this.googleSignIn,
-  });
+    String? serverClientId,
+  }) : serverClientId =
+           serverClientId ?? GoogleAuthConfig.defaultServerClientId;
 
   final FirebaseAuth firebaseAuth;
   final GoogleSignIn googleSignIn;
 
-  bool _googleSignInInitialized = false;
+  /// Android's Credential Manager server client ID (the web OAuth client).
+  final String? serverClientId;
 
-  Future<void> _ensureGoogleSignInInitialized() async {
-    if (!_googleSignInInitialized) {
-      await googleSignIn.initialize();
-      _googleSignInInitialized = true;
+  /// `GoogleSignIn.initialize` must run once per instance, but every page and
+  /// DI factory creates its own [FirebaseAuthDataSource] around the shared
+  /// [GoogleSignIn.instance]. Cache the in-flight/completed initialization by
+  /// instance so it is never called twice, even across logout/login cycles.
+  static final Map<GoogleSignIn, Future<void>> _googleSignInInitializations =
+      Map<GoogleSignIn, Future<void>>.identity();
+
+  Future<void> _ensureGoogleSignInInitialized() {
+    return _googleSignInInitializations.putIfAbsent(
+      googleSignIn,
+      _initializeGoogleSignInOnce,
+    );
+  }
+
+  Future<void> _initializeGoogleSignInOnce() async {
+    try {
+      await _initializeGoogleSignIn();
+    } catch (_) {
+      // A failed initialization must not poison future retry attempts.
+      _googleSignInInitializations.remove(googleSignIn);
+      rethrow;
+    }
+  }
+
+  Future<void> _initializeGoogleSignIn() async {
+    final configuredServerClientId = serverClientId;
+    final androidServerClientId =
+        GoogleAuthConfig.usesServerClientId &&
+            configuredServerClientId != null &&
+            configuredServerClientId.isNotEmpty
+        ? configuredServerClientId
+        : null;
+    try {
+      await googleSignIn.initialize(serverClientId: androidServerClientId);
+    } on GoogleSignInException catch (e) {
+      debugPrint(
+        'GoogleSignIn initialize failed (${e.code}): ${e.description}',
+      );
+      throw _mapGoogleSignInException(e);
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Unexpected GoogleSignIn initialize failure: $error\n$stackTrace',
+      );
+      throw const UnknownAuthException(
+        code: 'google-sign-in-initialization-failed',
+        message: 'تعذر تهيئة تسجيل الدخول عبر جوجل، حاول مرة أخرى',
+      );
     }
   }
 
@@ -49,58 +96,54 @@ class FirebaseAuthDataSource {
     }
   }
 
-  Future<UserCredential?> loginWithGoogle() async {
+  Future<UserCredential> loginWithGoogle() async {
+    await _ensureGoogleSignInInitialized();
+
+    final GoogleSignInAccount googleUser;
     try {
-      await _ensureGoogleSignInInitialized();
-
-      final GoogleSignInAccount googleUser =
-          await googleSignIn.authenticate();
-
-      final GoogleSignInAuthentication googleAuth = googleUser.authentication;
-      final String? idToken = googleAuth.idToken;
-
-      if (idToken == null || idToken.isEmpty) {
-        throw const UnknownAuthException(message: 'رمز المصادقة غير متوفر');
-      }
-
-      final OAuthCredential credential = GoogleAuthProvider.credential(
-        idToken: idToken,
-      );
-
-      return await firebaseAuth.signInWithCredential(credential);
+      googleUser = await googleSignIn.authenticate();
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) {
-        return null; // User cancelled — not an authentication error
-      }
-      // Debug only: exception codes/descriptions, never tokens or credentials.
-      debugPrint('GoogleSignInException (${e.code}): ${e.description}');
-      switch (e.code) {
-        case GoogleSignInExceptionCode.clientConfigurationError:
-          throw const UnknownAuthException(
-            message:
-                'إعداد تسجيل الدخول عبر جوجل غير مكتمل في Firebase، راجع إعدادات المشروع',
-          );
-        case GoogleSignInExceptionCode.providerConfigurationError:
-          throw const UnknownAuthException(
-            message: 'خدمة جوجل غير متاحة على هذا الجهاز، تأكد من Google Play Services',
-          );
-        case GoogleSignInExceptionCode.uiUnavailable:
-        case GoogleSignInExceptionCode.interrupted:
-          throw const UnknownAuthException(
-            message: 'تعذر عرض نافذة تسجيل الدخول، حاول مرة أخرى',
-          );
-        default:
-          throw const UnknownAuthException(
-            message: 'فشل تسجيل الدخول عبر جوجل',
-          );
-      }
-    } on FirebaseAuthException catch (e) {
-      throw mapFirebaseAuthException(e);
-    } on Exception {
-      // Never swallow unexpected errors silently — surface a message and
-      // keep the underlying failure visible while debugging.
-      debugPrint('Unexpected Google Sign-In failure');
+      // Never treat every failure as a silent cancellation: Android's
+      // Credential Manager reports some configuration errors as "canceled"
+      // after the account chooser closes, so surface it to the caller.
+      debugPrint(
+        'GoogleSignIn authenticate failed (${e.code}): ${e.description}',
+      );
+      throw _mapGoogleSignInException(e);
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Unexpected Google Sign-In authenticate failure: '
+        '$error\n$stackTrace',
+      );
       throw const UnknownAuthException(
+        code: 'google-sign-in-failed',
+        message: 'فشل تسجيل الدخول عبر جوجل',
+      );
+    }
+
+    final String? idToken = googleUser.authentication.idToken;
+    if (idToken == null || idToken.isEmpty) {
+      throw const UnknownAuthException(
+        code: 'google-id-token-missing',
+        message: 'تعذر الحصول على رمز التحقق من حساب جوجل، حاول مرة أخرى',
+      );
+    }
+
+    final OAuthCredential credential = GoogleAuthProvider.credential(
+      idToken: idToken,
+    );
+
+    try {
+      return await firebaseAuth.signInWithCredential(credential);
+    } on FirebaseAuthException catch (e) {
+      debugPrint('Firebase Google sign-in failed (${e.code}): ${e.message}');
+      throw mapFirebaseAuthException(e);
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Unexpected Firebase Google sign-in failure: $error\n$stackTrace',
+      );
+      throw const UnknownAuthException(
+        code: 'google-sign-in-failed',
         message: 'فشل تسجيل الدخول عبر جوجل',
       );
     }
@@ -115,9 +158,17 @@ class FirebaseAuthDataSource {
   }
 
   Future<void> logout() async {
-    await googleSignIn.signOut();
-    await firebaseAuth.signOut();
-    _googleSignInInitialized = false;
+    try {
+      // Sign-out uses the same already-initialized GoogleSignIn singleton;
+      // never reset initialization after logging out.
+      await _ensureGoogleSignInInitialized();
+      await googleSignIn.signOut();
+    } catch (error) {
+      // Always clear the Firebase session even if Google sign-out fails.
+      debugPrint('Google sign-out failed: $error');
+    } finally {
+      await firebaseAuth.signOut();
+    }
   }
 
   Stream<User?> authStateChanges() {
@@ -125,6 +176,45 @@ class FirebaseAuthDataSource {
   }
 
   User? get currentUser => firebaseAuth.currentUser;
+}
+
+AuthException _mapGoogleSignInException(GoogleSignInException e) {
+  switch (e.code) {
+    case GoogleSignInExceptionCode.canceled:
+      return const UserCancelledException(
+        code: 'google-sign-in-canceled',
+        message:
+            'لم يكتمل تسجيل الدخول عبر جوجل. إن اخترت حسابًا ولم يتم الدخول فتحقق من إعدادات خدمة Google Sign-In.',
+      );
+    case GoogleSignInExceptionCode.clientConfigurationError:
+      return const UnknownAuthException(
+        code: 'google-sign-in-client-configuration',
+        message:
+            'إعداد تسجيل الدخول عبر جوجل غير مكتمل في Firebase، راجع إعدادات المشروع',
+      );
+    case GoogleSignInExceptionCode.providerConfigurationError:
+      return const UnknownAuthException(
+        code: 'google-sign-in-provider-configuration',
+        message:
+            'خدمة جوجل غير متاحة على هذا الجهاز، تأكد من Google Play Services',
+      );
+    case GoogleSignInExceptionCode.uiUnavailable:
+    case GoogleSignInExceptionCode.interrupted:
+      return const UnknownAuthException(
+        code: 'google-sign-in-ui-unavailable',
+        message: 'تعذر عرض نافذة تسجيل الدخول، حاول مرة أخرى',
+      );
+    case GoogleSignInExceptionCode.userMismatch:
+      return const UnknownAuthException(
+        code: 'google-sign-in-user-mismatch',
+        message: 'الحساب المختار لا يطابق الجلسة الحالية، حاول مرة أخرى',
+      );
+    case GoogleSignInExceptionCode.unknownError:
+      return const UnknownAuthException(
+        code: 'google-sign-in-unknown',
+        message: 'فشل تسجيل الدخول عبر جوجل',
+      );
+  }
 }
 
 AuthException mapFirebaseAuthException(Object error) {
@@ -171,9 +261,6 @@ AuthException mapFirebaseAuthException(Object error) {
         message: 'يلزم تسجيل الدخول مرة أخرى لإتمام هذه العملية',
       );
     default:
-      return UnknownAuthException(
-        code: code,
-        message: 'حدث خطأ غير معروف',
-      );
+      return UnknownAuthException(code: code, message: 'حدث خطأ غير معروف');
   }
 }

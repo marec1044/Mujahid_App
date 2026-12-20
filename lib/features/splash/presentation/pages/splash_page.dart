@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/app_assets.dart';
 import '../../../../app/app_bootstrap.dart';
 import '../../../../app/router/app_routes.dart';
 
@@ -144,7 +145,7 @@ class _SplashPageState extends State<SplashPage>
                                     );
                                   },
                                   child: SvgPicture.asset(
-                                    'assets/images/app/logo-river.svg',
+                                    AppAssets.logoRiver,
                                     width: markSize * 0.93,
                                     height: markSize * 0.93,
                                     semanticsLabel: 'شعار مُجاهد',

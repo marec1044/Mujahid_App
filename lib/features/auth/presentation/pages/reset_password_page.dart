@@ -8,6 +8,7 @@ import 'package:mujahid/features/auth/data/repositories/auth_repository_impl.dar
 import 'package:mujahid/features/auth/domain/exceptions/auth_exception.dart';
 import 'package:mujahid/features/auth/domain/validators/auth_validator.dart';
 import 'package:mujahid/features/onboarding/presentation/widgets/splash_decoration.dart';
+import 'package:mujahid/shared/widgets/mujahid_app_logo.dart';
 
 class ResetPasswordPage extends StatefulWidget {
   const ResetPasswordPage({super.key});
@@ -71,9 +72,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       debugPrint('Password reset error: $e');
       if (!mounted) return;
       setState(() {
-        _globalError = e is AuthException
-            ? e.message
-            : 'حدث خطأ غير معروف';
+        _globalError = e is AuthException ? e.message : 'حدث خطأ غير معروف';
       });
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -109,12 +108,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               ),
               const SizedBox(height: 10),
               // Logo
-              Image.asset(
-                'assets/images/features/auth/logo_text.png',
-                width: 110,
-                height: 110,
-              ),
-              const SizedBox(height: 24),
+              const MujahidAppLogo(size: 108),
+              const SizedBox(height: 20),
               // Title
               const Text(
                 'استعادة كلمة المرور',
@@ -179,17 +174,11 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: AppColors.border,
-                        width: 1,
-                      ),
+                      borderSide: BorderSide(color: AppColors.border, width: 1),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: AppColors.border,
-                        width: 1,
-                      ),
+                      borderSide: BorderSide(color: AppColors.border, width: 1),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -203,11 +192,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               ),
               if (_emailError != null)
                 Padding(
-                  padding: const EdgeInsets.only(
-                    top: 6,
-                    left: 24,
-                    right: 24,
-                  ),
+                  padding: const EdgeInsets.only(top: 6, left: 24, right: 24),
                   child: Align(
                     alignment: Alignment.centerRight,
                     child: Text(
@@ -264,11 +249,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               ),
               if (_successMessage != null || _globalError != null)
                 Padding(
-                  padding: const EdgeInsets.only(
-                    top: 16,
-                    left: 24,
-                    right: 24,
-                  ),
+                  padding: const EdgeInsets.only(top: 16, left: 24, right: 24),
                   child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),

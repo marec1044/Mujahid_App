@@ -1,4 +1,5 @@
 abstract final class AppAssets {
+  static const logoRiver = 'assets/images/app/logo-river.svg';
   static const logoEmblem = 'assets/images/app/logo_emblem.png';
   static const quranLogo = 'assets/images/features/home/quran_logo.png';
   static const adhkarPattern = 'assets/images/app/adhkar_pattern.png';

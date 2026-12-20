@@ -7,6 +7,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../shared/utils/arabic_digits.dart';
 import '../../../../shared/utils/arabic_text_formatters.dart';
 import '../../../../shared/widgets/app_page_chrome.dart';
+import '../../../../shared/widgets/hafs_text.dart';
 import '../../data/repositories/hadith_repository_provider.dart';
 import '../../domain/entities/hadith.dart';
 
@@ -153,7 +154,7 @@ class _HadithDetailPageState extends State<HadithDetailPage> {
                 const SizedBox(height: 20),
                 Divider(color: colors.border, height: 1),
                 const SizedBox(height: 18),
-                Text(
+                HafsText(
                   normalizeUthmaniSukun(h.text),
                   textDirection: TextDirection.rtl,
                   textAlign: TextAlign.right,
