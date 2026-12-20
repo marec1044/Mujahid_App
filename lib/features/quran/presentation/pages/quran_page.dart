@@ -21,6 +21,7 @@ import '../../data/services/quran_recitation_catalog.dart';
 import '../../data/services/quran_recitation_matcher.dart';
 import '../../../intelligent_reminders/domain/use_cases/record_routine_completion.dart';
 import '../state/quran_wird_store.dart';
+import '../../../../shared/widgets/hafs_text.dart';
 import '../../../../shared/widgets/mujahid_bottom_navigation_bar.dart';
 
 const _surahNames = <String>[
@@ -2391,15 +2392,10 @@ class _QuranPageState extends State<QuranPage> {
                       Icons.replay_circle_filled_outlined,
                       color: AppColors.primary,
                     ),
-                    title: Text(
+                    title: HafsText(
                       verse?.text ?? 'مرجع آية محفوظة',
                       textDirection: TextDirection.rtl,
-                      style: const TextStyle(
-                        fontFamily: MujahidFonts.hafs,
-                        fontFamilyFallback: MujahidFonts.hafsFallback,
-                        fontSize: 16,
-                        height: 1.7,
-                      ),
+                      style: const TextStyle(fontSize: 16, height: 1.7),
                     ),
                     subtitle: Text(
                       verse == null
@@ -2429,15 +2425,10 @@ class _QuranPageState extends State<QuranPage> {
                       Icons.check_circle_outline_rounded,
                       color: AppColors.primary,
                     ),
-                    title: Text(
+                    title: HafsText(
                       verse?.text ?? 'مرجع آية محفوظة',
                       textDirection: TextDirection.rtl,
-                      style: const TextStyle(
-                        fontFamily: MujahidFonts.hafs,
-                        fontFamilyFallback: MujahidFonts.hafsFallback,
-                        fontSize: 16,
-                        height: 1.7,
-                      ),
+                      style: const TextStyle(fontSize: 16, height: 1.7),
                     ),
                     subtitle: Text(
                       verse == null
@@ -2677,12 +2668,10 @@ class _QuranPageState extends State<QuranPage> {
         );
       }
       if (verse.number == 1 && verse.bismillah != null) {
-        spans.add(
-          TextSpan(
-            text: '${verse.bismillah}\n',
-            style: TextStyle(
-              fontFamily: MujahidFonts.hafs,
-              fontFamilyFallback: MujahidFonts.hafsFallback,
+        spans.addAll(
+          hafsSpans(
+            '${verse.bismillah}\n',
+            TextStyle(
               fontSize: _fontSize * .82,
               height: 1.9,
               color: colors.onSurface,
@@ -2692,23 +2681,23 @@ class _QuranPageState extends State<QuranPage> {
       }
       spans.add(
         TextSpan(
-          text: _displayVerseText(verse),
           recognizer: _verseTapRecognizers.putIfAbsent(
             _verseKey(verse),
             () =>
                 TapGestureRecognizer()..onTap = () => _openVerseActions(verse),
           ),
-          style: TextStyle(
-            fontFamily: MujahidFonts.hafs,
-            fontFamilyFallback: MujahidFonts.hafsFallback,
-            fontSize: _fontSize,
-            height: 2,
-            color: colors.onSurface,
-            backgroundColor:
-                _favorites.contains(_verseKey(verse)) ||
-                    _selectedVerseKey == _verseKey(verse)
-                ? AppColors.gold.withValues(alpha: .18)
-                : null,
+          children: hafsSpans(
+            _displayVerseText(verse),
+            TextStyle(
+              fontSize: _fontSize,
+              height: 2,
+              color: colors.onSurface,
+              backgroundColor:
+                  _favorites.contains(_verseKey(verse)) ||
+                      _selectedVerseKey == _verseKey(verse)
+                  ? AppColors.gold.withValues(alpha: .18)
+                  : null,
+            ),
           ),
         ),
       );
@@ -2778,13 +2767,11 @@ class _QuranPageState extends State<QuranPage> {
               if (verse.number == 1 && verse.bismillah != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
+                  child: HafsText(
                     verse.bismillah!,
                     textAlign: TextAlign.center,
                     textDirection: TextDirection.rtl,
                     style: TextStyle(
-                      fontFamily: MujahidFonts.hafs,
-                      fontFamilyFallback: MujahidFonts.hafsFallback,
                       fontSize: _fontSize * .86,
                       height: 1.8,
                       color: colors.onSurface,
@@ -2799,13 +2786,11 @@ class _QuranPageState extends State<QuranPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Text(
+                      child: HafsText(
                         _displayVerseText(verse),
                         textDirection: TextDirection.rtl,
                         textAlign: TextAlign.justify,
                         style: TextStyle(
-                          fontFamily: MujahidFonts.hafs,
-                          fontFamilyFallback: MujahidFonts.hafsFallback,
                           fontSize: _fontSize,
                           height: 2,
                           color: colors.onSurface,
@@ -3549,17 +3534,12 @@ class _QuranPageState extends State<QuranPage> {
                     itemBuilder: (context, index) {
                       final verse = _searchResults[index];
                       return ListTile(
-                        title: Text(
+                        title: HafsText(
                           verse.text,
                           textDirection: TextDirection.rtl,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: MujahidFonts.hafs,
-                            fontFamilyFallback: MujahidFonts.hafsFallback,
-                            fontSize: 18,
-                            height: 1.8,
-                          ),
+                          style: const TextStyle(fontSize: 18, height: 1.8),
                         ),
                         subtitle: Text(
                           '${_surahName(verse.surah)} • الآية ${_toArabic(verse.number)}',
