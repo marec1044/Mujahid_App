@@ -10,12 +10,13 @@ dependencies:
   flutter:
     sdk: flutter
   shared_preferences: ^2.3.3
-  adhan_dart: ^2.0.2
   adhan: ^2.0.0+1
+  adhan_dart: ^2.0.2
   geolocator: ^14.1.2
   flutter_compass: ^0.8.1
   xml: ^6.6.1
   http: ^1.6.0
+  archive: ^4.6.0
   audioplayers: ^6.7.1
   vibration: ^3.2.1
   flutter_local_notifications: ^22.3.3
@@ -29,9 +30,9 @@ dependencies:
   firebase_auth: ^7.0.1
   google_sign_in: ^7.2.0
   drift: ^2.34.4
+  sqlite3: ^3.5.2
   path: ^1.9.1
   path_provider: ^2.1.6
-  sqlite3: ^3.5.2
   sqlite3_flutter_libs: ^0.6.0+eol
   cloud_firestore: ^7.1.0
   share_plus: ^13.3.1
@@ -39,6 +40,10 @@ dependencies:
   cloud_functions: ^7.0.1
   hijri: 3.0.1
   flutter_timezone: ^5.1.1
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
+  url_launcher: ^6.3.3
+  maplibre_gl: 0.27.1
 
 dev_dependencies:
   flutter_test:
@@ -52,19 +57,20 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
-    - family: Cairo
-      fonts:
-        - asset: assets/fonts/Cairo-Variable.ttf
-          weight: 200
-        - asset: assets/fonts/Cairo-Variable.ttf
-          weight: 700
     - family: IBMPlexSansArabic
       fonts:
         - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
           weight: 400
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-Variable.ttf
     - family: KFGQPCUthmanicHafs
       fonts:
         - asset: assets/fonts/KFGQPC-Uthmanic-Hafs.ttf
+    - family: QuranUthmani
+      fonts:
+        - asset: assets/fonts/KFGQPC-Hafs-V30.ttf
+          weight: 400
   assets:
     - assets/
     - assets/animations/
@@ -88,6 +94,7 @@ flutter:
     - assets/images/features/prayer/
     - assets/images/features/qibla/
     - assets/audio/adhan/
+    - assets/audio/adhan/voices/
     - assets/audio/qibla_aligned.wav
     - assets/images/features/privacy/
     - assets/images/features/quran/

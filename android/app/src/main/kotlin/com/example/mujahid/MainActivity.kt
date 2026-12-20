@@ -47,6 +47,7 @@ class MainActivity : FlutterActivity() {
     private var speechRecognizer: SpeechRecognizer? = null
     private var pendingRecitationPermissionResult: MethodChannel.Result? = null
     private var recognitionLocale = "ar-EG"
+    private var recognitionBiasingStrings = arrayListOf<String>()
     private var keepListening = false
     private val restartRecognition = Runnable { startRecognitionSession() }
 
@@ -63,10 +64,25 @@ class MainActivity : FlutterActivity() {
                 try {
                     when (call.method) {
                         "configure" -> {
-                            AdhkarReminderScheduler.configure(this, call.arguments as? Map<*, *> ?: emptyMap<Any, Any>())
+                            val values = call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()
+                            AdhkarReminderScheduler.configure(this, values)
+                            FloatingDhikrService.syncGeneralSchedule(
+                                this,
+                                values["generalEnabled"] == true,
+                                (values["intervalMinutes"] as? Number)?.toInt() ?: 60,
+                            )
                             result.success(true)
                         }
-                        "restore" -> { AdhkarReminderScheduler.restore(this); result.success(true) }
+                        "restore" -> {
+                            AdhkarReminderScheduler.restore(this)
+                            val preferences = getSharedPreferences("adhkar_native_schedule", MODE_PRIVATE)
+                            FloatingDhikrService.syncGeneralSchedule(
+                                this,
+                                preferences.getBoolean("generalEnabled", false),
+                                preferences.getInt("intervalMinutes", 60),
+                            )
+                            result.success(true)
+                        }
                         "getNotificationRoute" -> {
                             result.success(intent.getStringExtra("adhkarNotificationRoute"))
                             intent.removeExtra("adhkarNotificationRoute")
@@ -75,6 +91,60 @@ class MainActivity : FlutterActivity() {
                     }
                 } catch (error: Exception) { result.error("ADHKAR_SCHEDULE_FAILED", error.message, null) }
             }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.example.mujahid/floating_adhkar",
+        ).setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "hasOverlayPermission" -> result.success(SettingsAccess.canDrawOverlays(this))
+                    "isRunning" -> result.success(FloatingDhikrService.isRunning())
+                    "requestOverlayPermission" -> {
+                        if (!SettingsAccess.canDrawOverlays(this)) {
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:$packageName"),
+                                ),
+                            )
+                        }
+                        result.success(true)
+                    }
+                    "start" -> {
+                        if (!SettingsAccess.canDrawOverlays(this)) {
+                            result.error("OVERLAY_PERMISSION_REQUIRED", "Allow display over other apps first", null)
+                        } else {
+                            val items = call.argument<List<String>>("items")
+                                ?: throw IllegalArgumentException("Missing adhkar list")
+                            val serviceIntent = Intent(this, FloatingDhikrService::class.java).apply {
+                                action = FloatingDhikrService.ACTION_START
+                                putStringArrayListExtra(
+                                    FloatingDhikrService.EXTRA_ITEMS,
+                                    ArrayList(items),
+                                )
+                            }
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                startForegroundService(serviceIntent)
+                            } else {
+                                startService(serviceIntent)
+                            }
+                            result.success(true)
+                        }
+                    }
+                    "stop" -> {
+                        startService(
+                            Intent(this, FloatingDhikrService::class.java).apply {
+                                action = FloatingDhikrService.ACTION_STOP
+                            },
+                        )
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (error: Exception) {
+                result.error("FLOATING_DHIKR_FAILED", error.message, null)
+            }
+        }
         prayerChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "com.example.mujahid/prayer_alarms",
@@ -138,6 +208,11 @@ class MainActivity : FlutterActivity() {
                 "isAvailable" -> result.success(SpeechRecognizer.isRecognitionAvailable(this))
                 "start" -> {
                     recognitionLocale = call.argument<String>("locale") ?: "ar-EG"
+                    recognitionBiasingStrings = ArrayList(
+                        call.argument<ArrayList<String>>("biasingStrings")
+                            .orEmpty()
+                            .take(100),
+                    )
                     if (ContextCompat.checkSelfPermission(
                             this,
                             Manifest.permission.RECORD_AUDIO,
@@ -454,22 +529,13 @@ class MainActivity : FlutterActivity() {
             return
         }
         musicPrefs().edit().putInt("selected_surah", number).apply()
-        Thread {
-            val audioFile = QuranAudioFiles.ensureAvailable(this, number)
-            runOnUiThread {
-                if (audioFile == null) {
-                    result.success(false)
-                } else {
-                    val intent = Intent(this, QuranPlaybackService::class.java).apply {
-                        action = QuranPlaybackService.ACTION_PLAY
-                        putExtra(QuranPlaybackService.EXTRA_SURAH, number)
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
-                    else startService(intent)
-                    result.success(true)
-                }
-            }
-        }.start()
+        val intent = Intent(this, QuranPlaybackService::class.java).apply {
+            action = QuranPlaybackService.ACTION_PLAY
+            putExtra(QuranPlaybackService.EXTRA_SURAH, number)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
+        else startService(intent)
+        result.success(true)
     }
 
     private fun saveMusicAction(source: Intent?) {
@@ -613,7 +679,15 @@ class MainActivity : FlutterActivity() {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, recognitionLocale)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    recognitionBiasingStrings.isNotEmpty()
+                ) {
+                    putStringArrayListExtra(
+                        RecognizerIntent.EXTRA_BIASING_STRINGS,
+                        ArrayList(recognitionBiasingStrings),
+                    )
+                }
             }
             speechRecognizer?.startListening(intent)
         } catch (error: Exception) {

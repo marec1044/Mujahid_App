@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../shared/utils/arabic_digits.dart';
+import '../../../../shared/utils/arabic_text_formatters.dart';
 import '../../../../shared/widgets/app_page_chrome.dart';
 import '../../../../shared/widgets/hafs_text.dart';
 import '../../../../shared/widgets/mujahid_bottom_navigation_bar.dart';
@@ -377,15 +378,17 @@ class _HadithTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 HafsText(
-                  hadith.text,
+                  normalizeUthmaniSukun(hadith.text),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   textDirection: TextDirection.rtl,
+                  textAlign: TextAlign.right,
                   style: theme.textTheme.bodyMedium?.copyWith(
+                    fontFamily: 'QuranUthmani',
                     color: colors.heading,
-                    height: 1.8,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                    height: 1.9,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
                 const SizedBox(height: 8),

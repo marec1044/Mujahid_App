@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../shared/utils/arabic_digits.dart';
+import '../../../../shared/utils/arabic_text_formatters.dart';
 import '../../../../shared/widgets/app_page_chrome.dart';
 import '../../../../shared/widgets/hafs_text.dart';
 import '../../data/repositories/hadith_repository_provider.dart';
@@ -154,13 +155,14 @@ class _HadithDetailPageState extends State<HadithDetailPage> {
                 Divider(color: colors.border, height: 1),
                 const SizedBox(height: 18),
                 HafsText(
-                  h.text,
+                  normalizeUthmaniSukun(h.text),
                   textDirection: TextDirection.rtl,
                   textAlign: TextAlign.right,
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontSize: 17,
-                    height: 2,
-                    fontWeight: FontWeight.w600,
+                    fontFamily: 'QuranUthmani',
+                    fontSize: 17.5,
+                    height: 1.9,
+                    fontWeight: FontWeight.w400,
                     color: colors.heading,
                   ),
                 ),

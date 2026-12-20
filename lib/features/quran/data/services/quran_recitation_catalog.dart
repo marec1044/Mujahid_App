@@ -7,23 +7,20 @@ class QuranReciter {
   Uri audioForSurah(int surah) {
     if (surah < 1 || surah > 114) throw ArgumentError.value(surah, 'surah');
     return Uri.https(
-      'download.quranicaudio.com',
-      '/quran/$path/${surah.toString().padLeft(3, '0')}.mp3',
+      'cdn.mp3quran.net',
+      '/audio/$path/${surah.toString().padLeft(3, '0')}.mp3',
     );
   }
 
   static const verified = <QuranReciter>[
-    QuranReciter(name: 'عبد الرحمن السديس', path: 'abdurrahmaan_as-sudays'),
+    QuranReciter(name: 'عبد الرحمن السديس', path: 'abdulrahman-sudais/r1'),
     QuranReciter(
       name: 'عبد الباسط عبد الصمد – مرتل',
-      path: 'abdul_basit_murattal',
+      path: 'abdulbasit-abdulsamad/r3',
     ),
-    QuranReciter(name: 'مشاري العفاسي', path: 'mishaari_raashid_al_3afaasee'),
-    QuranReciter(
-      name: 'محمود خليل الحصري',
-      path: 'mahmood_khaleel_al-husaree_iza3a',
-    ),
-    QuranReciter(name: 'ماهر المعيقلي', path: 'maher_almu3aiqly/year1440'),
-    QuranReciter(name: 'ياسر الدوسري', path: 'yasser_ad-dussary'),
+    QuranReciter(name: 'مشاري العفاسي', path: 'mishary-alafasy/r1'),
+    QuranReciter(name: 'محمود خليل الحصري', path: 'mahmoud-husary/r1'),
+    QuranReciter(name: 'ماهر المعيقلي', path: 'maher-muaiqly/r1'),
+    QuranReciter(name: 'ياسر الدوسري', path: 'yasser-dosari/r1'),
   ];
 }

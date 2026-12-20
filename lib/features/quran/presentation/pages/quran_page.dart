@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/foundation.dart';
@@ -14,6 +15,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/mujahid_fonts.dart';
 import '../../../../app/theme/theme_controller.dart';
+import '../../../../shared/utils/arabic_text_formatters.dart';
 import '../../data/repositories/tanzil_quran_repository.dart';
 import '../../data/repositories/quranenc_content_repository.dart';
 import '../../data/services/quran_daily_reminder_service.dart';
@@ -21,6 +23,8 @@ import '../../data/services/quran_recitation_catalog.dart';
 import '../../data/services/quran_recitation_matcher.dart';
 import '../../../intelligent_reminders/domain/use_cases/record_routine_completion.dart';
 import '../state/quran_wird_store.dart';
+import '../state/quran_progress_store.dart';
+import '../../quran_attribution.dart';
 import '../../../../shared/widgets/hafs_text.dart';
 import '../../../../shared/widgets/mujahid_bottom_navigation_bar.dart';
 
@@ -165,8 +169,8 @@ class _QuranPageState extends State<QuranPage> {
   static const _memorizationSection = 8;
   static const _bookmarksSection = 9;
   static const _toolsSection = 10;
-  static const _pageKey = 'quran.reader.page';
-  static const _surahKey = 'quran.reader.surah';
+  static const _pageKey = QuranProgressStore.pageKey;
+  static const _surahKey = QuranProgressStore.surahKey;
   static const _fontKey = 'quran.reader.fontSize';
   static const _comfortKey = 'quran.reader.comfort';
   static const _displayPagesKey = 'quran.reader.displayPages';
@@ -202,7 +206,7 @@ class _QuranPageState extends State<QuranPage> {
   int _juz = 1;
   int _hizb = 1;
   int _quarter = 1;
-  double _fontSize = 27;
+  double _fontSize = 22;
   bool _comfort = false;
   bool _displayPages = true;
   bool _loading = true;
@@ -229,6 +233,8 @@ class _QuranPageState extends State<QuranPage> {
   String _surahFilter = '';
   String? _selectedVerseKey;
   final ScrollController _surahScrollController = ScrollController();
+  final PageController _mushafPageController = PageController();
+  Timer? _locationSaveTimer;
   final Map<String, GlobalKey> _verseKeys = {};
   final Map<String, TapGestureRecognizer> _verseTapRecognizers = {};
   late final QuranEncContentRepository _quranEnc =
@@ -244,6 +250,7 @@ class _QuranPageState extends State<QuranPage> {
   bool _audioHasSource = false;
   bool _audioRepeatSurah = false;
   bool _audioControlsExpanded = false;
+  Future<void> _audioChangeFuture = Future<void>.value();
   double _audioRate = 1;
   int _audioSurah = 1;
   Duration _audioPosition = Duration.zero;
@@ -273,6 +280,9 @@ class _QuranPageState extends State<QuranPage> {
   @override
   void dispose() {
     _surahScrollController.dispose();
+    _mushafPageController.dispose();
+    _locationSaveTimer?.cancel();
+    if (!_loading) unawaited(_saveLocation());
     for (final recognizer in _verseTapRecognizers.values) {
       recognizer.dispose();
     }
@@ -308,7 +318,7 @@ class _QuranPageState extends State<QuranPage> {
       final savedRate = prefs.getDouble(_audioRateKey) ?? 1;
       _audioRate = _supportedAudioRates.contains(savedRate) ? savedRate : 1;
       _audioRepeatSurah = prefs.getBool(_audioRepeatSurahKey) ?? false;
-      _fontSize = (prefs.getDouble(_fontKey) ?? 27).clamp(20, 40).toDouble();
+      _fontSize = (prefs.getDouble(_fontKey) ?? 22).clamp(18, 36).toDouble();
       _comfort = prefs.getBool(_comfortKey) ?? false;
       _displayPages = prefs.getBool(_displayPagesKey) ?? true;
       _bookmarks = prefs.getStringList(_bookmarksKey) ?? [];
@@ -386,24 +396,31 @@ class _QuranPageState extends State<QuranPage> {
         }
       }
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_mushafPageController.hasClients) return;
+      _mushafPageController.jumpToPage(_page - 1);
+    });
   }
 
   String _surahName(int number) =>
       _catalog?.surah(number)?.name ?? _surahNames[number - 1];
   Future<void> _saveLocation() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_surahKey, _surah);
-    if (_catalog?.hasStructuredMetadata == true) {
-      await prefs.setInt(_pageKey, _page);
-    }
+    await QuranProgressStore.save(
+      surah: _surah,
+      page: _catalog?.hasStructuredMetadata == true ? _page : null,
+    );
   }
 
-  Future<void> _setPage(int value) async {
+  Future<void> _setPage(int value, {bool fromSwipe = false}) async {
     if (_catalog?.hasStructuredMetadata != true) return;
     final target = value.clamp(1, _catalog?.pages.length ?? 604).toInt();
+    if (target == _page) return;
     final location = _catalog?.locationForPage(target);
+    if (location != null) unawaited(_changeAudioSurah(location.surah));
     setState(() {
       _page = target;
+      _selectedVerseKey = null;
+      _studyVerseKey = null;
       if (location != null) {
         _surah = location.surah;
         _audioSurah = location.surah;
@@ -412,11 +429,60 @@ class _QuranPageState extends State<QuranPage> {
         _quarter = location.quarter;
       }
     });
-    await _saveLocation();
+    if (!fromSwipe) _animateReaderToPage(target);
+    _scheduleLocationSave();
+  }
+
+  Future<void> _changeAudioSurah(int surah) {
+    final target = surah.clamp(1, 114).toInt();
+    if (target == _audioSurah) return _audioChangeFuture;
+    _audioHasSource = false;
+    if (mounted) {
+      setState(() {
+        _audioSurah = target;
+        _audioPlaying = false;
+        _audioLoading = false;
+        _audioPosition = Duration.zero;
+        _audioDuration = Duration.zero;
+      });
+    } else {
+      _audioSurah = target;
+    }
+    final previousChange = _audioChangeFuture;
+    final player = _audioPlayer;
+    _audioChangeFuture = previousChange.then((_) async {
+      try {
+        await player?.stop();
+      } catch (_) {
+        // The selected surah still changes if an old source failed to stop.
+      }
+    });
+    return _audioChangeFuture;
+  }
+
+  void _animateReaderToPage(int page) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_mushafPageController.hasClients) return;
+      final currentPage = _mushafPageController.page?.round();
+      if (currentPage == page - 1) return;
+      _mushafPageController.animateToPage(
+        page - 1,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  void _scheduleLocationSave() {
+    _locationSaveTimer?.cancel();
+    _locationSaveTimer = Timer(const Duration(milliseconds: 350), () {
+      unawaited(_saveLocation());
+    });
   }
 
   Future<void> _setSurah(int index) async {
     final target = index.clamp(1, 114).toInt();
+    unawaited(_changeAudioSurah(target));
     final location = _catalog?.locationForSurah(target);
     if (_surah != target) _verseKeys.clear();
     setState(() {
@@ -424,6 +490,7 @@ class _QuranPageState extends State<QuranPage> {
       _audioSurah = target;
       _section = _readerSection;
       _selectedVerseKey = null;
+      _studyVerseKey = null;
       if (location != null) {
         _page = location.page;
         _juz = location.juz;
@@ -431,6 +498,7 @@ class _QuranPageState extends State<QuranPage> {
         _quarter = location.quarter;
       }
     });
+    _animateReaderToPage(_page);
     await _saveLocation();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_surahScrollController.hasClients) {
@@ -455,6 +523,7 @@ class _QuranPageState extends State<QuranPage> {
       });
       return;
     }
+    unawaited(_changeAudioSurah(location.surah));
     setState(() {
       _page = location.page;
       _surah = location.surah;
@@ -462,7 +531,10 @@ class _QuranPageState extends State<QuranPage> {
       _juz = location.juz;
       _hizb = location.hizb;
       _quarter = location.quarter;
+      _selectedVerseKey = null;
+      _studyVerseKey = null;
     });
+    _animateReaderToPage(_page);
     await _saveLocation();
   }
 
@@ -580,10 +652,12 @@ class _QuranPageState extends State<QuranPage> {
     await prefs.setBool(_comfortKey, _comfort);
   }
 
-  Future<void> _toggleDisplayMode() async {
-    setState(() => _displayPages = !_displayPages);
+  Future<void> _setDisplayPages(bool value) async {
+    if (_displayPages == value) return;
+    setState(() => _displayPages = value);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_displayPagesKey, _displayPages);
+    await prefs.setBool(_displayPagesKey, value);
+    if (value) _animateReaderToPage(_page);
   }
 
   String _toArabic(int value) {
@@ -601,7 +675,7 @@ class _QuranPageState extends State<QuranPage> {
     final catalog = _catalog;
     if (catalog == null) return null;
 
-    final key = _studyVerseKey ?? _selectedVerseKey;
+    final key = _selectedVerseKey ?? _studyVerseKey;
     if (key != null) {
       final parts = key.split(':');
       if (parts.length == 2) {
@@ -641,12 +715,14 @@ class _QuranPageState extends State<QuranPage> {
 
     final target = _currentRecitationVerse();
     if (target == null) {
-      _message('حمّلي بيانات المصحف أولًا ثم اختاري آية للتسميع.');
+      _message('افتح المصحف واختر الآية التي تريد تسميعها.');
       return;
     }
 
     setState(() {
       _recitationVerse = target;
+      _selectedVerseKey = _verseKey(target);
+      _studyVerseKey = _verseKey(target);
       _recitationMatch = null;
       _recitationPartial = '';
       _recitationFinal = '';
@@ -679,10 +755,14 @@ class _QuranPageState extends State<QuranPage> {
         }
         return;
       }
-      final started = await _recitationMethodChannel.invokeMethod<bool>(
-        'start',
-        {'locale': 'ar-EG'},
-      );
+      final started = await _recitationMethodChannel
+          .invokeMethod<bool>('start', {
+            'locale': 'ar-EG',
+            'biasingStrings': target.text
+                .split(RegExp(r'\s+'))
+                .where((word) => word.isNotEmpty)
+                .toList(),
+          });
       if (!mounted) return;
       setState(() => _recitationListening = started == true);
       if (started != true) {
@@ -698,9 +778,37 @@ class _QuranPageState extends State<QuranPage> {
       if (!mounted) return;
       setState(() {
         _recitationListening = false;
-        _recitationError = 'أعيدي بناء تطبيق Android لتفعيل الميكروفون.';
+        _recitationError =
+            'تعذّر تشغيل الميكروفون. تحقّق من الإذن وحاول مجددًا.';
       });
     }
+  }
+
+  (String, QuranRecitationMatch?) _bestRecitationHypothesis(
+    String verse,
+    Iterable<String> hypotheses,
+  ) {
+    String? bestText;
+    QuranRecitationMatch? bestMatch;
+    var bestScore = double.infinity;
+    var bestLength = -1;
+    for (final hypothesis in hypotheses) {
+      final text = hypothesis.trim();
+      if (text.isEmpty) continue;
+      final match = QuranRecitationMatcher.compare(verse, text);
+      if (match == null) continue;
+      final recognizedWordCount = text.split(RegExp(r'\s+')).length;
+      final denominator = math.max(match.matchedLength, recognizedWordCount);
+      final score = match.distance / math.max(1, denominator);
+      if (score < bestScore ||
+          (score == bestScore && match.matchedLength > bestLength)) {
+        bestText = text;
+        bestMatch = match;
+        bestScore = score;
+        bestLength = match.matchedLength;
+      }
+    }
+    return (bestText ?? '', bestMatch);
   }
 
   void _handleRecitationEvent(dynamic event) {
@@ -728,18 +836,36 @@ class _QuranPageState extends State<QuranPage> {
         );
         break;
       case 'partial':
-        setState(() => _recitationPartial = data['text'] as String? ?? '');
+        final alternatives =
+            (data['alternatives'] as List<dynamic>? ?? const [])
+                .whereType<String>();
+        final partial = data['text'] as String? ?? '';
+        final target = _recitationVerse;
+        final hypothesis = target == null
+            ? (partial, null)
+            : _bestRecitationHypothesis(target.text, [
+                partial,
+                ...alternatives,
+              ]);
+        setState(() => _recitationPartial = hypothesis.$1);
         break;
       case 'final':
         final recognized = (data['text'] as String? ?? '').trim();
-        if (recognized.isEmpty) return;
+        final alternatives =
+            (data['alternatives'] as List<dynamic>? ?? const [])
+                .whereType<String>();
+        final target = _recitationVerse;
+        final hypothesis = target == null
+            ? (recognized, null)
+            : _bestRecitationHypothesis(target.text, [
+                recognized,
+                ...alternatives,
+              ]);
+        if (hypothesis.$1.isEmpty) return;
         setState(() {
-          _recitationFinal = recognized;
+          _recitationFinal = hypothesis.$1;
           _recitationPartial = '';
-          final target = _recitationVerse;
-          _recitationMatch = target == null
-              ? null
-              : QuranRecitationMatcher.compare(target.text, recognized);
+          _recitationMatch = hypothesis.$2;
         });
         break;
       case 'stopped':
@@ -871,8 +997,7 @@ class _QuranPageState extends State<QuranPage> {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontFamily: MujahidFonts.hafs,
-                  fontFamilyFallback: MujahidFonts.hafsFallback,
+                  fontFamily: 'IBMPlexSansArabic',
                   fontSize: 12,
                 ),
               ),
@@ -888,7 +1013,7 @@ class _QuranPageState extends State<QuranPage> {
           ],
           const SizedBox(height: 3),
           Text(
-            'لا يحفظ التطبيق ملف التسجيل. دقة التعرّف تعتمد على خدمة Android وقد تحتاج إنترنت؛ هذا فحص كلمات تقريبي وليس حكمًا على التجويد.',
+            'خصوصيتك محفوظة: لا يحتفظ التطبيق بصوتك. قد تختلف دقة التعرّف بحسب وضوح التلاوة والجهاز، فراجع النص بنفسك.',
             style: TextStyle(
               fontSize: 10,
               height: 1.35,
@@ -908,64 +1033,70 @@ class _QuranPageState extends State<QuranPage> {
         : Theme.of(context).brightness == Brightness.dark
         ? const Color(0xFF172D2C)
         : const Color(0xFFFFFEFA);
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      bottomNavigationBar: _section == _readerSection
-          ? _readerBottomBar(colors)
-          : MujahidBottomNavigationBar(
-              currentDestination: MujahidDestination.quran,
-              onDestinationSelected: (destination) {
-                if (destination == MujahidDestination.quran) return;
-                final router = GoRouter.of(context);
-                router.go(switch (destination) {
-                  MujahidDestination.home => AppRoutes.home,
-                  MujahidDestination.settings => '/settings',
-                  MujahidDestination.prayer => AppRoutes.prayer,
-                  MujahidDestination.prayerCompanions => '/fajr-companions',
-                  MujahidDestination.ai => '/ai-assistant',
-                  MujahidDestination.quran => '/quran',
-                });
-              },
-            ),
-      body: SafeArea(
-        bottom: false,
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : Directionality(
-                textDirection: TextDirection.rtl,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final wide = constraints.maxWidth >= 760;
-                    final compact =
-                        constraints.maxWidth < 600 ||
-                        constraints.maxHeight < 650;
-                    return Column(
-                      children: [
-                        if (_section == _readerSection)
-                          _readerTopBar(colors, compact: compact)
-                        else ...[
-                          _header(colors, compact: compact),
-                          if (_section != _homeSection) ...[
-                            if (_section != _searchSection)
-                              _locationBar(colors, compact: compact),
-                            _sectionTabs(colors, compact: compact),
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(AppRoutes.home);
+      },
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        bottomNavigationBar: _section == _readerSection
+            ? _readerBottomBar(colors)
+            : MujahidBottomNavigationBar(
+                currentDestination: MujahidDestination.quran,
+                onDestinationSelected: (destination) {
+                  if (destination == MujahidDestination.quran) return;
+                  final router = GoRouter.of(context);
+                  router.go(switch (destination) {
+                    MujahidDestination.home => AppRoutes.home,
+                    MujahidDestination.settings => '/settings',
+                    MujahidDestination.prayer => AppRoutes.prayer,
+                    MujahidDestination.prayerCompanions => '/fajr-companions',
+                    MujahidDestination.ai => '/ai-assistant',
+                    MujahidDestination.quran => '/quran',
+                  });
+                },
+              ),
+        body: SafeArea(
+          bottom: false,
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final wide = constraints.maxWidth >= 760;
+                      final compact =
+                          constraints.maxWidth < 600 ||
+                          constraints.maxHeight < 650;
+                      return Column(
+                        children: [
+                          if (_section == _readerSection)
+                            _readerTopBar(colors, compact: compact)
+                          else ...[
+                            _header(colors, compact: compact),
+                            if (_section != _homeSection) ...[
+                              if (_section != _searchSection)
+                                _locationBar(colors, compact: compact),
+                              _sectionTabs(colors, compact: compact),
+                            ],
                           ],
-                        ],
-                        Expanded(
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: wide ? 900 : 680,
+                          Expanded(
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: wide ? 900 : 680,
+                                ),
+                                child: _sectionBody(paper, colors),
                               ),
-                              child: _sectionBody(paper, colors),
                             ),
                           ),
-                        ),
-                      ],
-                    );
-                  },
+                        ],
+                      );
+                    },
+                  ),
                 ),
-              ),
+        ),
       ),
     );
   }
@@ -974,13 +1105,13 @@ class _QuranPageState extends State<QuranPage> {
     padding: EdgeInsets.fromLTRB(8, compact ? 4 : 8, 8, compact ? 2 : 6),
     child: Row(
       children: [
-        // RTL order follows the supplied reader reference: menu, location,
-        // search, extra Quran tools, then settings.
+        // Keep the reading controls compact so the Mushaf takes most of the
+        // screen, as in the reference.
         IconButton(
           tooltip: 'قائمة أقسام القرآن',
           onPressed: _openQuranMenu,
           visualDensity: VisualDensity.compact,
-          constraints: const BoxConstraints.tightFor(width: 38, height: 42),
+          constraints: const BoxConstraints.tightFor(width: 44, height: 46),
           padding: EdgeInsets.zero,
           icon: const Icon(Icons.menu_rounded),
         ),
@@ -1046,8 +1177,8 @@ class _QuranPageState extends State<QuranPage> {
                       else
                         Text(
                           _catalogLoading
-                              ? 'جارٍ تحميل بيانات الصفحات…'
-                              : 'بيانات الصفحات غير متاحة',
+                              ? 'جارٍ تجهيز المصحف…'
+                              : 'اختر السورة للقراءة',
                           style: TextStyle(
                             fontSize: 10,
                             color: colors.onSurface.withValues(alpha: .58),
@@ -1075,25 +1206,31 @@ class _QuranPageState extends State<QuranPage> {
           tooltip: 'البحث في القرآن',
           onPressed: () => setState(() => _section = _searchSection),
           visualDensity: VisualDensity.compact,
-          constraints: const BoxConstraints.tightFor(width: 38, height: 42),
+          constraints: const BoxConstraints.tightFor(width: 44, height: 46),
           padding: EdgeInsets.zero,
           icon: const Icon(Icons.search_rounded),
         ),
-        IconButton(
-          tooltip: 'أدوات القرآن',
-          onPressed: _openQuranMenu,
-          visualDensity: VisualDensity.compact,
-          constraints: const BoxConstraints.tightFor(width: 38, height: 42),
-          padding: EdgeInsets.zero,
-          icon: const Icon(Icons.card_giftcard_outlined),
-        ),
-        IconButton(
-          tooltip: 'إعدادات المصحف والتلاوة',
-          onPressed: _openReaderSettings,
-          visualDensity: VisualDensity.compact,
-          constraints: const BoxConstraints.tightFor(width: 38, height: 42),
-          padding: EdgeInsets.zero,
-          icon: const Icon(Icons.settings_outlined),
+        Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: Theme.of(context).colorScheme.onSurface,
+              width: 1.2,
+            ),
+          ),
+          child: IconButton(
+            tooltip: 'إعدادات المصحف والتلاوة',
+            onPressed: _openReaderSettings,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 46, height: 46),
+            icon: Icon(
+              Icons.settings_rounded,
+              size: 25,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
         ),
       ],
     ),
@@ -1110,7 +1247,12 @@ class _QuranPageState extends State<QuranPage> {
       padding: const EdgeInsets.symmetric(vertical: 1),
       child: Text(
         '$label ${_toArabic(value)}',
-        style: const TextStyle(fontSize: 10, height: 1.15),
+        style: const TextStyle(
+          fontFamily: 'IBMPlexSansArabic',
+          fontSize: 11,
+          height: 1.15,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
   );
@@ -1120,129 +1262,302 @@ class _QuranPageState extends State<QuranPage> {
     child: Container(width: 1, height: 12, color: colors.outlineVariant),
   );
 
-  Future<void> _openReaderSettings() => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (sheetContext) => SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(sheetContext).height * .88,
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'إعدادات المصحف والتلاوة',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 8),
-              ListTile(
-                leading: const Icon(Icons.record_voice_over_rounded),
-                title: const Text('القارئ'),
-                subtitle: Text(QuranReciter.verified[_reciterIndex].name),
-                trailing: DropdownButton<int>(
-                  value: _reciterIndex,
-                  underline: const SizedBox.shrink(),
-                  items: [
-                    for (var i = 0; i < QuranReciter.verified.length; i++)
-                      DropdownMenuItem(
-                        value: i,
-                        child: Text(
-                          QuranReciter.verified[i].name,
-                          overflow: TextOverflow.ellipsis,
+  Future<void>
+  _openReaderSettings() => Navigator.of(context, rootNavigator: true).push<void>(
+    MaterialPageRoute<void>(
+      builder: (settingsRouteContext) => Scaffold(
+        backgroundColor: Theme.of(settingsRouteContext).scaffoldBackgroundColor,
+        body: Directionality(
+          textDirection: TextDirection.rtl,
+          child: SafeArea(
+            child: StatefulBuilder(
+              builder: (context, sheetSetState) => Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 8, 12, 12),
+                    child: Row(
+                      textDirection: TextDirection.ltr,
+                      children: [
+                        IconButton(
+                          tooltip: 'إغلاق الإعدادات',
+                          onPressed: () => Navigator.pop(settingsRouteContext),
+                          icon: const Icon(Icons.close_rounded),
                         ),
-                      ),
-                  ],
-                  onChanged: (index) {
-                    if (index == null) return;
-                    Navigator.pop(sheetContext);
-                    _setAudioReciter(index);
-                  },
-                ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.speed_rounded),
-                title: const Text('سرعة التلاوة'),
-                trailing: DropdownButton<double>(
-                  value: _audioRate,
-                  underline: const SizedBox.shrink(),
-                  items: _supportedAudioRates
-                      .map(
-                        (rate) => DropdownMenuItem(
-                          value: rate,
-                          child: Text('${rate}x'),
+                        const Expanded(
+                          child: Text(
+                            'إعدادات المصحف',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
-                      )
-                      .toList(),
-                  onChanged: (rate) {
-                    if (rate == null) return;
-                    Navigator.pop(sheetContext);
-                    _setAudioRate(rate);
-                  },
-                ),
-              ),
-              SwitchListTile.adaptive(
-                secondary: const Icon(Icons.repeat_rounded),
-                title: const Text('تكرار السورة الحالية'),
-                subtitle: const Text('إعادة تسجيل السورة كاملة بعد انتهائه'),
-                value: _audioRepeatSurah,
-                activeTrackColor: AppColors.primary,
-                onChanged: (value) {
-                  Navigator.pop(sheetContext);
-                  _setAudioRepeatSurah(value);
-                },
-              ),
-              Card(
-                color: AppColors.primary.withValues(alpha: .06),
-                child: const ListTile(
-                  leading: Icon(Icons.info_outline_rounded),
-                  title: Text('حدود مصدر الصوت'),
-                  subtitle: Text(
-                    'المتاح تسجيلات سورة كاملة. لا تتوفر مقاطع آية أو نطاق آيات، ولا تنزيلات محلية في المصدر الحالي.',
+                      ],
+                    ),
                   ),
-                ),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(18, 4, 18, 28),
+                      children: [
+                        _settingsSectionTitle('مظهر القرآن'),
+                        const SizedBox(height: 8),
+                        _settingsGroup([
+                          _settingsChoiceRow(
+                            icon: Icons.auto_stories_rounded,
+                            title: 'عرض المصحف',
+                            child: Wrap(
+                              spacing: 8,
+                              children: [
+                                _settingsOption(
+                                  'صفحات',
+                                  _displayPages,
+                                  () async {
+                                    await _setDisplayPages(true);
+                                    if (context.mounted) sheetSetState(() {});
+                                  },
+                                ),
+                                _settingsOption(
+                                  'سورة',
+                                  !_displayPages,
+                                  () async {
+                                    await _setDisplayPages(false);
+                                    if (context.mounted) sheetSetState(() {});
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                          _settingsChoiceRow(
+                            icon: Icons.text_fields_rounded,
+                            title: 'حجم الخط · ${_fontSize.round()}',
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.text_decrease_rounded,
+                                  size: 19,
+                                ),
+                                Expanded(
+                                  child: Slider(
+                                    min: 18,
+                                    max: 36,
+                                    divisions: 18,
+                                    value: _fontSize.clamp(18, 36).toDouble(),
+                                    onChanged: (value) {
+                                      setState(() => _fontSize = value);
+                                      sheetSetState(() {});
+                                    },
+                                    onChangeEnd: (value) async {
+                                      final prefs =
+                                          await SharedPreferences.getInstance();
+                                      await prefs.setDouble(_fontKey, value);
+                                    },
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.text_increase_rounded,
+                                  size: 19,
+                                ),
+                              ],
+                            ),
+                          ),
+                          _settingsToggleRow(
+                            icon: Icons.wb_sunny_outlined,
+                            title: 'لون قراءة مريح',
+                            value: _comfort,
+                            onChanged: (_) {
+                              _toggleComfort();
+                              sheetSetState(() {});
+                            },
+                          ),
+                        ]),
+                        const SizedBox(height: 22),
+                        _settingsSectionTitle('التلاوة'),
+                        const SizedBox(height: 8),
+                        _settingsGroup([
+                          _settingsChoiceRow(
+                            icon: Icons.record_voice_over_rounded,
+                            title: 'القارئ',
+                            child: DropdownButton<int>(
+                              isExpanded: true,
+                              value: _reciterIndex,
+                              underline: const SizedBox.shrink(),
+                              items: [
+                                for (
+                                  var i = 0;
+                                  i < QuranReciter.verified.length;
+                                  i++
+                                )
+                                  DropdownMenuItem(
+                                    value: i,
+                                    child: Text(
+                                      QuranReciter.verified[i].name,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                              ],
+                              onChanged: (index) {
+                                if (index != null) {
+                                  _setAudioReciter(index).then((_) {
+                                    if (context.mounted) sheetSetState(() {});
+                                  });
+                                }
+                              },
+                            ),
+                          ),
+                          _settingsChoiceRow(
+                            icon: Icons.speed_rounded,
+                            title: 'سرعة التلاوة',
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: _supportedAudioRates
+                                  .map(
+                                    (rate) => _settingsOption(
+                                      '${rate}x',
+                                      _audioRate == rate,
+                                      () async {
+                                        await _setAudioRate(rate);
+                                        if (context.mounted) {
+                                          sheetSetState(() {});
+                                        }
+                                      },
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ),
+                          _settingsToggleRow(
+                            icon: Icons.repeat_rounded,
+                            title: 'تكرار السورة',
+                            value: _audioRepeatSurah,
+                            onChanged: (value) {
+                              _setAudioRepeatSurah(value);
+                              sheetSetState(() {});
+                            },
+                          ),
+                          _settingsToggleRow(
+                            icon: Icons.equalizer_rounded,
+                            title: 'إظهار مشغل التلاوة',
+                            value: _audioControlsExpanded,
+                            onChanged: (value) {
+                              setState(() => _audioControlsExpanded = value);
+                              sheetSetState(() {});
+                            },
+                          ),
+                        ]),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const Divider(),
-              ListTile(
-                leading: const Icon(Icons.text_decrease_rounded),
-                title: const Text('تصغير حجم الخط'),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  _changeFont(-1);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.text_increase_rounded),
-                title: const Text('تكبير حجم الخط'),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  _changeFont(1);
-                },
-              ),
-              SwitchListTile(
-                secondary: const Icon(Icons.nightlight_round),
-                title: const Text('وضع القراءة المريح'),
-                value: _comfort,
-                onChanged: (_) {
-                  Navigator.pop(sheetContext);
-                  _toggleComfort();
-                },
-              ),
-              SwitchListTile(
-                secondary: const Icon(Icons.auto_stories_outlined),
-                title: const Text('إظهار صفحات المصحف'),
-                value: _displayPages,
-                onChanged: (_) {
-                  Navigator.pop(sheetContext);
-                  _toggleDisplayMode();
-                },
-              ),
-            ],
+            ),
           ),
         ),
+      ),
+    ),
+  );
+
+  Widget _settingsGroup(List<Widget> children) => Container(
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(
+        color: Theme.of(
+          context,
+        ).colorScheme.outlineVariant.withValues(alpha: .55),
+      ),
+    ),
+    child: Column(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          children[i],
+          if (i != children.length - 1)
+            Divider(
+              height: 1,
+              indent: 18,
+              endIndent: 18,
+              color: Theme.of(
+                context,
+              ).colorScheme.outlineVariant.withValues(alpha: .55),
+            ),
+        ],
+      ],
+    ),
+  );
+
+  Widget _settingsChoiceRow({
+    required IconData icon,
+    required String title,
+    required Widget child,
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(
+              icon,
+              size: 22,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(title, style: const TextStyle(fontSize: 15))),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 34, top: 10),
+          child: child,
+        ),
+      ],
+    ),
+  );
+
+  Widget _settingsToggleRow({
+    required IconData icon,
+    required String title,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+    leading: Icon(icon, size: 22),
+    title: Text(title),
+    trailing: Switch.adaptive(
+      value: value,
+      activeTrackColor: AppColors.primary,
+      onChanged: onChanged,
+    ),
+  );
+
+  Widget _settingsOption(String label, bool selected, VoidCallback onTap) =>
+      OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: selected
+              ? Colors.white
+              : Theme.of(context).colorScheme.onSurface,
+          backgroundColor: selected ? Colors.black : null,
+          side: BorderSide(
+            color: selected
+                ? Colors.black
+                : Theme.of(context).colorScheme.outline,
+          ),
+          minimumSize: const Size(62, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+        ),
+        child: Text(label),
+      );
+
+  Widget _settingsSectionTitle(String title) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: Text(
+      title,
+      style: const TextStyle(
+        color: AppColors.primary,
+        fontSize: 14,
+        fontWeight: FontWeight.w800,
       ),
     ),
   );
@@ -1250,14 +1565,22 @@ class _QuranPageState extends State<QuranPage> {
   Future<void> _setAudioReciter(int index) async {
     if (index < 0 || index >= QuranReciter.verified.length) return;
     if (_reciterIndex == index) return;
+    await _audioChangeFuture;
     if (_reciterIndex != index && (_audioHasSource || _audioPlaying)) {
-      await _audioPlayer?.stop();
+      try {
+        await _audioPlayer?.stop();
+      } catch (_) {
+        // Changing the reciter must invalidate the old recording either way.
+      }
     }
     if (mounted) {
       setState(() {
         _reciterIndex = index;
         _audioHasSource = false;
         _audioPlaying = false;
+        _audioLoading = false;
+        _audioPosition = Duration.zero;
+        _audioDuration = Duration.zero;
       });
     }
     final prefs = await SharedPreferences.getInstance();
@@ -1438,7 +1761,7 @@ class _QuranPageState extends State<QuranPage> {
           ] else
             Flexible(
               child: Text(
-                'بيانات الصفحات والأجزاء غير متوفرة',
+                'اختر سورة للمتابعة',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 10,
@@ -1499,7 +1822,6 @@ class _QuranPageState extends State<QuranPage> {
 
   Widget _sectionTabs(ColorScheme colors, {required bool compact}) {
     const labels = [
-      'الرئيسية',
       'المصحف',
       'السور',
       'التلاوة',
@@ -1512,7 +1834,6 @@ class _QuranPageState extends State<QuranPage> {
       'الختمة والورد',
     ];
     const icons = [
-      Icons.auto_awesome_outlined,
       Icons.auto_stories_outlined,
       Icons.list_alt_rounded,
       Icons.headphones_rounded,
@@ -1535,8 +1856,8 @@ class _QuranPageState extends State<QuranPage> {
             child: ChoiceChip(
               label: Text(labels[i]),
               avatar: Icon(icons[i], size: 17),
-              selected: _section == i,
-              onSelected: (_) => setState(() => _section = i),
+              selected: _section == i + 1,
+              onSelected: (_) => setState(() => _section = i + 1),
               selectedColor: AppColors.primary.withValues(alpha: .13),
             ),
           ),
@@ -1573,7 +1894,6 @@ class _QuranPageState extends State<QuranPage> {
                 mainAxisSpacing: 8,
                 crossAxisSpacing: 8,
                 children: const <(String, IconData, int)>[
-                  ('الرئيسية', Icons.home_outlined, _homeSection),
                   ('المصحف', Icons.auto_stories_outlined, _readerSection),
                   ('السور', Icons.list_alt_rounded, _surahSection),
                   ('التلاوة', Icons.headphones_rounded, _recitationSection),
@@ -1629,110 +1949,127 @@ class _QuranPageState extends State<QuranPage> {
 
   Widget _readerBottomBar(ColorScheme colors) => SafeArea(
     top: false,
-    child: Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(top: BorderSide(color: colors.outlineVariant)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (_recitationListening ||
-              _recitationFinal.isNotEmpty ||
-              _recitationError != null)
-            _recitationFeedback(colors),
-          if (_audioControlsExpanded) _expandedAudioPlayer(colors),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                IconButton.filled(
-                  tooltip: _recitationListening
-                      ? 'إيقاف التسميع'
-                      : 'ابدأ تسميع الآية المحددة',
-                  onPressed: _toggleLiveRecitation,
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.white,
-                    fixedSize: const Size(48, 48),
-                  ),
-                  icon: Icon(
-                    _recitationListening ? Icons.mic_off_rounded : Icons.mic,
-                  ),
-                ),
-                IconButton(
-                  tooltip: _hideAllVerseText
-                      ? 'إظهار نص الآيات'
-                      : 'إخفاء نص الآيات',
-                  onPressed: _toggleAllVerseText,
-                  icon: Icon(
-                    _hideAllVerseText
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'الصفحة السابقة',
-                  onPressed: _page > 1 ? () => _setPage(_page - 1) : null,
-                  icon: const Icon(Icons.chevron_right_rounded),
-                ),
-                if (!_audioControlsExpanded)
-                  FilledButton(
-                    onPressed: _audioLoading ? null : _playOrPauseSurah,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: AppColors.white,
-                      shape: const CircleBorder(),
-                      padding: const EdgeInsets.all(12),
-                      minimumSize: const Size(48, 48),
-                    ),
-                    child: _audioLoading
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Icon(
-                            _audioPlaying
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow,
-                            size: 26,
-                          ),
-                  ),
-                IconButton(
-                  tooltip: 'الصفحة التالية',
-                  onPressed: _page < 604 ? () => _setPage(_page + 1) : null,
-                  icon: const Icon(Icons.chevron_left_rounded),
-                ),
-                IconButton(
-                  tooltip: _displayPages
-                      ? 'عرض آيات السورة'
-                      : 'عرض صفحات المصحف',
-                  onPressed: _toggleDisplayMode,
-                  icon: Icon(
-                    _displayPages
-                        ? Icons.view_list_rounded
-                        : Icons.auto_stories_rounded,
-                  ),
-                ),
-                IconButton(
-                  tooltip: _audioControlsExpanded
-                      ? 'طي مشغل التلاوة'
-                      : 'توسيع مشغل التلاوة',
-                  onPressed: () => setState(
-                    () => _audioControlsExpanded = !_audioControlsExpanded,
-                  ),
-                  icon: Icon(
-                    _audioControlsExpanded
-                        ? Icons.keyboard_arrow_down_rounded
-                        : Icons.keyboard_arrow_up_rounded,
-                  ),
-                ),
-              ],
-            ),
+    minimum: const EdgeInsets.only(bottom: 4),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_recitationListening ||
+            _recitationFinal.isNotEmpty ||
+            _recitationError != null)
+          _recitationFeedback(colors),
+        if (_audioControlsExpanded) _expandedAudioPlayer(colors),
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(18, 9, 18, 8),
+          child: Row(
+            children: [
+              _readerPlayButton(),
+              const Spacer(),
+              _readerActionButton(
+                tooltip: _recitationListening ? 'إيقاف التسميع' : 'التسميع',
+                icon: _recitationListening
+                    ? Icons.mic_off_rounded
+                    : Icons.mic_none_rounded,
+                active: _recitationListening,
+                onPressed: _toggleLiveRecitation,
+              ),
+              const SizedBox(width: 9),
+              _readerActionButton(
+                tooltip: 'حفظ موضع القراءة',
+                icon: Icons.bookmark_add_outlined,
+                onPressed: _addBookmark,
+              ),
+              const SizedBox(width: 9),
+              _readerActionButton(
+                tooltip: _hideAllVerseText ? 'إظهار الآيات' : 'إخفاء الآيات',
+                icon: _hideAllVerseText
+                    ? Icons.visibility_rounded
+                    : Icons.visibility_off_rounded,
+                active: _hideAllVerseText,
+                onPressed: _toggleAllVerseText,
+              ),
+            ],
           ),
-        ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _readerPlayButton() => Semantics(
+    button: true,
+    label: _audioPlaying ? 'إيقاف التلاوة مؤقتًا' : 'تشغيل التلاوة',
+    child: GestureDetector(
+      onTap: _audioLoading ? null : _playOrPauseSurah,
+      onLongPress: () =>
+          setState(() => _audioControlsExpanded = !_audioControlsExpanded),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        width: 70,
+        height: 70,
+        decoration: BoxDecoration(
+          color: const Color(0xFF24C968),
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF24C968).withValues(alpha: .34),
+              blurRadius: 18,
+              spreadRadius: 2,
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: .13),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Center(
+          child: _audioLoading
+              ? const SizedBox(
+                  width: 25,
+                  height: 25,
+                  child: CircularProgressIndicator(
+                    color: Colors.white,
+                    strokeWidth: 2.5,
+                  ),
+                )
+              : Icon(
+                  _audioPlaying
+                      ? Icons.pause_rounded
+                      : Icons.play_arrow_rounded,
+                  size: 43,
+                  color: Colors.white,
+                ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _readerActionButton({
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onPressed,
+    bool active = false,
+  }) => Tooltip(
+    message: tooltip,
+    child: Material(
+      color: active
+          ? AppColors.primary.withValues(alpha: .13)
+          : Theme.of(context).colorScheme.surface,
+      shape: const CircleBorder(),
+      elevation: 3,
+      shadowColor: Colors.black.withValues(alpha: .12),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onPressed,
+        child: SizedBox.square(
+          dimension: 44,
+          child: Icon(
+            icon,
+            size: 22,
+            color: active
+                ? AppColors.primary
+                : Theme.of(context).colorScheme.onSurface,
+          ),
+        ),
       ),
     ),
   );
@@ -1867,15 +2204,7 @@ class _QuranPageState extends State<QuranPage> {
     final target = (_audioSurah + step).clamp(1, 114).toInt();
     if (target == _audioSurah) return;
     final resumePlayback = _audioPlaying;
-    await _audioPlayer?.stop();
-    if (!mounted) return;
-    setState(() {
-      _audioSurah = target;
-      _audioPlaying = false;
-      _audioHasSource = false;
-      _audioPosition = Duration.zero;
-      _audioDuration = Duration.zero;
-    });
+    await _changeAudioSurah(target);
     if (resumePlayback) await _playOrPauseSurah();
   }
 
@@ -1980,7 +2309,7 @@ class _QuranPageState extends State<QuranPage> {
                       _catalog?.hasStructuredMetadata == true
                           ? 'صفحة ${_toArabic(_page)} • جزء ${_toArabic(_juz)} • آخر موضع محفوظ'
                           : _catalogLoading
-                          ? 'جارٍ تحميل بيانات المصحف المعتمدة…'
+                          ? 'جارٍ تجهيز المصحف…'
                           : 'آخر موضع محفوظ على هذا الجهاز',
                     ),
                     trailing: const Icon(
@@ -2064,11 +2393,12 @@ class _QuranPageState extends State<QuranPage> {
                 .toList(),
           ),
           if (_catalog == null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                'تعذر تحميل بيانات المصحف. أعد فتح الصفحة بعد التحقق من ملفات Tanzil المحلية.',
-                style: TextStyle(color: colors.onSurface.withValues(alpha: .7)),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: _catalogLoading ? null : _retryCatalogLoad,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('تعذر فتح المصحف؟ أعد المحاولة'),
               ),
             ),
         ],
@@ -2137,7 +2467,7 @@ class _QuranPageState extends State<QuranPage> {
       return _emptyState(
         Icons.cloud_off_rounded,
         'المحتوى غير متاح',
-        'تحقق من اتصال الإنترنت وبيانات المصحف، ثم أعد المحاولة.',
+        'تعذّر عرض الآية الآن. حاول مرة أخرى بعد لحظات.',
         colors,
       );
     }
@@ -2184,7 +2514,7 @@ class _QuranPageState extends State<QuranPage> {
                 SelectableText.rich(
                   TextSpan(
                     children: hafsSpans(
-                      verse.text,
+                      normalizeUthmaniSukun(verse.text),
                       TextStyle(fontSize: _fontSize, height: 1.9),
                     ),
                   ),
@@ -2218,8 +2548,8 @@ class _QuranPageState extends State<QuranPage> {
           ),
           child: Text(
             tafsir
-                ? 'المصدر المتاح حاليًا عبر QuranEnc هو تفسير السعدي. يعرض التطبيق نطاق الآيات الذي يغطيه نص المصدر، ولا ينشئ شرحًا بديلًا عند تعذر الاتصال.'
-                : 'المتاح عبر QuranEnc: ترجمات معاني بالإنجليزية والفرنسية والتركية والإسبانية والألمانية. الترجمة لا تحل محل النص العربي.',
+                ? 'اقرأ تفسير السعدي للآية، وتدبّر معانيها بهدوء.'
+                : 'ترجمات معاني القرآن متاحة بلغات متعددة. والترجمة لا تحل محل النص العربي.',
             style: const TextStyle(height: 1.7),
           ),
         ),
@@ -2276,9 +2606,9 @@ class _QuranPageState extends State<QuranPage> {
             Icons.info_outline_rounded,
             color: AppColors.primary,
           ),
-          title: const Text('مصدر التلاوة'),
+          title: const Text('التلاوة'),
           subtitle: const Text(
-            'تسجيلات السور تُبث من QuranicAudio وتحتاج إلى اتصال. تشغيل الآية منفردة، تكرار نطاق آيات، والتنزيل غير متاحة في المصدر المستخدم هنا.',
+            'تحتاج التلاوة إلى اتصال بالإنترنت، والاختيارات المتاحة تسجيلات السور كاملة.',
           ),
         ),
       ),
@@ -2317,7 +2647,7 @@ class _QuranPageState extends State<QuranPage> {
               QuranReciter.verified[index].name,
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-            subtitle: const Text('تسجيل سورة كامل • QuranicAudio'),
+            subtitle: const Text('تلاوة كاملة للسورة'),
             trailing: IconButton(
               tooltip: index == _reciterIndex && _audioPlaying
                   ? 'إيقاف مؤقت'
@@ -2340,7 +2670,7 @@ class _QuranPageState extends State<QuranPage> {
       Padding(
         padding: const EdgeInsets.all(10),
         child: Text(
-          'روابط السور من QuranicAudio وتتطلب اتصالًا بالإنترنت. تختلف التسجيلات المتاحة باختلاف القارئ، ولا يحتفظ التطبيق بنسخ صوتية محلية.',
+          'تحتاج التلاوة إلى اتصال بالإنترنت. قد تختلف السور المتاحة حسب القارئ.',
           style: TextStyle(
             color: colors.onSurface.withValues(alpha: .7),
             fontSize: 12,
@@ -2448,144 +2778,124 @@ class _QuranPageState extends State<QuranPage> {
   Widget _reader(Color paper, ColorScheme colors) {
     final viewport = MediaQuery.sizeOf(context);
     final compact = viewport.width < 600 || viewport.height < 650;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 4, 16, compact ? 8 : 14),
+    return ColoredBox(
+      color: paper,
       child: Column(
         children: [
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: paper,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: .58),
-                ),
-              ),
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: AppColors.gold.withValues(alpha: .78),
-                            width: 1.2,
-                          ),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Column(
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          compact ? 10 : 22,
-                          compact ? 8 : 16,
-                          compact ? 10 : 22,
-                          compact ? 3 : 8,
-                        ),
-                        child: _surahPlaque(colors, compact: compact),
-                      ),
-                      Expanded(
-                        child: _catalog == null
-                            ? _catalogLoading
-                                  ? Center(
-                                      child: Text(
-                                        'جارٍ تجهيز النص العثماني المعتمد…',
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: colors.onSurface.withValues(
-                                            alpha: .62,
-                                          ),
-                                        ),
-                                      ),
-                                    )
-                                  : _missingSource(colors)
-                            : _catalog?.hasStructuredMetadata == true &&
-                                  _displayPages
-                            ? _pageVerses(colors)
-                            : _surahVerses(colors),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              compact ? 8 : 18,
+              3,
+              compact ? 8 : 18,
+              2,
             ),
+            child: _surahPlaque(colors, compact: compact),
+          ),
+          Expanded(
+            child: _catalog == null
+                ? _catalogLoading
+                      ? Center(
+                          child: SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.4,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        )
+                      : _missingSource(colors)
+                : _catalog?.hasStructuredMetadata == true && _displayPages
+                ? Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: PageView.builder(
+                      key: const PageStorageKey<String>('quran.mushaf.pages'),
+                      controller: _mushafPageController,
+                      reverse: false,
+                      physics: const PageScrollPhysics(),
+                      allowImplicitScrolling: true,
+                      itemCount: _catalog!.pages.length,
+                      onPageChanged: (index) =>
+                          _setPage(index + 1, fromSwipe: true),
+                      itemBuilder: (context, index) =>
+                          _pageVerses(colors, page: index + 1),
+                    ),
+                  )
+                : _surahVerses(colors),
           ),
         ],
       ),
     );
   }
 
-  Widget _surahPlaque(ColorScheme colors, {required bool compact}) => Container(
-    height: compact ? 58 : 72,
-    width: double.infinity,
-    decoration: BoxDecoration(
-      color: AppColors.gold.withValues(alpha: .07),
-      border: Border.all(color: AppColors.primary, width: 1.2),
-      borderRadius: BorderRadius.circular(7),
-    ),
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        Positioned.fill(
-          child: Padding(
-            padding: const EdgeInsets.all(4),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: AppColors.gold.withValues(alpha: .9),
-                  width: 1,
-                ),
-                borderRadius: BorderRadius.circular(4),
+  Widget _surahPlaque(ColorScheme colors, {required bool compact}) =>
+      _surahFrame(
+        _surahName(_surah),
+        compact: compact,
+        subtitle: _catalog?.hasStructuredMetadata == true
+            ? 'الجزء ${_toArabic(_juz)}  •  صفحة ${_toArabic(_page)}'
+            : null,
+      );
+
+  Widget _surahFrame(String name, {required bool compact, String? subtitle}) =>
+      CustomPaint(
+        painter: _QuranOttomanSurahFramePainter(
+          primary: _readerInk,
+          gold: _readerInk,
+          paper: paperColor(Theme.of(context).colorScheme),
+        ),
+        child: SizedBox(
+          width: double.infinity,
+          height: compact ? 58 : 68,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 62, vertical: 5),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'سُورَةُ $name',
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'QuranUthmani',
+                      fontSize: compact ? 19 : 22,
+                      fontWeight: FontWeight.w500,
+                      color: _readerInk,
+                      height: 1.2,
+                    ),
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontFamily: 'IBMPlexSansArabic',
+                        fontSize: compact ? 9 : 10,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
         ),
-        PositionedDirectional(
-          start: 12,
-          child: Icon(
-            Icons.auto_awesome_rounded,
-            size: compact ? 22 : 28,
-            color: AppColors.primary,
-          ),
-        ),
-        PositionedDirectional(
-          end: 12,
-          child: Icon(
-            Icons.auto_awesome_rounded,
-            size: compact ? 22 : 28,
-            color: AppColors.primary,
-          ),
-        ),
-        Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'سُورَةُ ${_surahName(_surah)}',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: compact ? 18 : 22,
-                fontWeight: FontWeight.w800,
-                color: AppColors.primary,
-              ),
-            ),
-            if (_catalog != null)
-              Text(
-                'النص العثماني • Tanzil Project',
-                style: TextStyle(
-                  fontSize: compact ? 9 : 10,
-                  color: colors.onSurface.withValues(alpha: .62),
-                ),
-              ),
-          ],
-        ),
-      ],
-    ),
-  );
+      );
+
+  Color paperColor(ColorScheme colors) => _comfort
+      ? const Color(0xFFF6F0DF)
+      : Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFF172D2C)
+      : const Color(0xFFFFFEFA);
+
+  Color get _readerInk => Theme.of(context).brightness == Brightness.dark
+      ? Colors.white
+      : const Color(0xFF111111);
+
+  Future<void> _retryCatalogLoad() async {
+    setState(() => _catalogLoading = true);
+    await _loadCatalog();
+  }
 
   Widget _missingSource(ColorScheme colors) => Center(
     child: Padding(
@@ -2600,7 +2910,7 @@ class _QuranPageState extends State<QuranPage> {
           ),
           const SizedBox(height: 16),
           Text(
-            'صفحة المصحف جاهزة لاستقبال النص المعتمد',
+            'تعذّر فتح المصحف',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: _fontSize * .62,
@@ -2610,7 +2920,7 @@ class _QuranPageState extends State<QuranPage> {
           ),
           const SizedBox(height: 8),
           Text(
-            'تعذّر تحميل بيانات Tanzil المحلية. لن نعرض نصًا بديلًا أو تجريبيًا؛ أعد فتح المصحف بعد التحقق من ملفات الأصول.',
+            'حاول مرة أخرى بعد لحظات.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
@@ -2619,23 +2929,20 @@ class _QuranPageState extends State<QuranPage> {
             ),
           ),
           const SizedBox(height: 14),
-          Text(
-            'المصدر المتوقع: Tanzil Uthmani XML وبيانات التقسيم الرسمية',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11,
-              color: AppColors.primary.withValues(alpha: .86),
-            ),
+          FilledButton.icon(
+            onPressed: _retryCatalogLoad,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('إعادة المحاولة'),
           ),
         ],
       ),
     ),
   );
 
-  Widget _pageVerses(ColorScheme colors) {
+  Widget _pageVerses(ColorScheme colors, {required int page}) {
     final catalog = _catalog!;
     if (!catalog.hasStructuredMetadata) return _surahVerses(colors);
-    final verses = catalog.versesForPage(_page);
+    final verses = catalog.versesForPage(page);
     if (verses.isEmpty) return _missingSource(colors);
     final spans = <InlineSpan>[];
     var firstSurah = verses.first.surah;
@@ -2644,25 +2951,9 @@ class _QuranPageState extends State<QuranPage> {
         firstSurah = verse.surah;
         spans.add(
           WidgetSpan(
-            child: Container(
-              width: double.infinity,
-              margin: const EdgeInsets.symmetric(vertical: 12),
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: AppColors.gold.withValues(alpha: .65),
-                ),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                'سُورَةُ ${_surahName(verse.surah)}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.primary,
-                ),
-              ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: _surahFrame(_surahName(verse.surah), compact: true),
             ),
           ),
         );
@@ -2670,10 +2961,10 @@ class _QuranPageState extends State<QuranPage> {
       if (verse.number == 1 && verse.bismillah != null) {
         spans.addAll(
           hafsSpans(
-            '${verse.bismillah}\n',
+            '${normalizeUthmaniSukun(verse.bismillah!)}\n',
             TextStyle(
               fontSize: _fontSize * .82,
-              height: 1.9,
+              height: 1.75,
               color: colors.onSurface,
             ),
           ),
@@ -2690,7 +2981,7 @@ class _QuranPageState extends State<QuranPage> {
             _displayVerseText(verse),
             TextStyle(
               fontSize: _fontSize,
-              height: 2,
+              height: 1.75,
               color: colors.onSurface,
               backgroundColor:
                   _favorites.contains(_verseKey(verse)) ||
@@ -2707,27 +2998,26 @@ class _QuranPageState extends State<QuranPage> {
           alignment: PlaceholderAlignment.middle,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: _ayahMedallion(verse, size: 32),
+            child: _ayahNumberMarker(verse, size: 27),
           ),
         ),
       );
       spans.add(const TextSpan(text: '  '));
     }
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
-      child: SelectionArea(
-        child: Directionality(
-          textDirection: TextDirection.rtl,
-          child: Text.rich(
-            TextSpan(children: spans),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: MujahidFonts.hafs,
-              fontFamilyFallback: MujahidFonts.hafsFallback,
-              fontSize: _fontSize,
-              height: 2,
-              color: colors.onSurface,
-            ),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+      physics: const BouncingScrollPhysics(),
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Text.rich(
+          TextSpan(children: spans),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: MujahidFonts.hafs,
+            fontFamilyFallback: MujahidFonts.hafsFallback,
+            fontSize: _fontSize,
+            height: 1.75,
+            color: colors.onSurface,
           ),
         ),
       ),
@@ -2768,12 +3058,12 @@ class _QuranPageState extends State<QuranPage> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: HafsText(
-                    verse.bismillah!,
+                    normalizeUthmaniSukun(verse.bismillah!),
                     textAlign: TextAlign.center,
                     textDirection: TextDirection.rtl,
                     style: TextStyle(
                       fontSize: _fontSize * .86,
-                      height: 1.8,
+                      height: 1.7,
                       color: colors.onSurface,
                     ),
                   ),
@@ -2792,7 +3082,7 @@ class _QuranPageState extends State<QuranPage> {
                         textAlign: TextAlign.justify,
                         style: TextStyle(
                           fontSize: _fontSize,
-                          height: 2,
+                          height: 1.75,
                           color: colors.onSurface,
                         ),
                       ),
@@ -2800,7 +3090,7 @@ class _QuranPageState extends State<QuranPage> {
                     const SizedBox(width: 8),
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: _ayahMedallion(verse, size: 31),
+                      child: _ayahNumberMarker(verse, size: 31),
                     ),
                   ],
                 ),
@@ -2818,7 +3108,7 @@ class _QuranPageState extends State<QuranPage> {
     final shouldHide =
         _hideAllVerseText ||
         (_hideMemorizedVerses && _memorizedVerses.contains(_verseKey(verse)));
-    if (!shouldHide) return verse.text;
+    if (!shouldHide) return normalizeUthmaniSukun(verse.text);
     final visibleLetters = verse.text
         .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u06D6-\u06ED]'), '')
         .replaceAll(RegExp(r'\s+'), '')
@@ -2828,39 +3118,25 @@ class _QuranPageState extends State<QuranPage> {
     return List.filled(visibleLetters, 'ـ').join();
   }
 
-  Widget _ayahMedallion(QuranVerse verse, {double size = 34}) => InkWell(
+  Widget _ayahNumberMarker(QuranVerse verse, {double size = 34}) => InkWell(
     key: ValueKey('quran.verse.marker.${_verseKey(verse)}'),
     onTap: () => _openVerseActions(verse),
-    borderRadius: BorderRadius.circular(size),
-    child: SizedBox.square(
-      dimension: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(Icons.filter_vintage_rounded, size: size, color: AppColors.gold),
-          Container(
-            width: size * .62,
-            height: size * .62,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.white.withValues(alpha: .92),
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: .78),
-                width: .8,
-              ),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              _toArabic(verse.number),
-              style: TextStyle(
-                fontSize: size * .32,
-                height: 1,
-                color: AppColors.primary,
-                fontWeight: FontWeight.w700,
-              ),
+    customBorder: const CircleBorder(),
+    child: CustomPaint(
+      painter: _QuranAyahRosettePainter(primary: _readerInk, gold: _readerInk),
+      child: SizedBox.square(
+        dimension: size,
+        child: Center(
+          child: Text(
+            _toArabic(verse.number),
+            style: TextStyle(
+              fontFamily: 'QuranUthmani',
+              fontSize: size * .43,
+              height: 1,
+              color: _readerInk,
             ),
           ),
-        ],
+        ),
       ),
     ),
   );
@@ -3035,21 +3311,10 @@ class _QuranPageState extends State<QuranPage> {
   );
 
   Future<void> _playSelectedVerse(QuranVerse verse) async {
-    if (_audioSurah != verse.surah) {
-      await _audioPlayer?.stop();
-      _audioHasSource = false;
-      if (mounted) {
-        setState(() {
-          _audioSurah = verse.surah;
-          _audioPlaying = false;
-        });
-      }
-    }
+    await _changeAudioSurah(verse.surah);
     await _playOrPauseSurah();
     if (mounted) {
-      _message(
-        'المصدر المتاح يسجل السورة كاملة ويبدأ من أولها؛ لا تتوفر ملفات آية منفصلة لهذا القارئ.',
-      );
+      _message('بدأت تلاوة سورة ${_surahName(verse.surah)}.');
     }
   }
 
@@ -3059,7 +3324,7 @@ class _QuranPageState extends State<QuranPage> {
       builder: (dialogContext) => AlertDialog(
         title: Text(four ? 'مراجعة المتشابهات' : 'المتشابهات'),
         content: Text(
-          'لا تتوفر في بيانات المشروع قاعدة موثقة تربط الآيات المتشابهة للآية ${_surahName(verse.surah)} ${_toArabic(verse.number)}. لم تُعرض نتائج تقديرية أو مولدة.',
+          'لا توجد آيات متشابهة موثقة معروضة لهذه الآية الآن.',
           textDirection: TextDirection.rtl,
         ),
         actions: [
@@ -3074,7 +3339,7 @@ class _QuranPageState extends State<QuranPage> {
 
   Future<void> _shareVerse(QuranVerse verse) async {
     final text =
-        '${verse.text}\n${_surahName(verse.surah)} - الآية ${_toArabic(verse.number)}';
+        '${normalizeUthmaniSukun(verse.text)}\n${_surahName(verse.surah)} - الآية ${_toArabic(verse.number)}';
     try {
       await SharePlus.instance.share(
         ShareParams(text: text, subject: 'مشاركة آية من القرآن الكريم'),
@@ -3095,7 +3360,7 @@ class _QuranPageState extends State<QuranPage> {
           ? await _quranEnc.tafsirs('ar')
           : await _quranEnc.translations(language);
       if (!mounted || editions.isEmpty) {
-        if (mounted) _message('لا توجد طبعات متاحة من المصدر حاليًا.');
+        if (mounted) _message('لا توجد خيارات عرض متاحة الآن.');
         return;
       }
       final preferred = tafsir
@@ -3104,7 +3369,7 @@ class _QuranPageState extends State<QuranPage> {
       final chosen = await showDialog<QuranEncEdition>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: Text(tafsir ? 'اختر مصدر التفسير' : 'اختر ترجمة المعاني'),
+          title: Text(tafsir ? 'اختر التفسير' : 'اختر ترجمة المعاني'),
           content: SizedBox(
             width: 420,
             child: ListView(
@@ -3158,7 +3423,7 @@ class _QuranPageState extends State<QuranPage> {
               children: [
                 CircularProgressIndicator(),
                 SizedBox(width: 18),
-                Text('جارٍ جلب النص من QuranEnc…'),
+                Text('جارٍ تجهيز المحتوى…'),
               ],
             ),
           ),
@@ -3231,7 +3496,7 @@ class _QuranPageState extends State<QuranPage> {
                 ],
                 const Divider(height: 24),
                 Text(
-                  'المصدر: QuranEnc.com • ${chosen.title} • الإصدار ${chosen.version}',
+                  '${chosen.title} • الإصدار ${chosen.version}',
                   style: const TextStyle(fontSize: 11),
                 ),
               ],
@@ -3251,9 +3516,7 @@ class _QuranPageState extends State<QuranPage> {
         _contentLoadingDialogOpen = false;
       }
       if (mounted) {
-        _message(
-          'تعذر جلب المحتوى من QuranEnc. تحقق من الاتصال ثم أعد المحاولة.',
-        );
+        _message('تعذّر عرض المحتوى. تحقّق من اتصالك وحاول مجددًا.');
       }
     }
   }
@@ -3325,7 +3588,7 @@ class _QuranPageState extends State<QuranPage> {
     await Clipboard.setData(
       ClipboardData(
         text:
-            '${verse.text}  (${_surahName(verse.surah)}، الآية ${_toArabic(verse.number)})',
+            '${normalizeUthmaniSukun(verse.text)}  (${_surahName(verse.surah)}، الآية ${_toArabic(verse.number)})',
       ),
     );
     if (mounted) _message('نُسخت الآية مع مرجعها');
@@ -3411,7 +3674,7 @@ class _QuranPageState extends State<QuranPage> {
                 ),
                 subtitle: Text(
                   surahData == null
-                      ? 'بيانات الآيات غير متاحة'
+                      ? 'تعذّر عرض تفاصيل السورة'
                       : [
                           ?surahData.englishName,
                           ?surahData.transliteratedName,
@@ -3486,8 +3749,8 @@ class _QuranPageState extends State<QuranPage> {
               prefixIcon: const Icon(Icons.search_rounded),
               hintText: 'كلمة أو عبارة أو رقم السورة:الآية',
               helperText: available
-                  ? 'البحث في النص العثماني كما هو'
-                  : 'يُتاح البحث بعد إضافة ملف النص الرسمي',
+                  ? 'اكتب كلمة أو مرجع آية'
+                  : 'البحث غير متاح الآن',
               filled: true,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -3513,8 +3776,8 @@ class _QuranPageState extends State<QuranPage> {
           Expanded(
             child: _emptyState(
               Icons.search_off_rounded,
-              'بيانات البحث غير متاحة',
-              'أضف ملف Tanzil الرسمي لتفعيل البحث في الآيات.',
+              'تعذّر فتح البحث',
+              'أعد فتح المصحف ثم حاول مرة أخرى.',
               colors,
             ),
           )
@@ -3535,7 +3798,7 @@ class _QuranPageState extends State<QuranPage> {
                       final verse = _searchResults[index];
                       return ListTile(
                         title: HafsText(
-                          verse.text,
+                          normalizeUthmaniSukun(verse.text),
                           textDirection: TextDirection.rtl,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
@@ -3558,6 +3821,7 @@ class _QuranPageState extends State<QuranPage> {
     FocusManager.instance.primaryFocus?.unfocus();
     final location = _catalog?.locationForVerse(verse.surah, verse.number);
     if (location == null && _catalog == null) return;
+    await _changeAudioSurah(verse.surah);
     if (_catalog?.hasStructuredMetadata != true && _surah != verse.surah) {
       _verseKeys.clear();
     }
@@ -3572,6 +3836,7 @@ class _QuranPageState extends State<QuranPage> {
         _surah = verse.surah;
       }
       _selectedVerseKey = _verseKey(verse);
+      _studyVerseKey = _verseKey(verse);
       _section = _readerSection;
     });
     await _saveLocation();
@@ -3682,7 +3947,7 @@ class _QuranPageState extends State<QuranPage> {
                               .where((verse) => _verseKey(verse) == key)
                               .firstOrNull ==
                           null
-                      ? 'أضف ملف المصدر لعرض النص'
+                      ? 'النص غير متاح الآن'
                       : '${_surahName(int.parse(key.split(':')[0]))} • الآية ${_toArabic(int.parse(key.split(':')[1]))}',
                 ),
                 trailing: IconButton(
@@ -3797,7 +4062,9 @@ class _QuranPageState extends State<QuranPage> {
   }
 
   Future<void> _playOrPauseSurah() async {
+    if (_audioLoading) return;
     try {
+      await _audioChangeFuture;
       if (_audioPlaying) {
         await _audioPlayer?.pause();
         return;
@@ -3807,6 +4074,10 @@ class _QuranPageState extends State<QuranPage> {
       final uri = reciter.audioForSurah(_audioSurah);
       final player = _audioPlayer ??= AudioPlayer();
       if (!_audioListenersSet) {
+        // Keep the completed source alive so seek(0) + resume can replay it.
+        // The default ReleaseMode.release clears the source before the
+        // completion callback gets a chance to repeat the surah.
+        await player.setReleaseMode(ReleaseMode.stop);
         _audioListenersSet = true;
         player.onPlayerStateChanged.listen((state) {
           if (mounted) {
@@ -3821,7 +4092,7 @@ class _QuranPageState extends State<QuranPage> {
         });
         player.onPlayerComplete.listen((_) {
           if (_audioRepeatSurah) {
-            unawaited(player.seek(Duration.zero).then((_) => player.resume()));
+            unawaited(_repeatCompletedSurah(player));
           } else if (mounted) {
             unawaited(_playFollowingSurah(player));
           }
@@ -3842,10 +4113,28 @@ class _QuranPageState extends State<QuranPage> {
       }
       if (mounted) setState(() => _audioLoading = false);
     } catch (_) {
+      _audioHasSource = false;
       if (mounted) {
-        setState(() => _audioLoading = false);
+        setState(() {
+          _audioLoading = false;
+          _audioPlaying = false;
+        });
         _message('تعذر تشغيل التلاوة. قد يكون الاتصال أو التسجيل غير متاح.');
       }
+    }
+  }
+
+  Future<void> _repeatCompletedSurah(AudioPlayer player) async {
+    try {
+      await player.seek(Duration.zero);
+      await player.resume();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _audioPlaying = false;
+        _audioHasSource = false;
+      });
+      _message('تعذّر إعادة السورة. اضغطي تشغيل للمحاولة مرة أخرى.');
     }
   }
 
@@ -4088,7 +4377,7 @@ class _QuranPageState extends State<QuranPage> {
             ),
             if (_catalog == null)
               const Text(
-                'تسجيل الإنجاز سيتاح بعد إضافة نص المصحف المعتمد.',
+                'تعذّر تسجيل الورد الآن. أعد فتح المصحف وحاول مرة أخرى.',
                 style: TextStyle(fontSize: 11),
               ),
           ],
@@ -4106,8 +4395,8 @@ class _QuranPageState extends State<QuranPage> {
       const SizedBox(height: 12),
       _toolCard(
         Icons.search_rounded,
-        'البحث في الآيات والموضوعات',
-        'ابحث بألفاظ قرآنية مرتبطة بالموضوع؛ المطابقة نصية ولا تستخدم فهرسًا موضوعيًا مصنفًا.',
+        'البحث في القرآن',
+        'ابحث بكلمة أو بمرجع آية للوصول إلى موضعها في المصحف.',
         enabled: _catalog != null,
         onTap: _catalog == null
             ? null
@@ -4116,7 +4405,7 @@ class _QuranPageState extends State<QuranPage> {
       _toolCard(
         Icons.menu_book_rounded,
         'التفسير',
-        'تفسير السعدي من QuranEnc مع مصدر وإصدار ومجال الآيات. اضغط أي آية ثم التفسير.',
+        'اختر آية واقرأ تفسير السعدي لمعرفة معناها.',
         enabled: true,
         onTap: () => _openVerseActions(
           _catalog?.surah(_surah)?.verses.first ??
@@ -4125,12 +4414,6 @@ class _QuranPageState extends State<QuranPage> {
       ),
       _audioCard(colors),
       _translationInfoCard(colors),
-      _toolCard(
-        Icons.color_lens_outlined,
-        'التجويد وألوان الأحكام',
-        'الألوان غير مفعلة: مجموعات التجويد المتاحة تستخدم إزاحات ترميز لا تطابق طبعة Tanzil المحلية. نعرض دليلًا دون تلوين موهم.',
-        enabled: false,
-      ),
       _dailyReminderCard(colors),
       _toolCard(
         Icons.note_alt_outlined,
@@ -4149,7 +4432,7 @@ class _QuranPageState extends State<QuranPage> {
           borderRadius: BorderRadius.circular(18),
         ),
         child: const Text(
-          'النص العثماني وصفحات مصحف المدينة من Tanzil محفوظة محليًا. التفسير والترجمات يجلبها QuranEnc عند الطلب مع إظهار الإصدار والمصدر. الصوت بث مباشر من QuranicAudio، لذلك يحتاج إلى اتصال.',
+          '$kQuranAttributionText\n\nخط حفص العثماني: مجمع الملك فهد لطباعة المصحف الشريف.',
           style: TextStyle(height: 1.75),
         ),
       ),
@@ -4185,18 +4468,13 @@ class _QuranPageState extends State<QuranPage> {
                 value: index + 1,
                 child: Text(
                   '${_toArabic(index + 1)} • ${_surahName(index + 1)}',
+                  style: const TextStyle(fontFamily: 'QuranUthmani'),
                 ),
               ),
             ),
             onChanged: (surah) async {
               if (surah == null) return;
-              await _audioPlayer?.stop();
-              if (!mounted) return;
-              setState(() {
-                _audioSurah = surah;
-                _audioPlaying = false;
-                _audioHasSource = false;
-              });
+              await _changeAudioSurah(surah);
             },
           ),
           const SizedBox(height: 10),
@@ -4284,7 +4562,7 @@ class _QuranPageState extends State<QuranPage> {
             ],
           ),
           const Text(
-            'المصدر: QuranicAudio / Quran Foundation. يلزم اتصال بالإنترنت؛ لا يوجد تنزيل أو تشغيل آية منفردة في هذا المشغل.',
+            'تحتاج التلاوة إلى اتصال بالإنترنت، وتبدأ من أول السورة.',
             style: TextStyle(fontSize: 11, height: 1.6),
           ),
         ],
@@ -4303,7 +4581,7 @@ class _QuranPageState extends State<QuranPage> {
         style: TextStyle(fontWeight: FontWeight.w700),
       ),
       subtitle: const Text(
-        'الإنجليزية والفرنسية والتركية والإسبانية والألمانية عبر QuranEnc. افتح قائمة أي آية لاختيار اللغة والطبعة.',
+        'متاحة بالإنجليزية والفرنسية والتركية والإسبانية والألمانية. افتح قائمة أي آية لاختيار اللغة.',
       ),
       trailing: const Icon(
         Icons.check_circle_outline_rounded,
@@ -4618,7 +4896,10 @@ class _QuranSurahPickerDialogState extends State<_QuranSurahPickerDialog> {
                   final surah = items[index];
                   return ListTile(
                     leading: Text(surah.displayNumber),
-                    title: Text(surah.name),
+                    title: Text(
+                      surah.name,
+                      style: const TextStyle(fontFamily: 'QuranUthmani'),
+                    ),
                     subtitle: surah.englishName == null
                         ? null
                         : Text(
@@ -4634,4 +4915,363 @@ class _QuranSurahPickerDialogState extends State<_QuranSurahPickerDialog> {
       ),
     );
   }
+}
+
+class _QuranAyahRosettePainter extends CustomPainter {
+  const _QuranAyahRosettePainter({required this.primary, required this.gold});
+
+  final Color primary;
+  final Color gold;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = math.min(size.width, size.height) / 2 - 1.5;
+    final outline = Paint()
+      ..color = primary
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .85
+      ..strokeJoin = StrokeJoin.round;
+    final hairline = Paint()
+      ..color = gold
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .5;
+
+    canvas.drawCircle(center, radius * .76, outline);
+    canvas.drawCircle(center, radius * .61, hairline);
+
+    // Delicate Ottoman crown above the round ayah seal.
+    final crown = Path()
+      ..moveTo(center.dx - radius * .48, center.dy - radius * .57)
+      ..cubicTo(
+        center.dx - radius * .49,
+        center.dy - radius * 1.08,
+        center.dx - radius * .18,
+        center.dy - radius * 1.01,
+        center.dx,
+        center.dy - radius * .74,
+      )
+      ..cubicTo(
+        center.dx + radius * .18,
+        center.dy - radius * 1.01,
+        center.dx + radius * .49,
+        center.dy - radius * 1.08,
+        center.dx + radius * .48,
+        center.dy - radius * .57,
+      );
+    canvas.drawPath(crown, outline);
+    canvas.drawCircle(
+      Offset(center.dx, center.dy - radius * .91),
+      radius * .075,
+      Paint()..color = primary,
+    );
+    final baseLeaf = Path()
+      ..moveTo(center.dx - radius * .34, center.dy + radius * .68)
+      ..quadraticBezierTo(
+        center.dx,
+        center.dy + radius * 1.04,
+        center.dx + radius * .34,
+        center.dy + radius * .68,
+      );
+    canvas.drawPath(baseLeaf, hairline);
+  }
+
+  @override
+  bool shouldRepaint(covariant _QuranAyahRosettePainter oldDelegate) =>
+      oldDelegate.primary != primary || oldDelegate.gold != gold;
+}
+
+class _QuranOttomanSurahFramePainter extends CustomPainter {
+  const _QuranOttomanSurahFramePainter({
+    required this.primary,
+    required this.gold,
+    required this.paper,
+  });
+
+  final Color primary;
+  final Color gold;
+  final Color paper;
+
+  Paint _line(Color color, double width) => Paint()
+    ..color = color
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+
+  Path _banner(Rect rect, double inset) {
+    final r = rect.deflate(inset);
+    final radius = math.min(5.0, r.height * .1);
+    return Path()
+      ..moveTo(r.left + radius, r.top)
+      ..lineTo(r.right - radius, r.top)
+      ..quadraticBezierTo(r.right, r.top, r.right, r.top + radius)
+      ..lineTo(r.right, r.bottom - radius)
+      ..quadraticBezierTo(r.right, r.bottom, r.right - radius, r.bottom)
+      ..lineTo(r.left + radius, r.bottom)
+      ..quadraticBezierTo(r.left, r.bottom, r.left, r.bottom - radius)
+      ..lineTo(r.left, r.top + radius)
+      ..quadraticBezierTo(r.left, r.top, r.left + radius, r.top)
+      ..close();
+  }
+
+  Path _cartouche(Size size, double inset) {
+    final left = size.width * .19 + inset;
+    final right = size.width * .81 - inset;
+    final top = 3 + inset;
+    final bottom = size.height - 3 - inset;
+    final middle = size.height / 2;
+    final shoulder = math.min(9.0, (bottom - top) * .22);
+    return Path()
+      ..moveTo(left + shoulder, top)
+      ..lineTo(right - shoulder, top)
+      ..cubicTo(
+        right - shoulder * .1,
+        top,
+        right - shoulder * .05,
+        middle - 9,
+        right,
+        middle - 6,
+      )
+      ..quadraticBezierTo(right + 4, middle, right, middle + 6)
+      ..cubicTo(
+        right - shoulder * .05,
+        middle + 9,
+        right - shoulder * .1,
+        bottom,
+        right - shoulder,
+        bottom,
+      )
+      ..lineTo(left + shoulder, bottom)
+      ..cubicTo(
+        left + shoulder * .1,
+        bottom,
+        left + shoulder * .05,
+        middle + 9,
+        left,
+        middle + 6,
+      )
+      ..quadraticBezierTo(left - 4, middle, left, middle - 6)
+      ..cubicTo(
+        left + shoulder * .05,
+        middle - 9,
+        left + shoulder * .1,
+        top,
+        left + shoulder,
+        top,
+      )
+      ..close();
+  }
+
+  void _flower(Canvas canvas, Offset center, double radius) {
+    final petalPaint = _line(primary, .85);
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    for (var i = 0; i < 8; i++) {
+      canvas.save();
+      canvas.rotate(i * math.pi / 4);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(0, -radius * .48),
+          width: radius * .43,
+          height: radius * .78,
+        ),
+        petalPaint,
+      );
+      canvas.restore();
+    }
+    canvas.drawCircle(Offset.zero, radius * .29, _line(gold, .55));
+    canvas.drawCircle(Offset.zero, radius * .13, Paint()..color = primary);
+    canvas.restore();
+  }
+
+  void _sideOrnament(Canvas canvas, Size size, bool leftSide) {
+    final direction = leftSide ? 1.0 : -1.0;
+    final center = Offset(
+      leftSide ? size.width * .115 : size.width * .885,
+      size.height / 2,
+    );
+    final radius = math.min(13.0, size.height * .23);
+    final ink = _line(primary, .78);
+    final fine = _line(gold, .48);
+    _flower(canvas, center, radius);
+
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(direction, 1);
+    final vines = Path()
+      ..moveTo(radius * .85, 0)
+      ..cubicTo(
+        radius * 1.25,
+        -radius * .55,
+        radius * 1.6,
+        -radius * .95,
+        radius * 2,
+        -radius * .75,
+      )
+      ..cubicTo(
+        radius * 2.45,
+        -radius * .5,
+        radius * 2.2,
+        0,
+        radius * 1.85,
+        -radius * .12,
+      )
+      ..cubicTo(
+        radius * 1.55,
+        -radius * .25,
+        radius * 1.68,
+        -radius * .58,
+        radius * 1.92,
+        -radius * .52,
+      )
+      ..moveTo(radius * .85, 0)
+      ..cubicTo(
+        radius * 1.25,
+        radius * .55,
+        radius * 1.6,
+        radius * .95,
+        radius * 2,
+        radius * .75,
+      )
+      ..cubicTo(
+        radius * 2.45,
+        radius * .5,
+        radius * 2.2,
+        0,
+        radius * 1.85,
+        radius * .12,
+      )
+      ..cubicTo(
+        radius * 1.55,
+        radius * .25,
+        radius * 1.68,
+        radius * .58,
+        radius * 1.92,
+        radius * .52,
+      )
+      ..moveTo(-radius * .85, 0)
+      ..cubicTo(
+        -radius * 1.45,
+        -radius * .3,
+        -radius * 2.15,
+        -radius * .95,
+        -radius * 2.45,
+        -radius * .65,
+      )
+      ..cubicTo(
+        -radius * 2.75,
+        -radius * .35,
+        -radius * 2.35,
+        0,
+        -radius * 2.05,
+        -radius * .2,
+      )
+      ..moveTo(-radius * .85, 0)
+      ..cubicTo(
+        -radius * 1.45,
+        radius * .3,
+        -radius * 2.15,
+        radius * .95,
+        -radius * 2.45,
+        radius * .65,
+      )
+      ..cubicTo(
+        -radius * 2.75,
+        radius * .35,
+        -radius * 2.35,
+        0,
+        -radius * 2.05,
+        radius * .2,
+      );
+    canvas.drawPath(vines, ink);
+
+    final leaves = Path()
+      ..moveTo(-radius * .35, -radius * .8)
+      ..cubicTo(
+        -radius * .45,
+        -radius * 1.65,
+        radius * .15,
+        -radius * 1.85,
+        radius * .5,
+        -radius * 1.35,
+      )
+      ..cubicTo(
+        radius * .62,
+        -radius * 1.05,
+        radius * .14,
+        -radius * .9,
+        -radius * .35,
+        -radius * .8,
+      )
+      ..moveTo(-radius * .35, radius * .8)
+      ..cubicTo(
+        -radius * .45,
+        radius * 1.65,
+        radius * .15,
+        radius * 1.85,
+        radius * .5,
+        radius * 1.35,
+      )
+      ..cubicTo(
+        radius * .62,
+        radius * 1.05,
+        radius * .14,
+        radius * .9,
+        -radius * .35,
+        radius * .8,
+      )
+      ..moveTo(-radius * 1.55, -radius * .08)
+      ..cubicTo(
+        -radius * 1.15,
+        -radius * .7,
+        -radius * .75,
+        -radius * .72,
+        -radius * .8,
+        -radius * .12,
+      )
+      ..moveTo(-radius * 1.55, radius * .08)
+      ..cubicTo(
+        -radius * 1.15,
+        radius * .7,
+        -radius * .75,
+        radius * .72,
+        -radius * .8,
+        radius * .12,
+      );
+    canvas.drawPath(leaves, ink);
+    canvas.drawLine(
+      Offset(radius * 1.7, -radius * .17),
+      Offset(radius * 2.25, -radius * .17),
+      fine,
+    );
+    canvas.drawLine(
+      Offset(radius * 1.7, radius * .17),
+      Offset(radius * 2.25, radius * .17),
+      fine,
+    );
+    canvas.restore();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    canvas.drawPath(_banner(bounds, 1.5), Paint()..color = paper);
+    canvas.drawPath(_banner(bounds, 1.5), _line(primary, 1.1));
+    canvas.drawPath(_banner(bounds, 4.2), _line(gold, .62));
+
+    _sideOrnament(canvas, size, true);
+    _sideOrnament(canvas, size, false);
+
+    final plaque = _cartouche(size, 1.5);
+    canvas.drawPath(plaque, Paint()..color = paper);
+    canvas.drawPath(plaque, _line(primary, 1.05));
+    canvas.drawPath(_cartouche(size, 4), _line(gold, .55));
+  }
+
+  @override
+  bool shouldRepaint(covariant _QuranOttomanSurahFramePainter oldDelegate) =>
+      oldDelegate.primary != primary ||
+      oldDelegate.gold != gold ||
+      oldDelegate.paper != paper;
 }
