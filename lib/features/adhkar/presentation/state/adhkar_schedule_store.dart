@@ -20,6 +20,8 @@ class AdhkarScheduleStore extends ChangeNotifier {
   String _startTime = '06:00';
   String _endTime = '22:00';
   int _intervalMinutes = 30;
+  bool _salawatEnabled = false;
+  int _salawatIntervalMinutes = 60;
   bool _loaded = false;
   bool _busy = false;
   String? error;
@@ -37,6 +39,8 @@ class AdhkarScheduleStore extends ChangeNotifier {
   String get startTime => _startTime;
   String get endTime => _endTime;
   int get intervalMinutes => _intervalMinutes;
+  bool get salawatEnabled => _salawatEnabled;
+  int get salawatIntervalMinutes => _salawatIntervalMinutes;
 
   Map<String, dynamic> _snapshot() => {
     'morningEnabled': _morningEnabled,
@@ -47,6 +51,8 @@ class AdhkarScheduleStore extends ChangeNotifier {
     'startTime': _startTime,
     'endTime': _endTime,
     'intervalMinutes': _intervalMinutes,
+    'salawatEnabled': _salawatEnabled,
+    'salawatIntervalMinutes': _salawatIntervalMinutes,
   };
   String _time(dynamic value, String fallback) {
     final parsed = value is String ? parseAdhkarTime(value) : null;
@@ -68,6 +74,13 @@ class AdhkarScheduleStore extends ChangeNotifier {
     _intervalMinutes = [10, 30, 90].contains(value['intervalMinutes'])
         ? value['intervalMinutes'] as int
         : 30;
+    _salawatEnabled = value['salawatEnabled'] == true;
+    _salawatIntervalMinutes =
+        value['salawatIntervalMinutes'] is int &&
+            (value['salawatIntervalMinutes'] as int) >= 1 &&
+            (value['salawatIntervalMinutes'] as int) <= 1440
+        ? value['salawatIntervalMinutes'] as int
+        : 60;
   }
 
   Future<void> load() async {
@@ -149,6 +162,28 @@ class AdhkarScheduleStore extends ChangeNotifier {
       _change(() => _endTime = _time(value, _endTime));
   Future<void> setIntervalMinutes(int value) => _change(() {
     if ([10, 30, 90].contains(value)) _intervalMinutes = value;
+  });
+  Future<bool> saveSalawatSettings({
+    required bool enabled,
+    required int intervalMinutes,
+  }) async {
+    if (_busy) return false;
+    if (intervalMinutes < 1 || intervalMinutes > 1440) {
+      error = 'أدخل مدة صحيحة من دقيقة إلى ١٤٤٠ دقيقة.';
+      notifyListeners();
+      return false;
+    }
+    await _change(() {
+      _salawatEnabled = enabled;
+      _salawatIntervalMinutes = intervalMinutes;
+    }, requestPermission: enabled);
+    return error == null;
+  }
+
+  Future<void> setSalawatEnabled(bool value) =>
+      _change(() => _salawatEnabled = value, requestPermission: value);
+  Future<void> setSalawatIntervalMinutes(int value) => _change(() {
+    if (value >= 1 && value <= 1440) _salawatIntervalMinutes = value;
   });
 }
 

@@ -3,12 +3,17 @@ import '../../domain/entities/assistant_message.dart';
 import '../../domain/repositories/assistant_repository.dart';
 import '../local/mock_assistant_data_source.dart';
 import '../models/assistant_message_model.dart';
+import '../remote/assistant_answer_data_source.dart';
 
 class AssistantRepositoryImpl implements AssistantRepository {
-  AssistantRepositoryImpl({required MockAssistantDataSource dataSource})
-    : _dataSource = dataSource;
+  AssistantRepositoryImpl({
+    required MockAssistantDataSource dataSource,
+    AssistantAnswerDataSource? answerDataSource,
+  }) : _dataSource = dataSource,
+       _answerDataSource = answerDataSource;
 
   final MockAssistantDataSource _dataSource;
+  final AssistantAnswerDataSource? _answerDataSource;
 
   @override
   Future<List<AssistantConversation>> getConversations({
@@ -50,6 +55,7 @@ class AssistantRepositoryImpl implements AssistantRepository {
   Future<AssistantMessage> sendMessage({
     required String conversationId,
     required String text,
+    List<AssistantMessage> conversationHistory = const [],
   }) async {
     final now = DateTime.now();
     final userMessage = AssistantMessageModel(
@@ -58,7 +64,12 @@ class AssistantRepositoryImpl implements AssistantRepository {
       role: MessageRole.user,
       createdAt: now,
     );
-    final answer = await _dataSource.createMockAnswer(text);
+    final answer = _answerDataSource == null
+        ? await _dataSource.createMockAnswer(text)
+        : await _answerDataSource.answer(
+            text,
+            conversationHistory: conversationHistory,
+          );
     final assistantMessage = AssistantMessageModel(
       id: '${now.microsecondsSinceEpoch + 1}',
       text: answer.plainText,

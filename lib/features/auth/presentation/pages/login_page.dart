@@ -9,6 +9,7 @@ import 'package:mujahid/features/auth/data/repositories/auth_repository_impl.dar
 import 'package:mujahid/features/auth/domain/exceptions/auth_exception.dart';
 import 'package:mujahid/features/auth/domain/validators/auth_validator.dart';
 import 'package:mujahid/features/auth/presentation/widgets/auth_text_field.dart';
+import 'package:mujahid/features/auth/presentation/widgets/auth_responsive_scroll.dart';
 import 'package:mujahid/features/auth/presentation/widgets/google_g_icon.dart';
 import 'package:mujahid/features/onboarding/presentation/widgets/splash_decoration.dart';
 import 'package:mujahid/shared/widgets/mujahid_app_logo.dart';
@@ -138,6 +139,9 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final compact =
+        MediaQuery.sizeOf(context).height < 900 ||
+        MediaQuery.viewInsetsOf(context).bottom > 0;
     final emailError = _fieldError(
       AuthValidator.validateEmail(_emailController.text),
       _emailController,
@@ -151,14 +155,13 @@ class _LoginPageState extends State<LoginPage> {
       backgroundColor: AppColors.lightBackground,
       body: SplashDecoration(
         child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          child: AuthResponsiveScroll(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox(height: 20),
-                const MujahidAppLogo(size: 112),
-                const SizedBox(height: 28),
+                SizedBox(height: compact ? 4 : 20),
+                MujahidAppLogo(size: compact ? 76 : 112),
+                SizedBox(height: compact ? 10 : 28),
                 const Text(
                   'مرحبًا بك مجددًا',
                   textAlign: TextAlign.center,
@@ -181,7 +184,7 @@ class _LoginPageState extends State<LoginPage> {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                const SizedBox(height: 36),
+                SizedBox(height: compact ? 16 : 36),
                 AuthTextField(
                   controller: _emailController,
                   focusNode: _emailFocus,
@@ -194,7 +197,7 @@ class _LoginPageState extends State<LoginPage> {
                   onSubmitted: (_) => _passwordFocus.requestFocus(),
                 ),
                 _errorText(emailError),
-                const SizedBox(height: 16),
+                SizedBox(height: compact ? 10 : 16),
                 AuthTextField(
                   controller: _passwordController,
                   focusNode: _passwordFocus,
@@ -219,10 +222,10 @@ class _LoginPageState extends State<LoginPage> {
                   },
                 ),
                 _errorText(passwordError),
-                const SizedBox(height: 30),
+                SizedBox(height: compact ? 16 : 30),
                 SizedBox(
                   width: double.infinity,
-                  height: 56,
+                  height: compact ? 48 : 56,
                   child: ElevatedButton(
                     onPressed: _isLoading || !_isFormValid
                         ? null
@@ -305,7 +308,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 24),
+                SizedBox(height: compact ? 14 : 24),
                 Row(
                   children: [
                     Expanded(
@@ -328,10 +331,10 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                SizedBox(height: compact ? 14 : 24),
                 SizedBox(
                   width: double.infinity,
-                  height: 56,
+                  height: compact ? 48 : 56,
                   child: OutlinedButton.icon(
                     onPressed: _isGoogleLoading ? null : _handleGoogleSignIn,
                     icon: _isGoogleLoading
@@ -365,10 +368,10 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                SizedBox(height: compact ? 14 : 24),
                 SizedBox(
                   width: double.infinity,
-                  height: 56,
+                  height: compact ? 48 : 56,
                   child: OutlinedButton.icon(
                     onPressed: () => context.go(AppRoutes.register),
                     icon: const Icon(
@@ -397,7 +400,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 30),
+                SizedBox(height: compact ? 16 : 30),
                 GestureDetector(
                   onTap: () => context.push(AppRoutes.resetPassword),
                   child: const Text(

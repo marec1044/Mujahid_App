@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/navigation/app_back_navigation.dart';
 import '../../../../shared/widgets/mujahid_bottom_navigation_bar.dart';
 import '../../data/prayer_tracker.dart';
 import '../widgets/commitment_percentage_card.dart';
@@ -272,7 +273,8 @@ class _PrayerAdherencePageState extends State<PrayerAdherencePage> {
             textDirection: TextDirection.ltr,
             child: IconButton(
               tooltip: 'العودة إلى مواقيت الصلاة',
-              onPressed: () => context.go(AppRoutes.prayer),
+              onPressed: () =>
+                  appBack(context, fallbackLocation: AppRoutes.prayer),
               icon: const Icon(
                 Icons.arrow_back_rounded,
                 color: AppColors.white,
@@ -458,7 +460,7 @@ class _PrayerAdherencePageState extends State<PrayerAdherencePage> {
       initialDate: _referenceDate.isAfter(today) ? today : _referenceDate,
       firstDate: DateTime(2000),
       lastDate: today,
-      helpText: 'اختاري يومًا لمراجعة التزامك',
+      helpText: 'تحديد يوم لمراجعة سجل الالتزام',
     );
     if (picked == null || !mounted) return;
     setState(() => _referenceDate = DateUtils.dateOnly(picked));
@@ -799,7 +801,7 @@ class _PrayerAdherencePageState extends State<PrayerAdherencePage> {
       fit: StackFit.expand,
       children: [
         Image.asset(
-          'assets/images/features/prayer/adherence_banner_v2.png',
+          'assets/images/features/prayer/adherence_banner.jpg',
           fit: BoxFit.cover,
           cacheWidth: 1000,
           errorBuilder: (_, _, _) => ColoredBox(color: _cardColor(theme)),
@@ -837,7 +839,7 @@ class _PrayerAdherencePageState extends State<PrayerAdherencePage> {
                       size: 24,
                     ),
                     Text(
-                      'استمري…',
+                      'كل يوم خطوة جديدة نحو المواظبة',
                       textAlign: TextAlign.right,
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: AppColors.white,

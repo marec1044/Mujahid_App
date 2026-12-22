@@ -9,5 +9,10 @@ class SendAssistantMessage {
   Future<AssistantMessage> call({
     required String conversationId,
     required String text,
-  }) => _repository.sendMessage(conversationId: conversationId, text: text);
+    List<AssistantMessage> conversationHistory = const [],
+  }) => _repository.sendMessage(
+    conversationId: conversationId,
+    text: text,
+    conversationHistory: conversationHistory,
+  );
 }

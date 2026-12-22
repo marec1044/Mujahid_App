@@ -436,7 +436,10 @@ class _QiblaPageState extends State<QiblaPage> {
                 context.go(AppRoutes.home);
               }
             },
-            icon: const Icon(Icons.arrow_back_rounded, color: AppColors.white),
+            icon: const Directionality(
+              textDirection: TextDirection.ltr,
+              child: Icon(Icons.arrow_back_rounded, color: AppColors.white),
+            ),
           ),
         ),
         Positioned(

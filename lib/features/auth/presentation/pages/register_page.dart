@@ -9,6 +9,7 @@ import 'package:mujahid/features/auth/data/repositories/auth_repository_impl.dar
 import 'package:mujahid/features/auth/domain/exceptions/auth_exception.dart';
 import 'package:mujahid/features/auth/domain/validators/auth_validator.dart';
 import 'package:mujahid/features/auth/presentation/widgets/auth_text_field.dart';
+import 'package:mujahid/features/auth/presentation/widgets/auth_responsive_scroll.dart';
 import 'package:mujahid/features/auth/presentation/widgets/google_g_icon.dart';
 import 'package:mujahid/features/onboarding/presentation/widgets/splash_decoration.dart';
 import 'package:mujahid/shared/widgets/mujahid_app_logo.dart';
@@ -156,6 +157,9 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
+    final compact =
+        MediaQuery.sizeOf(context).height < 900 ||
+        MediaQuery.viewInsetsOf(context).bottom > 0;
     final nameError = _fieldError(
       AuthValidator.validateName(_nameController.text),
       _nameController,
@@ -180,14 +184,13 @@ class _RegisterPageState extends State<RegisterPage> {
       backgroundColor: AppColors.lightBackground,
       body: SplashDecoration(
         child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          child: AuthResponsiveScroll(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox(height: 20),
-                const MujahidAppLogo(size: 112),
-                const SizedBox(height: 28),
+                SizedBox(height: compact ? 4 : 20),
+                MujahidAppLogo(size: compact ? 72 : 112),
+                SizedBox(height: compact ? 10 : 28),
                 const Text(
                   'إنشاء حساب جديد',
                   textAlign: TextAlign.center,
@@ -210,7 +213,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                const SizedBox(height: 36),
+                SizedBox(height: compact ? 14 : 36),
                 AuthTextField(
                   controller: _nameController,
                   focusNode: _nameFocus,
@@ -222,7 +225,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   onSubmitted: (_) => _emailFocus.requestFocus(),
                 ),
                 _errorText(nameError),
-                const SizedBox(height: 16),
+                SizedBox(height: compact ? 8 : 16),
                 AuthTextField(
                   controller: _emailController,
                   focusNode: _emailFocus,
@@ -235,7 +238,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   onSubmitted: (_) => _passwordFocus.requestFocus(),
                 ),
                 _errorText(emailError),
-                const SizedBox(height: 16),
+                SizedBox(height: compact ? 8 : 16),
                 AuthTextField(
                   controller: _passwordController,
                   focusNode: _passwordFocus,
@@ -254,7 +257,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   onSubmitted: (_) => _confirmPasswordFocus.requestFocus(),
                 ),
                 _errorText(passwordError),
-                const SizedBox(height: 16),
+                SizedBox(height: compact ? 8 : 16),
                 AuthTextField(
                   controller: _confirmPasswordController,
                   focusNode: _confirmPasswordFocus,
@@ -307,10 +310,10 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 30),
+                SizedBox(height: compact ? 16 : 30),
                 SizedBox(
                   width: double.infinity,
-                  height: 56,
+                  height: compact ? 48 : 56,
                   child: ElevatedButton(
                     onPressed: _isLoading || !_isFormValid
                         ? null
@@ -393,10 +396,10 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 30),
+                SizedBox(height: compact ? 16 : 30),
                 SizedBox(
                   width: double.infinity,
-                  height: 56,
+                  height: compact ? 48 : 56,
                   child: OutlinedButton.icon(
                     onPressed: _isGoogleLoading ? null : _handleGoogleSignIn,
                     icon: _isGoogleLoading
@@ -430,9 +433,9 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 30),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                SizedBox(height: compact ? 16 : 30),
+                Wrap(
+                  alignment: WrapAlignment.center,
                   children: [
                     const Text(
                       'لديك حساب بالفعل؟ ',

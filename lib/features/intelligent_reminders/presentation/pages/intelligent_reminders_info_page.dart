@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/navigation/app_back_navigation.dart';
 import '../../../../shared/widgets/feature_page_shell.dart';
 import '../../../../shared/widgets/mujahid_bottom_navigation_bar.dart';
 import '../../data/local/routine_settings_store.dart';
@@ -34,9 +35,7 @@ class _IntelligentRemindersInfoPageState
   Future<void> _toggle(bool value) async {
     debugPrint('$_logPrefix toggle changed: value=$value source=info_page');
     if (_controller.isBusy) {
-      debugPrint(
-        '$_logPrefix toggle ignored: enable flow already in progress',
-      );
+      debugPrint('$_logPrefix toggle ignored: enable flow already in progress');
       return;
     }
     if (!value) {
@@ -173,9 +172,7 @@ class _IntelligentRemindersInfoPageState
             children: [
               Row(
                 children: [
-                  _RoutineBackButton(
-                    onTap: () => Navigator.of(context).maybePop(),
-                  ),
+                  _RoutineBackButton(onTap: () => appBack(context)),
                   const SizedBox(width: 10),
                   Text(
                     'مجاهد يتعلم روتيني',
@@ -269,10 +266,13 @@ class _RoutineBackButton extends StatelessWidget {
           child: SizedBox(
             width: 40,
             height: 40,
-            child: Icon(
-              Icons.arrow_back_ios_new_rounded,
-              size: 18,
-              color: isDark ? AppColors.sand : scheme.primary,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Icon(
+                Icons.arrow_back_rounded,
+                size: 18,
+                color: isDark ? AppColors.sand : scheme.primary,
+              ),
             ),
           ),
         ),

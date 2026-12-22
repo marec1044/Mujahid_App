@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
+import '../../../../shared/navigation/app_back_navigation.dart';
 import '../../data/repositories/adhkar_repository_provider.dart';
 import '../../domain/entities/adhkar_category.dart';
 import '../state/adhkar_session_controller.dart';
@@ -191,7 +192,9 @@ class _AdhkarDhikrPageState extends State<AdhkarDhikrPage> {
 
         final category = snapshot.data;
         if (category == null) {
-          return AdhkarUnknownPage(onBack: () => context.go(AppRoutes.adhkar));
+          return AdhkarUnknownPage(
+            onBack: () => appBack(context, fallbackLocation: AppRoutes.adhkar),
+          );
         }
         return _buildDhikr(context, category);
       },
@@ -219,8 +222,10 @@ class _AdhkarDhikrPageState extends State<AdhkarDhikrPage> {
             children: [
               AppTopBar(
                 title: category.title,
-                onBack: () =>
-                    context.go(AppRoutes.adhkarSession(widget.categoryId)),
+                onBack: () => appBack(
+                  context,
+                  fallbackLocation: AppRoutes.adhkarSession(widget.categoryId),
+                ),
                 onClose: () => context.go(AppRoutes.adhkar),
               ),
               Padding(

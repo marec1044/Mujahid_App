@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
+import '../../../../shared/navigation/app_back_navigation.dart';
 import '../../data/repositories/adhkar_repository_provider.dart';
 import '../../domain/entities/adhkar_category.dart';
 import '../state/adhkar_completion_store.dart';
@@ -56,7 +57,9 @@ class _AdhkarSessionPageState extends State<AdhkarSessionPage> {
 
         final category = snapshot.data;
         if (category == null) {
-          return AdhkarUnknownPage(onBack: () => context.go(AppRoutes.adhkar));
+          return AdhkarUnknownPage(
+            onBack: () => appBack(context, fallbackLocation: AppRoutes.adhkar),
+          );
         }
         return _buildSession(context, category);
       },
@@ -85,7 +88,8 @@ class _AdhkarSessionPageState extends State<AdhkarSessionPage> {
             children: [
               AppTopBar(
                 title: category.title,
-                onBack: () => context.go(AppRoutes.adhkar),
+                onBack: () =>
+                    appBack(context, fallbackLocation: AppRoutes.adhkar),
               ),
               Expanded(
                 child: ListView(

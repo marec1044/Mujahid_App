@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mujahid/shared/navigation/app_back_navigation.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -78,7 +79,8 @@ class _JourneyProgressHistoryPageState
                 title: 'كل تقدمي',
                 subtitle: 'سجل أيامك في رحلتك',
                 showBackButton: true,
-                onBackPressed: () => context.pop(),
+                onBackPressed: () =>
+                    appBack(context, fallbackLocation: AppRoutes.journeyHome),
               ),
               Expanded(child: _body()),
             ],

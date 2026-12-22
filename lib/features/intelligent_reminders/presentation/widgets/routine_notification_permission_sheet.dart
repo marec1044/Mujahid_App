@@ -60,7 +60,10 @@ Future<bool> showRoutineNotificationPermissionSheet(
               const SizedBox(height: 18),
               FilledButton.icon(
                 onPressed: () => Navigator.of(sheetContext).pop(true),
-                icon: const Icon(Icons.arrow_back_rounded),
+                icon: const Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Icon(Icons.arrow_back_rounded),
+                ),
                 label: const Text('اسمح بالإشعارات'),
               ),
               TextButton(

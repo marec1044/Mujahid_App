@@ -30,7 +30,7 @@ class TasbihDigitalCounter extends StatelessWidget {
     return Center(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final width = math.min(constraints.maxWidth, 330.0);
+          final width = math.min(constraints.maxWidth, 286.0);
           final height = width * _aspect;
 
           return SizedBox(

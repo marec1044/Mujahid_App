@@ -70,9 +70,13 @@ class AuthTextField extends StatelessWidget {
             : null,
         filled: true,
         fillColor: AppColors.lightBackground,
-        contentPadding: const EdgeInsets.symmetric(
+        contentPadding: EdgeInsets.symmetric(
           horizontal: 20,
-          vertical: 18,
+          vertical:
+              MediaQuery.sizeOf(context).height < 900 ||
+                  MediaQuery.viewInsetsOf(context).bottom > 0
+              ? 12
+              : 18,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),

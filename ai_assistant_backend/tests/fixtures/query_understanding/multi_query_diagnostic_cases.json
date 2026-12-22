@@ -1,0 +1,55 @@
+{
+  "fixture_kind": "synthetic_offline_diagnostic",
+  "actual_gemini_output": false,
+  "source_note": "Hand-authored test fixture from the user's diagnostic query suggestions and wording visible in the local target passage. It is not a captured provider response and its stub retrieval hits are not benchmark results.",
+  "cases": [
+    {
+      "case_id": "gold_zakat",
+      "question": "إذا كنت أمتلك ٣ كيلو ذهب كم ستكون الزكاة عليهم؟",
+      "intent": "request_ruling",
+      "topic": "زكاة الذهب",
+      "search_queries": [
+        "زكاة 3000 جرام ذهب النصاب الحول ربع العشر"
+      ],
+      "target_passage_ids": [
+        "312e0ef5-32db-498b-a8cd-36854ab695dc",
+        "d4855fa3-723c-4a05-9632-71fd8188f5c7"
+      ],
+      "stub_hits_by_auxiliary_query": {
+        "زكاة 3000 جرام ذهب النصاب الحول ربع العشر": [
+          "312e0ef5-32db-498b-a8cd-36854ab695dc",
+          "d4855fa3-723c-4a05-9632-71fd8188f5c7"
+        ]
+      }
+    },
+    {
+      "case_id": "aged_woman_clothing",
+      "question": "هل يجوز للمرأة العجوز خلع الحجاب؟",
+      "intent": "request_ruling",
+      "topic": "القواعد من النساء في سورة النور",
+      "search_queries": [
+        "القواعد من النساء",
+        "غير متبرجات بزينة",
+        "العجائز من النساء"
+      ],
+      "target_passage_ids": [
+        "b5db97c2-35a9-4c21-bf91-13871c772007",
+        "9d517bb3-536a-4cd9-b517-01a69d4bb5c3",
+        "16ae85f0-5feb-4cfa-8b95-894bf49c2376"
+      ],
+      "stub_hits_by_auxiliary_query": {
+        "القواعد من النساء": [
+          "b5db97c2-35a9-4c21-bf91-13871c772007",
+          "9d517bb3-536a-4cd9-b517-01a69d4bb5c3"
+        ],
+        "غير متبرجات بزينة": [
+          "b5db97c2-35a9-4c21-bf91-13871c772007",
+          "9d517bb3-536a-4cd9-b517-01a69d4bb5c3"
+        ],
+        "العجائز من النساء": [
+          "16ae85f0-5feb-4cfa-8b95-894bf49c2376"
+        ]
+      }
+    }
+  ]
+}

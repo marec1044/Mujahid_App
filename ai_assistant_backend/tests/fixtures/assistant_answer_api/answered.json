@@ -1,0 +1,25 @@
+{
+  "segments": [
+    {"type": "paragraph", "text": "تتضمن الإجابة شرحًا موجزًا مستندًا إلى المقطع المحدد.", "evidenceIds": ["passage-101"]},
+    {"type": "explanation", "text": "هذا بيان من المصدر، وليس نصًا قرآنيًا أو حديثًا مستقلًا.", "evidenceIds": ["passage-101"]}
+  ],
+  "references": [
+    {
+      "title": "كتاب تجريبي",
+      "details": "طبعة تجريبية · موضع موثق",
+      "isMock": false,
+      "sourceId": "passage-101",
+      "sourceWorkId": "work-1",
+      "sourceEditionId": "edition-1",
+      "sourceType": "tafsir",
+      "workType": "tafsir",
+      "locator": {"page": 12},
+      "position": "صفحة 12"
+    }
+  ],
+  "sourceStatus": "available",
+  "isMock": false,
+  "needsClarification": false,
+  "retrievalStatus": "sufficient",
+  "answerStatus": "answered"
+}

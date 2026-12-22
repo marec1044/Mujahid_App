@@ -105,12 +105,12 @@ flutter:
     - assets/team_reference/mujahid-assets/
 
 flutter_native_splash:
-  color: "#E7D4AC"
+  color: "#04110C"
   image: assets/images/features/auth/logo_text.png
   android: true
   ios: true
   android_12:
-    color: "#E7D4AC"
+    color: "#04110C"
     image: assets/images/features/auth/logo_text.png
 
 flutter_launcher_icons:

@@ -28,26 +28,26 @@ class WorshipTopBar extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           if (onBack != null)
-            PositionedDirectional(
-              start: 6,
+            Positioned(
+              left: 6,
               child: IconButton(
                 onPressed: onBack,
                 tooltip: 'رجوع',
                 icon: Directionality(
                   textDirection: TextDirection.ltr,
                   child: Icon(
-                    Icons.chevron_right_rounded,
-                    size: 26,
+                    Icons.arrow_back_rounded,
+                    size: 24,
                     color: palette.heading,
                   ),
                 ),
               ),
             ),
           if (trailing != null)
-            PositionedDirectional(end: 6, child: trailing!)
+            Positioned(right: 6, child: trailing!)
           else if (onClose != null)
-            PositionedDirectional(
-              end: 6,
+            Positioned(
+              right: 6,
               child: IconButton(
                 onPressed: onClose,
                 tooltip: 'إغلاق',
@@ -62,7 +62,10 @@ class WorshipTopBar extends StatelessWidget {
             // Reserve the trailing control group so a wide segmented control
             // cannot sit underneath the centered title on narrow phones.
             padding: EdgeInsets.symmetric(
-              horizontal: trailing != null ? 150 : 56,
+              horizontal:
+                  trailing != null && MediaQuery.sizeOf(context).width >= 380
+                  ? 150
+                  : 56,
             ),
             child: Text(
               title,

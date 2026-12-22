@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mujahid/features/adhkar/presentation/state/adhkar_schedule_store.dart';
 import 'package:mujahid/features/adhkar/presentation/widgets/adhkar_schedule_controls.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('two switches update immediately and reveal frequency and times', (
+  testWidgets('salawat settings are edited in a dialog and saved together', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -20,24 +20,20 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(SwitchListTile), findsNWidgets(2));
-    expect(find.text('وقت أذكار الصباح'), findsOneWidget);
-    expect(find.text('وقت أذكار المساء'), findsOneWidget);
-    expect(find.text('كثافة الإشعارات'), findsNothing);
-    await tester.tap(find.text('إشعارات الأذكار العامة'));
+
+    expect(find.byType(SwitchListTile), findsOneWidget);
+    expect(find.byType(DropdownButtonFormField<int>), findsNothing);
+    await tester.tap(find.byType(TextButton).first);
     await tester.pumpAndSettle();
-    expect(store.generalEnabled, isTrue);
-    expect(find.text('كثافة الإشعارات'), findsOneWidget);
-    expect(
-      find.text(
-        'الإشعارات تشتغل أثناء النهار وتتوقف تلقائيًا في وضع الهدوء من ١١ مساءً حتى ٧ صباحًا.',
-      ),
-      findsOneWidget,
-    );
-    await store.setEnabled(false);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '45');
+    await tester.pump();
+    await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
-    expect(find.text('وقت أذكار الصباح'), findsNothing);
-    expect(find.text('وقت أذكار المساء'), findsNothing);
-    expect(store.morningTime, '06:30');
+    expect(store.salawatIntervalMinutes, 45);
+    expect(store.salawatEnabled, isFalse);
+    expect(find.byType(AlertDialog), findsNothing);
   });
 }
