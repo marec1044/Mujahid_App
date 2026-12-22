@@ -25,5 +25,6 @@ abstract interface class AssistantRepository {
   Future<AssistantMessage> sendMessage({
     required String conversationId,
     required String text,
+    List<AssistantMessage> conversationHistory = const [],
   });
 }

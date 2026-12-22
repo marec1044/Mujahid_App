@@ -24,87 +24,110 @@ class AssistantMessageBubble extends StatelessWidget {
     final scheme = theme.colorScheme;
     final isUser = message.isFromUser;
     final timestamp = formatAssistantArabicTime(message.createdAt);
-    final maxWidth = math.min(MediaQuery.sizeOf(context).width * .86, 760.0);
+    final maxWidth = math.min(MediaQuery.sizeOf(context).width * .88, 760.0);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
-        crossAxisAlignment: isUser
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Align(
-            alignment: isUser
-                ? AlignmentDirectional.centerStart
-                : AlignmentDirectional.centerEnd,
+            alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: maxWidth),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: isUser
-                      ? scheme.primary
-                      : theme.brightness == Brightness.dark
-                      ? scheme.surfaceContainerHighest
-                      : Colors.white,
-                  borderRadius: BorderRadiusDirectional.only(
-                    topStart: const Radius.circular(21),
-                    topEnd: const Radius.circular(21),
-                    bottomStart: Radius.circular(isUser ? 6 : 21),
-                    bottomEnd: Radius.circular(isUser ? 21 : 6),
-                  ),
-                  border: Border.all(
-                    color: isUser
-                        ? scheme.primary.withValues(alpha: .55)
-                        : scheme.outlineVariant.withValues(alpha: .7),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: scheme.shadow.withValues(alpha: .045),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!isUser) ...[
+                    _AssistantIdentity(scheme: scheme),
+                    const SizedBox(height: 6),
                   ],
-                ),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(16, 13, 16, 12),
-                  child: isUser
-                      ? Text(
-                          message.text,
-                          textDirection: TextDirection.rtl,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: scheme.onPrimary,
-                            height: 1.7,
-                          ),
-                        )
-                      : message.answer == null
-                      ? _FormattedAnswer(text: message.text)
-                      : _StructuredAnswer(answer: message.answer!),
-                ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: isUser
+                          ? scheme.primary
+                          : theme.brightness == Brightness.dark
+                          ? scheme.surfaceContainerHigh
+                          : scheme.surfaceContainerLow,
+                      borderRadius: BorderRadiusDirectional.only(
+                        topStart: const Radius.circular(21),
+                        topEnd: const Radius.circular(21),
+                        bottomStart: Radius.circular(isUser ? 6 : 21),
+                        bottomEnd: Radius.circular(isUser ? 21 : 6),
+                      ),
+                      border: Border.all(
+                        color: isUser
+                            ? scheme.primary.withValues(alpha: .55)
+                            : scheme.outlineVariant.withValues(alpha: .72),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: scheme.shadow.withValues(alpha: .055),
+                          blurRadius: 16,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        17,
+                        14,
+                        17,
+                        13,
+                      ),
+                      child: isUser
+                          ? Text(
+                              message.text,
+                              textDirection: TextDirection.rtl,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: scheme.onPrimary,
+                                height: 1.75,
+                              ),
+                            )
+                          : message.answer == null
+                          ? _FormattedAnswer(text: message.text)
+                          : _StructuredAnswer(answer: message.answer!),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 7, end: 7, top: 4),
-            child: Text(
-              timestamp,
-              textDirection: TextDirection.rtl,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.onSurfaceVariant.withValues(alpha: .58),
-                fontSize: 9,
-                fontWeight: FontWeight.normal,
+          Align(
+            alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: 7,
+                end: 7,
+                top: 4,
+              ),
+              child: Text(
+                timestamp,
+                textDirection: TextDirection.rtl,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant.withValues(alpha: .62),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ),
           if (!isUser) ...[
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxWidth),
-              child: _SourcesPanel(text: message.text, answer: message.answer),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: _SourcesPanel(
+                  text: message.text,
+                  answer: message.answer,
+                ),
+              ),
             ),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxWidth),
-              child: _MessageActions(
-                message: message,
-                onReport: onReport,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: _MessageActions(message: message, onReport: onReport),
               ),
             ),
           ],
@@ -112,6 +135,45 @@ class AssistantMessageBubble extends StatelessWidget {
       ),
     );
   }
+}
+
+class _AssistantIdentity extends StatelessWidget {
+  const _AssistantIdentity({required this.scheme});
+
+  final ColorScheme scheme;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.only(start: 4),
+    child: Row(
+      textDirection: TextDirection.ltr,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 25,
+          height: 25,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: scheme.primaryContainer,
+          ),
+          child: Icon(
+            Icons.auto_awesome_rounded,
+            size: 14,
+            color: scheme.onPrimaryContainer,
+          ),
+        ),
+        const SizedBox(width: 7),
+        Text(
+          'مساعد مجاهد',
+          textDirection: TextDirection.rtl,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _StructuredAnswer extends StatelessWidget {
@@ -191,9 +253,7 @@ class _MockScriptureBlock extends StatelessWidget {
           scheme.surface,
         ),
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(
-          color: scheme.primary.withValues(alpha: .12),
-        ),
+        border: Border.all(color: scheme.primary.withValues(alpha: .12)),
       ),
       child: Text(
         text,
@@ -297,9 +357,7 @@ class _AnswerParagraph extends StatelessWidget {
             for (var index = 0; index < pieces.length; index++)
               TextSpan(
                 text: pieces[index],
-                style: index.isOdd
-                    ? const TextStyle()
-                    : null,
+                style: index.isOdd ? const TextStyle() : null,
               ),
           ],
         ),
@@ -377,7 +435,11 @@ class _SourcesPanel extends StatelessWidget {
 
   List<String> _extractSources() {
     final sources = <String>[];
-    final labels = ['\u{627}\u{644}\u{645}\u{635}\u{627}\u{62f}\u{631}', '\u{627}\u{644}\u{645}\u{631}\u{627}\u{62c}\u{639}', '\u{627}\u{644}\u{645}\u{635}\u{62f}\u{631}'].join('|');
+    final labels = [
+      '\u{627}\u{644}\u{645}\u{635}\u{627}\u{62f}\u{631}',
+      '\u{627}\u{644}\u{645}\u{631}\u{627}\u{62c}\u{639}',
+      '\u{627}\u{644}\u{645}\u{635}\u{62f}\u{631}',
+    ].join('|');
     final startPattern = RegExp('^($labels)\\s*:');
     final prefixPattern = RegExp('^($labels)\\s*:\\s*');
     var readingSources = false;
@@ -388,7 +450,11 @@ class _SourcesPanel extends StatelessWidget {
         final value = line.replaceFirst(prefixPattern, '');
         if (value.isNotEmpty) sources.add(value);
       } else if (readingSources && line.isNotEmpty) {
-        sources.add(line.startsWith('- ') || line.startsWith('\u{2022} ') ? line.substring(2) : line);
+        sources.add(
+          line.startsWith('- ') || line.startsWith('\u{2022} ')
+              ? line.substring(2)
+              : line,
+        );
       } else if (line.isEmpty) {
         readingSources = false;
       }
@@ -420,7 +486,11 @@ class _SourcesPanel extends StatelessWidget {
                 Row(
                   textDirection: TextDirection.rtl,
                   children: [
-                    Icon(Icons.menu_book_rounded, size: 20, color: scheme.primary),
+                    Icon(
+                      Icons.menu_book_rounded,
+                      size: 20,
+                      color: scheme.primary,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -430,14 +500,19 @@ class _SourcesPanel extends StatelessWidget {
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: scheme.primary.withValues(alpha: .09),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         references.length.toString(),
-                        style: theme.textTheme.labelSmall?.copyWith(color: scheme.primary),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.primary,
+                        ),
                       ),
                     ),
                   ],
@@ -446,14 +521,22 @@ class _SourcesPanel extends StatelessWidget {
                 Container(
                   padding: const EdgeInsetsDirectional.fromSTEB(11, 10, 11, 10),
                   decoration: BoxDecoration(
-                    color: theme.brightness == Brightness.dark ? scheme.surface : scheme.surfaceContainerLowest,
+                    color: theme.brightness == Brightness.dark
+                        ? scheme.surface
+                        : scheme.surfaceContainerLowest,
                     borderRadius: BorderRadius.circular(13),
-                    border: Border.all(color: scheme.outlineVariant.withValues(alpha: .65)),
+                    border: Border.all(
+                      color: scheme.outlineVariant.withValues(alpha: .65),
+                    ),
                   ),
                   child: Row(
                     textDirection: TextDirection.rtl,
                     children: [
-                      Icon(Icons.menu_book_outlined, size: 21, color: scheme.primary),
+                      Icon(
+                        Icons.menu_book_outlined,
+                        size: 21,
+                        color: scheme.primary,
+                      ),
                       const SizedBox(width: 9),
                       Expanded(
                         child: Column(
@@ -472,7 +555,9 @@ class _SourcesPanel extends StatelessWidget {
                               textDirection: TextDirection.rtl,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
                             ),
                           ],
                         ),
@@ -484,10 +569,14 @@ class _SourcesPanel extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: () => _showSources(context, references),
                   icon: const Icon(Icons.library_books_outlined, size: 18),
-                  label: Text('\u{627}\u{644}\u{645}\u{635}\u{627}\u{62f}\u{631} \u{648}\u{627}\u{644}\u{645}\u{631}\u{627}\u{62c}\u{639} (${references.length})'),
+                  label: Text(
+                    '\u{627}\u{644}\u{645}\u{635}\u{627}\u{62f}\u{631} \u{648}\u{627}\u{644}\u{645}\u{631}\u{627}\u{62c}\u{639} (${references.length})',
+                  ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: scheme.primary,
-                    side: BorderSide(color: scheme.primary.withValues(alpha: .35)),
+                    side: BorderSide(
+                      color: scheme.primary.withValues(alpha: .35),
+                    ),
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(vertical: 10),
                   ),
@@ -495,18 +584,25 @@ class _SourcesPanel extends StatelessWidget {
               ],
             )
           : Text(
-              hasStructuredAnswer && answer!.sourceStatus == AssistantSourceStatus.unavailable
+              hasStructuredAnswer &&
+                      answer!.sourceStatus == AssistantSourceStatus.unavailable
                   ? '\u{644}\u{627} \u{62a}\u{62a}\u{648}\u{641}\u{631} \u{645}\u{635}\u{627}\u{62f}\u{631} \u{645}\u{648}\u{62b}\u{648}\u{642}\u{629} \u{644}\u{647}\u{630}\u{647} \u{627}\u{644}\u{625}\u{62c}\u{627}\u{628}\u{629}.'
                   : textSources.isEmpty
                   ? '\u{644}\u{627} \u{62a}\u{62a}\u{648}\u{641}\u{631} \u{645}\u{635}\u{627}\u{62f}\u{631} \u{645}\u{648}\u{62b}\u{648}\u{642}\u{629} \u{644}\u{647}\u{630}\u{647} \u{627}\u{644}\u{625}\u{62c}\u{627}\u{628}\u{629}.'
                   : textSources.join(String.fromCharCode(10)),
               textDirection: TextDirection.rtl,
-              style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.5),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: 1.5,
+              ),
             ),
     );
   }
 
-  void _showSources(BuildContext context, List<AssistantAnswerReference> references) {
+  void _showSources(
+    BuildContext context,
+    List<AssistantAnswerReference> references,
+  ) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     showModalBottomSheet<void>(
@@ -524,7 +620,11 @@ class _SourcesPanel extends StatelessWidget {
               Row(
                 textDirection: TextDirection.rtl,
                 children: [
-                  Icon(Icons.menu_book_rounded, size: 25, color: scheme.primary),
+                  Icon(
+                    Icons.menu_book_rounded,
+                    size: 25,
+                    color: scheme.primary,
+                  ),
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(
@@ -534,7 +634,9 @@ class _SourcesPanel extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
                     onPressed: () => Navigator.pop(sheetContext),
                     icon: const Icon(Icons.close_rounded),
                   ),
@@ -559,7 +661,11 @@ class _SourcesPanel extends StatelessWidget {
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: scheme.outlineVariant.withValues(alpha: .8)),
+                            border: Border.all(
+                              color: scheme.outlineVariant.withValues(
+                                alpha: .8,
+                              ),
+                            ),
                           ),
                           child: Row(
                             textDirection: TextDirection.rtl,
@@ -572,12 +678,16 @@ class _SourcesPanel extends StatelessWidget {
                                   color: scheme.primary.withValues(alpha: .09),
                                   borderRadius: BorderRadius.circular(11),
                                 ),
-                                child: Icon(Icons.menu_book_rounded, color: scheme.primary),
+                                child: Icon(
+                                  Icons.menu_book_rounded,
+                                  color: scheme.primary,
+                                ),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
                                     Row(
                                       textDirection: TextDirection.rtl,
@@ -591,7 +701,11 @@ class _SourcesPanel extends StatelessWidget {
                                         ),
                                         if (reference.isMock) ...[
                                           const SizedBox(width: 7),
-                                          Icon(Icons.info_outline_rounded, size: 17, color: scheme.primary),
+                                          Icon(
+                                            Icons.info_outline_rounded,
+                                            size: 17,
+                                            color: scheme.primary,
+                                          ),
                                         ],
                                       ],
                                     ),
@@ -599,10 +713,19 @@ class _SourcesPanel extends StatelessWidget {
                                     Text(
                                       reference.details,
                                       textDirection: TextDirection.rtl,
-                                      style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.45),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                            height: 1.45,
+                                          ),
                                     ),
                                     const SizedBox(height: 9),
-                                    Icon(Icons.open_in_new_rounded, size: 16, color: scheme.primary, textDirection: TextDirection.rtl),
+                                    Icon(
+                                      Icons.open_in_new_rounded,
+                                      size: 16,
+                                      color: scheme.primary,
+                                      textDirection: TextDirection.rtl,
+                                    ),
                                   ],
                                 ),
                               ),
@@ -621,7 +744,10 @@ class _SourcesPanel extends StatelessWidget {
     );
   }
 
-  void _showReferenceDetails(BuildContext context, AssistantAnswerReference reference) {
+  void _showReferenceDetails(
+    BuildContext context,
+    AssistantAnswerReference reference,
+  ) {
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -642,13 +768,17 @@ class _SourcesPanel extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: .08),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.primary.withValues(alpha: .08),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   reference.details,
                   textDirection: TextDirection.rtl,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ] else ...[
@@ -663,10 +793,7 @@ class _SourcesPanel extends StatelessWidget {
 }
 
 class _MessageActions extends StatelessWidget {
-  const _MessageActions({
-    required this.message,
-    required this.onReport,
-  });
+  const _MessageActions({required this.message, required this.onReport});
 
   final AssistantMessage message;
   final Future<bool> Function(String reason)? onReport;
@@ -674,20 +801,35 @@ class _MessageActions extends StatelessWidget {
   Future<void> _copy(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: message.text));
     if (!context.mounted) return;
-    showAssistantToast(context, '\u{62a}\u{645} \u{646}\u{633}\u{62e} \u{627}\u{644}\u{625}\u{62c}\u{627}\u{628}\u{629}');
+    showAssistantToast(
+      context,
+      '\u{62a}\u{645} \u{646}\u{633}\u{62e} \u{627}\u{644}\u{625}\u{62c}\u{627}\u{628}\u{629}',
+    );
   }
 
   Future<void> _report(BuildContext context) async {
-    const reasons = ['معلومة غير دقيقة', 'مصدر أو توثيق غير كافٍ', 'إجابة غير مناسبة', 'سبب آخر'];
+    const reasons = [
+      'معلومة غير دقيقة',
+      'مصدر أو توثيق غير كافٍ',
+      'إجابة غير مناسبة',
+      'سبب آخر',
+    ];
     final reason = await showModalBottomSheet<String>(
-      context: context, isScrollControlled: true, showDragHandle: true,
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
       builder: (_) => _ReportReasonSheet(reasons: reasons),
     );
     if (reason == null || onReport == null || !context.mounted) return;
     final success = await onReport!(reason);
     if (!context.mounted) return;
-    showAssistantToast(context, success ? '\u{62a}\u{645} \u{627}\u{644}\u{625}\u{628}\u{644}\u{627}\u{63a} \u{639}\u{646} \u{627}\u{644}\u{625}\u{62c}\u{627}\u{628}\u{629}' : '\u{62a}\u{639}\u{630}\u{651}\u{631} \u{627}\u{644}\u{625}\u{628}\u{644}\u{627}\u{63a} \u{639}\u{646} \u{627}\u{644}\u{625}\u{62c}\u{627}\u{628}\u{629}',
-      icon: success ? Icons.check_rounded : Icons.error_outline_rounded);
+    showAssistantToast(
+      context,
+      success
+          ? '\u{62a}\u{645} \u{627}\u{644}\u{625}\u{628}\u{644}\u{627}\u{63a} \u{639}\u{646} \u{627}\u{644}\u{625}\u{62c}\u{627}\u{628}\u{629}'
+          : '\u{62a}\u{639}\u{630}\u{651}\u{631} \u{627}\u{644}\u{625}\u{628}\u{644}\u{627}\u{63a} \u{639}\u{646} \u{627}\u{644}\u{625}\u{62c}\u{627}\u{628}\u{629}',
+      icon: success ? Icons.check_rounded : Icons.error_outline_rounded,
+    );
   }
 
   @override
@@ -716,37 +858,99 @@ class _MessageActions extends StatelessWidget {
 class _ReportReasonSheet extends StatefulWidget {
   const _ReportReasonSheet({required this.reasons});
   final List<String> reasons;
-  @override State<_ReportReasonSheet> createState() => _ReportReasonSheetState();
+  @override
+  State<_ReportReasonSheet> createState() => _ReportReasonSheetState();
 }
+
 class _ReportReasonSheetState extends State<_ReportReasonSheet> {
   late String selected = widget.reasons.first;
   final details = TextEditingController();
   String? error;
-  @override void dispose() { details.dispose(); super.dispose(); }
+  @override
+  void dispose() {
+    details.dispose();
+    super.dispose();
+  }
+
   void submit() {
     if (selected == 'سبب آخر' && details.text.trim().isEmpty) {
       setState(() => error = 'اكتب سبب الإبلاغ من فضلك.');
       return;
     }
-    Navigator.pop(context, selected == 'سبب آخر' ? details.text.trim() : selected);
+    Navigator.pop(
+      context,
+      selected == 'سبب آخر' ? details.text.trim() : selected,
+    );
   }
-  @override Widget build(BuildContext context) => SafeArea(child: Padding(
-    padding: EdgeInsetsDirectional.fromSTEB(22, 8, 22, 24 + MediaQuery.viewInsetsOf(context).bottom),
-    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('الإبلاغ عن الإجابة', textDirection: TextDirection.rtl, style: Theme.of(context).textTheme.titleMedium),
-      const SizedBox(height: 6), const Text('اختر السبب الأقرب لملاحظتك.', textDirection: TextDirection.rtl),
-      RadioGroup<String>(groupValue: selected, onChanged: (value) => setState(() { selected = value ?? selected; error = null; }),
-        child: Column(children: [for (final reason in widget.reasons) RadioListTile<String>(value: reason, title: Text(reason, textDirection: TextDirection.rtl), contentPadding: EdgeInsets.zero, dense: true)])),
-      if (selected == 'سبب آخر') ...[
-        TextField(controller: details, minLines: 2, maxLines: 4, textDirection: TextDirection.rtl,
-          decoration: const InputDecoration(hintText: 'اكتب سبب الإبلاغ', border: OutlineInputBorder()),
-          onChanged: (_) { if (error != null) setState(() => error = null); }),
-        if (error != null) Text(error!, textDirection: TextDirection.rtl, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-        const SizedBox(height: 8),
-      ],
-      FilledButton(onPressed: submit, child: const Text('إرسال البلاغ')),
-    ]),
-  ));
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Padding(
+      padding: EdgeInsetsDirectional.fromSTEB(
+        22,
+        8,
+        22,
+        24 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'الإبلاغ عن الإجابة',
+            textDirection: TextDirection.rtl,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'اختر السبب الأقرب لملاحظتك.',
+            textDirection: TextDirection.rtl,
+          ),
+          RadioGroup<String>(
+            groupValue: selected,
+            onChanged: (value) => setState(() {
+              selected = value ?? selected;
+              error = null;
+            }),
+            child: Column(
+              children: [
+                for (final reason in widget.reasons)
+                  RadioListTile<String>(
+                    value: reason,
+                    title: Text(reason, textDirection: TextDirection.rtl),
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                  ),
+              ],
+            ),
+          ),
+          if (selected == 'سبب آخر') ...[
+            TextField(
+              controller: details,
+              minLines: 2,
+              maxLines: 4,
+              textDirection: TextDirection.rtl,
+              decoration: const InputDecoration(
+                hintText: 'اكتب سبب الإبلاغ',
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (_) {
+                if (error != null) setState(() => error = null);
+              },
+            ),
+            if (error != null)
+              Text(
+                error!,
+                textDirection: TextDirection.rtl,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            const SizedBox(height: 8),
+          ],
+          FilledButton(onPressed: submit, child: const Text('إرسال البلاغ')),
+        ],
+      ),
+    ),
+  );
 }
 
 class _ActionIcon extends StatelessWidget {
@@ -768,9 +972,7 @@ class _ActionIcon extends StatelessWidget {
       visualDensity: VisualDensity.compact,
       constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
       padding: const EdgeInsets.all(8),
-      style: IconButton.styleFrom(
-        foregroundColor: scheme.onSurfaceVariant,
-      ),
+      style: IconButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
       icon: Icon(icon, size: 17),
     );
   }

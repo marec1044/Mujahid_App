@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:mujahid/shared/theme/worship_palette.dart';
-import 'package:mujahid/shared/utils/arabic_digits.dart';
 
 /// A curved misbaha strand. Counted beads are tinted, the next bead glows
 /// gold, and the string slides to keep the active bead over the centre of
@@ -26,21 +25,15 @@ class TasbihBeadStrand extends StatefulWidget {
   State<TasbihBeadStrand> createState() => _TasbihBeadStrandState();
 }
 
-class _TasbihBeadStrandState extends State<TasbihBeadStrand>
-    with SingleTickerProviderStateMixin {
-  static const _beadSize = 18.0;
-  static const _extent = 26.0;
+class _TasbihBeadStrandState extends State<TasbihBeadStrand> {
+  static const _beadSize = 22.0;
+  static const _extent = 30.0;
   static const _strandHeight = 118.0;
   static const _threadTop = 56.0;
   static const _arcDepth = 18.0;
   static const _slotHeight = _beadSize + _arcDepth * 2 + 40;
 
   final ScrollController _scrollController = ScrollController();
-  late final AnimationController _pulseController = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 650),
-  );
-
   @override
   void initState() {
     super.initState();
@@ -52,9 +45,6 @@ class _TasbihBeadStrandState extends State<TasbihBeadStrand>
   void didUpdateWidget(covariant TasbihBeadStrand oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.count != widget.count) {
-      if (widget.count > oldWidget.count) {
-        _pulseController.forward(from: 0);
-      }
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _centerOnActive(true),
       );
@@ -69,7 +59,6 @@ class _TasbihBeadStrandState extends State<TasbihBeadStrand>
   void dispose() {
     _scrollController.removeListener(_handleScroll);
     _scrollController.dispose();
-    _pulseController.dispose();
     super.dispose();
   }
 
@@ -221,38 +210,6 @@ class _TasbihBeadStrandState extends State<TasbihBeadStrand>
                       ),
                     ),
                   ),
-                  Positioned(
-                    top: threadMidpoint - 46,
-                    left: 0,
-                    right: 0,
-                    child: IgnorePointer(
-                      child: AnimatedBuilder(
-                        animation: _pulseController,
-                        builder: (context, _) {
-                          final t = Curves.easeOut.transform(
-                            _pulseController.value,
-                          );
-                          return Opacity(
-                            opacity: _pulseController.isAnimating ? 1 - t : 0,
-                            child: Transform.translate(
-                              offset: Offset(0, -14 * t),
-                              child: Text(
-                                '+${arabicDigits(1)}',
-                                textAlign: TextAlign.center,
-                                textDirection: TextDirection.ltr,
-                                style: TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  color: palette.gold,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -306,7 +263,7 @@ class _Bead extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = active ? 22.0 : 16.0;
+    final size = active ? 27.0 : 20.0;
     final fill = counted ? palette.button : palette.goldSoft;
     final highlight = counted
         ? Colors.white.withValues(alpha: 0.22)
@@ -326,21 +283,30 @@ class _Bead extends StatelessWidget {
               : palette.strongBorder.withValues(alpha: 0.55),
           width: 1,
         ),
-        boxShadow: active
-            ? [
-                BoxShadow(
-                  color: palette.gold.withValues(alpha: 0.55),
-                  blurRadius: 14,
-                  spreadRadius: 3,
-                ),
-              ]
-            : null,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: active ? 0.2 : 0.14),
+            blurRadius: active ? 5 : 3,
+            offset: const Offset(0, 2),
+          ),
+          if (active)
+            BoxShadow(
+              color: palette.gold.withValues(alpha: 0.5),
+              blurRadius: 14,
+              spreadRadius: 3,
+            ),
+        ],
         gradient: active
             ? null
             : RadialGradient(
-                center: const Alignment(-0.35, -0.4),
-                radius: 0.9,
-                colors: [highlight, fill],
+                center: const Alignment(-0.38, -0.42),
+                radius: 1.05,
+                colors: [
+                  highlight,
+                  fill.withValues(alpha: 0.96),
+                  fill.withValues(alpha: 0.78),
+                ],
+                stops: const [0, 0.58, 1],
               ),
       ),
       foregroundDecoration: active

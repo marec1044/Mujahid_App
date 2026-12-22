@@ -20,7 +20,8 @@ class AdhkarNotificationScheduler {
     AdhkarScheduleStore store, {
     bool requestPermission = false,
   }) async {
-    final active = store.enabled || store.generalEnabled;
+    final active =
+        store.enabled || store.generalEnabled || store.salawatEnabled;
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
       if (active && requestPermission) {
         throw StateError('تذكيرات الأذكار متاحة حاليًا على أندرويد فقط.');
@@ -49,6 +50,8 @@ class AdhkarNotificationScheduler {
       'startTime': store.startTime,
       'endTime': store.endTime,
       'intervalMinutes': store.intervalMinutes,
+      'salawatEnabled': store.salawatEnabled && allowed,
+      'salawatIntervalMinutes': store.salawatIntervalMinutes,
     });
   }
 }

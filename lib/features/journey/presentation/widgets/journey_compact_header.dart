@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/app_assets.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/navigation/app_back_navigation.dart';
 
 /// Compact, calm header for Journey screens.
 /// Keeps teal/gold Islamic identity without a large hero block.
@@ -45,9 +46,9 @@ class JourneyCompactHeader extends StatelessWidget {
         children: [
           if (showBackButton)
             _HeaderIconButton(
-              icon: Icons.arrow_back_ios_new_rounded,
+              icon: Icons.arrow_back_rounded,
               tooltip: 'رجوع',
-              onTap: onBackPressed ?? () => Navigator.of(context).maybePop(),
+              onTap: onBackPressed ?? () => appBack(context),
             )
           else
             const SizedBox(width: 40),
@@ -140,10 +141,13 @@ class _HeaderIconButton extends StatelessWidget {
         child: SizedBox(
           width: 40,
           height: 40,
-          child: Icon(
-            icon,
-            size: 18,
-            color: isDark ? AppColors.sand : scheme.primary,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Icon(
+              icon,
+              size: 18,
+              color: isDark ? AppColors.sand : scheme.primary,
+            ),
           ),
         ),
       ),

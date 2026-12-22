@@ -519,16 +519,32 @@ class _PrayerDashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final cardColor = isDark ? const Color(0xFF172C2B) : _HomePalette.card;
+    final headingColor = isDark ? AppColors.darkOnSurface : _HomePalette.primaryText;
+    final mutedColor = isDark ? AppColors.secondaryText : _HomePalette.secondaryText;
+    final accentColor = isDark ? AppColors.primaryDark : _HomePalette.primary;
     final prayers = schedule.where((prayer) => prayer.isPrayer).toList();
     final sunrise = schedule.firstWhere((prayer) => !prayer.isPrayer);
 
     return Container(
       decoration: BoxDecoration(
-        color: _HomePalette.card,
+        color: cardColor,
+        gradient: isDark
+            ? const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF1B3532), Color(0xFF132725)],
+              )
+            : null,
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(25)),
+        border: isDark
+            ? Border.all(color: AppColors.darkBorder.withValues(alpha: .8))
+            : null,
         boxShadow: [
           BoxShadow(
-            color: _HomePalette.primaryText.withValues(alpha: .10),
+            color: (isDark ? Colors.black : _HomePalette.primaryText)
+                .withValues(alpha: isDark ? .22 : .10),
             blurRadius: 22,
             offset: const Offset(0, 8),
           ),
@@ -556,7 +572,7 @@ class _PrayerDashboard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
-                          color: _HomePalette.primaryText,
+                          color: headingColor,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -567,10 +583,10 @@ class _PrayerDashboard extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.calendar_month_rounded,
                               size: 14,
-                              color: _HomePalette.primary,
+                              color: accentColor,
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -578,7 +594,7 @@ class _PrayerDashboard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.labelMedium?.copyWith(
-                                color: _HomePalette.primary,
+                                color: accentColor,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
@@ -590,7 +606,7 @@ class _PrayerDashboard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: _HomePalette.secondaryText,
+                            color: mutedColor,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -909,48 +925,69 @@ class _PrayerMiniTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final headingColor = isDark ? AppColors.darkOnSurface : _HomePalette.primaryText;
+    final mutedColor = isDark ? AppColors.secondaryText : _HomePalette.secondaryText;
 
     return Opacity(
       opacity: isPassed && !isNext ? .58 : 1,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              prayer.icon,
-              size: 25,
-              color: isNext ? _HomePalette.gold : _HomePalette.primary,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              prayer.name,
-              maxLines: 1,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 10.5,
-                color: isNext ? _HomePalette.primary : _HomePalette.primaryText,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 4),
-            _PrayerClock(
-              prayer: prayer,
-              numberStyle: TextStyle(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
+          decoration: BoxDecoration(
+            color: isDark
+                ? (isNext ? const Color(0xFF24433E) : const Color(0xFF1A302E))
+                : (isNext ? _HomePalette.softGreen : Colors.transparent),
+            borderRadius: BorderRadius.circular(13),
+            border: isNext
+                ? Border.all(
+                    color: isDark ? AppColors.primaryDark.withValues(alpha: .5) : const Color(0xFFDCE9E0),
+                  )
+                : null,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                prayer.icon,
+                size: 25,
                 color: isNext
-                    ? _HomePalette.primary
-                    : _HomePalette.secondaryText,
-                fontSize: 10.5,
-                fontWeight: isNext ? FontWeight.w900 : FontWeight.w700,
+                    ? (isDark ? AppColors.gold : _HomePalette.gold)
+                    : (isDark ? AppColors.primaryDark : _HomePalette.primary),
               ),
-              periodStyle: TextStyle(
-                color: isNext
-                    ? _HomePalette.primary
-                    : _HomePalette.secondaryText,
-                fontSize: 8.5,
-                fontWeight: isNext ? FontWeight.w900 : FontWeight.w700,
+              const SizedBox(height: 8),
+              Text(
+                prayer.name,
+                maxLines: 1,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontSize: 10.5,
+                  color: isNext
+                      ? (isDark ? AppColors.gold : _HomePalette.primary)
+                      : headingColor,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 4),
+              _PrayerClock(
+                prayer: prayer,
+                numberStyle: TextStyle(
+                  color: isNext
+                      ? (isDark ? AppColors.darkOnSurface : _HomePalette.primary)
+                      : mutedColor,
+                  fontSize: 10.5,
+                  fontWeight: isNext ? FontWeight.w900 : FontWeight.w700,
+                ),
+                periodStyle: TextStyle(
+                  color: isNext
+                      ? (isDark ? AppColors.darkOnSurface : _HomePalette.primary)
+                      : mutedColor,
+                  fontSize: 8.5,
+                  fontWeight: isNext ? FontWeight.w900 : FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

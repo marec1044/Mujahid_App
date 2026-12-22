@@ -19,7 +19,7 @@ class _SplashPageState extends State<SplashPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _intro = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 3),
+    duration: const Duration(milliseconds: 2200),
   );
 
   late final Animation<double> _reveal = CurvedAnimation(
@@ -30,11 +30,11 @@ class _SplashPageState extends State<SplashPage>
     parent: _intro,
     curve: const Interval(0, 0.17, curve: Curves.easeOut),
   );
-  late final Animation<double> _logoScale = Tween<double>(begin: 0.96, end: 1)
+  late final Animation<double> _logoScale = Tween<double>(begin: 0.58, end: 1)
       .animate(
         CurvedAnimation(
           parent: _intro,
-          curve: const Interval(0, 0.55, curve: Curves.easeOutCubic),
+          curve: const Interval(0, 0.58, curve: Curves.easeOutBack),
         ),
       );
   late final Animation<double> _shimmer = CurvedAnimation(

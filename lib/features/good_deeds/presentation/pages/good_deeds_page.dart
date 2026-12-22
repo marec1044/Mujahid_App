@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mujahid/shared/theme/worship_palette.dart';
+import 'package:mujahid/shared/navigation/app_back_navigation.dart';
 import 'package:mujahid/shared/utils/arabic_digits.dart';
 import 'package:mujahid/shared/widgets/worship_background.dart';
 import 'package:mujahid/shared/widgets/worship_buttons.dart';
@@ -11,7 +11,6 @@ import 'package:mujahid/shared/widgets/worship_ornament.dart';
 import 'package:mujahid/shared/widgets/worship_skyline.dart';
 import 'package:mujahid/shared/widgets/worship_top_bar.dart';
 
-import '../../../../app/router/app_routes.dart';
 import '../../../intelligent_reminders/domain/use_cases/record_routine_completion.dart';
 import '../state/custom_tasbih_controller.dart';
 import '../state/tasbih_history_store.dart';
@@ -86,7 +85,7 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
     super.dispose();
   }
 
-  void _goHome() => context.go(AppRoutes.home);
+  void _goHome() => appBack(context);
 
   Future<void> _saveToHistory() async {
     if (!_controller.hasDhikr || _controller.count == 0) return;
@@ -255,6 +254,7 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final compactHeight = MediaQuery.sizeOf(context).height < 900;
     return Scaffold(
       body: WorshipBackground(
         child: SafeArea(
@@ -263,32 +263,65 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
             builder: (context, _) {
               return Column(
                 children: [
-                  WorshipTopBar(
-                    title: 'السبحة',
-                    onBack: _goHome,
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _SibhaStyleToggle(style: _style, onChanged: _setStyle),
-                        const SizedBox(width: 6),
-                        _HistoryButton(
-                          onPressed: () => showTasbihHistorySheet(context),
-                        ),
-                      ],
-                    ),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final compact = constraints.maxWidth < 380;
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          WorshipTopBar(
+                            title: 'السبحة',
+                            onBack: _goHome,
+                            trailing: compact
+                                ? _HistoryButton(
+                                    onPressed: () =>
+                                        showTasbihHistorySheet(context),
+                                  )
+                                : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _SibhaStyleToggle(
+                                        style: _style,
+                                        onChanged: _setStyle,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      _HistoryButton(
+                                        onPressed: () =>
+                                            showTasbihHistorySheet(context),
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                          if (compact)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                end: 12,
+                                bottom: 6,
+                              ),
+                              child: Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: _SibhaStyleToggle(
+                                  style: _style,
+                                  onChanged: _setStyle,
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
                   ),
                   Expanded(child: _buildBody(context)),
                   if (_showCounterActions) _buildCounterActions(context),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: const WorshipSkyline(height: 88),
+                    child: WorshipSkyline(height: compactHeight ? 48 : 88),
                   ),
-                  const SizedBox(height: 6),
+                  SizedBox(height: compactHeight ? 2 : 6),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 20),
                     child: WorshipOrnament(),
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: compactHeight ? 4 : 14),
                 ],
               );
             },
@@ -350,24 +383,76 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
   String _targetLabel(int target) =>
       target <= 0 ? 'بلا حدود' : '${arabicDigits(target)} مرة';
 
+  Widget _suggestionPicker(WorshipPalette palette, {required bool compact}) {
+    final chips = [
+      for (final suggestion in _suggestedDhikr)
+        ActionChip(
+          label: Text(
+            suggestion,
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 11,
+              color: palette.heading,
+            ),
+          ),
+          visualDensity: VisualDensity.compact,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          onPressed: () {
+            _dhikrInput.value = TextEditingValue(
+              text: suggestion,
+              selection: TextSelection.collapsed(offset: suggestion.length),
+            );
+            setState(() {});
+          },
+        ),
+    ];
+    if (compact) {
+      return SizedBox(
+        height: 38,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: chips),
+        ),
+      );
+    }
+    return Wrap(
+      alignment: WrapAlignment.start,
+      spacing: 8,
+      runSpacing: 4,
+      children: chips,
+    );
+  }
+
   Widget _buildInput(BuildContext context) {
     final palette = WorshipPalette.of(context);
     final canStart = _dhikrInput.text.trim().isNotEmpty;
+    final compact =
+        MediaQuery.sizeOf(context).height < 680 ||
+        MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 2, 20, 18),
       child: Column(
         children: [
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+            constraints: BoxConstraints(
+              minHeight: compact ? 0 : MediaQuery.sizeOf(context).height * .62,
+            ),
+            padding: EdgeInsets.fromLTRB(
+              compact ? 16 : 18,
+              compact ? 14 : 18,
+              compact ? 16 : 18,
+              compact ? 14 : 16,
+            ),
             decoration: BoxDecoration(
               color: palette.card,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: palette.border),
             ),
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
@@ -417,13 +502,13 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                SizedBox(height: compact ? 8 : 18),
                 TextField(
                   controller: _dhikrInput,
                   textAlign: TextAlign.right,
                   textDirection: TextDirection.rtl,
                   minLines: 1,
-                  maxLines: 3,
+                  maxLines: compact ? 2 : 3,
                   keyboardType: TextInputType.multiline,
                   textInputAction: TextInputAction.newline,
                   onChanged: (_) => setState(() {}),
@@ -443,7 +528,7 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
                     ),
                     filled: true,
                     fillColor: palette.backgroundTop,
-                    contentPadding: const EdgeInsets.all(14),
+                    contentPadding: EdgeInsets.all(compact ? 10 : 14),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
                       borderSide: BorderSide(color: palette.border),
@@ -454,37 +539,9 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 10),
-                Wrap(
-                  alignment: WrapAlignment.start,
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final suggestion in _suggestedDhikr)
-                      ActionChip(
-                        label: Text(
-                          suggestion,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 11,
-                            color: palette.heading,
-                          ),
-                        ),
-                        visualDensity: VisualDensity.compact,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        onPressed: () {
-                          _dhikrInput.value = TextEditingValue(
-                            text: suggestion,
-                            selection: TextSelection.collapsed(
-                              offset: suggestion.length,
-                            ),
-                          );
-                          setState(() {});
-                        },
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 18),
+                SizedBox(height: compact ? 4 : 10),
+                _suggestionPicker(palette, compact: compact),
+                SizedBox(height: compact ? 8 : 18),
                 Text(
                   'العدد المطلوب',
                   textAlign: TextAlign.start,
@@ -517,7 +574,7 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
                     ],
                   ],
                 ),
-                const SizedBox(height: 20),
+                SizedBox(height: compact ? 10 : 20),
                 WorshipPrimaryButton(
                   label: 'ابدأ التسبيح',
                   icon: Icons.play_arrow_rounded,
@@ -547,9 +604,10 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
 
   Widget _buildCounter(BuildContext context) {
     final palette = WorshipPalette.of(context);
+    final compact = MediaQuery.sizeOf(context).height < 720;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 2, 20, 14),
+      padding: EdgeInsets.fromLTRB(16, 2, 16, compact ? 4 : 10),
       child: Column(
         children: [
           const SizedBox(height: 4),
@@ -587,16 +645,17 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
               color: palette.gold,
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: compact ? 5 : 12),
           if (_style == _SibhaStyle.beads) ...[
             TasbihBeadStrand(
               count: _controller.count,
               target: _controller.target,
             ),
-            const SizedBox(height: 80),
+            SizedBox(height: compact ? 10 : 60),
             TasbihProgressRing(
               count: _controller.count,
               target: _controller.target,
+              size: compact ? 154 : 190,
               completed: _controller.isCompleted,
               onTap: _handleTap,
             ),
@@ -606,7 +665,7 @@ class _GoodDeedsPageState extends State<GoodDeedsPage> {
               enabled: !_controller.isCompleted,
               onTap: _handleTap,
             ),
-          const SizedBox(height: 10),
+          SizedBox(height: compact ? 2 : 8),
           Text(
             _controller.isUnlimited
                 ? 'المجموع ${arabicDigits(_controller.count)} تسبيحة'

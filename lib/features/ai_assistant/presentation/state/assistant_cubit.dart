@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/assistant_conversation.dart';
 import '../../domain/entities/assistant_message.dart';
+import '../../domain/entities/assistant_request_exception.dart';
 import '../../domain/use_cases/create_assistant_conversation.dart';
 import '../../domain/use_cases/delete_assistant_conversation.dart';
 import '../../domain/use_cases/get_assistant_conversation.dart';
@@ -332,12 +333,14 @@ class AssistantCubit extends Cubit<AssistantState> {
           clearError: true,
         ),
       );
-      await _requestReply(conversation.id, text);
-    } catch (_) {
+      await _requestReply(conversation.id, text, conversation.messages);
+    } catch (error) {
       emit(
         state.copyWith(
           status: AssistantStatus.failure,
-          errorMessage: 'تعذّر إرسال رسالتك. يمكنك المحاولة مجددًا.',
+          errorMessage: error is AssistantRequestException
+              ? error.message
+              : 'تعذّر إرسال رسالتك. يمكنك المحاولة مجددًا.',
           pendingMessage: text,
         ),
       );
@@ -348,8 +351,15 @@ class AssistantCubit extends Cubit<AssistantState> {
     final text = state.pendingMessage;
     final conversation = state.currentConversation;
     if (text == null || conversation == null) return;
+    final messages = conversation.messages;
+    final history =
+        messages.isNotEmpty &&
+            messages.last.role == MessageRole.user &&
+            messages.last.text == text
+        ? messages.sublist(0, messages.length - 1)
+        : messages;
     emit(state.copyWith(status: AssistantStatus.sending, clearError: true));
-    await _requestReply(conversation.id, text);
+    await _requestReply(conversation.id, text, history);
   }
 
   Future<void> retry() async {
@@ -402,9 +412,17 @@ class AssistantCubit extends Cubit<AssistantState> {
     }
   }
 
-  Future<void> _requestReply(String conversationId, String text) async {
+  Future<void> _requestReply(
+    String conversationId,
+    String text,
+    List<AssistantMessage> conversationHistory,
+  ) async {
     try {
-      await _sendMessage(conversationId: conversationId, text: text);
+      await _sendMessage(
+        conversationId: conversationId,
+        text: text,
+        conversationHistory: conversationHistory,
+      );
       final updated = await _getConversation(conversationId);
       if (updated == null) throw StateError('Conversation not found');
       emit(
@@ -417,12 +435,14 @@ class AssistantCubit extends Cubit<AssistantState> {
           clearFailedConversationId: true,
         ),
       );
-    } catch (_) {
+    } catch (error) {
       if (state.currentConversation?.id != conversationId) return;
       emit(
         state.copyWith(
           status: AssistantStatus.failure,
-          errorMessage: 'تعذّر إرسال رسالتك. يمكنك المحاولة مجددًا.',
+          errorMessage: error is AssistantRequestException
+              ? error.message
+              : 'تعذّر إرسال رسالتك. يمكنك المحاولة مجددًا.',
           pendingMessage: text,
         ),
       );

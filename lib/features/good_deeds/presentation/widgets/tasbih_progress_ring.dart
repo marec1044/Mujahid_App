@@ -13,6 +13,7 @@ class TasbihProgressRing extends StatefulWidget {
     required this.count,
     required this.target,
     required this.onTap,
+    this.size = 200,
     this.completed = false,
     this.enabled = true,
   });
@@ -20,6 +21,7 @@ class TasbihProgressRing extends StatefulWidget {
   final int count;
   final int target;
   final VoidCallback onTap;
+  final double size;
   final bool completed;
   final bool enabled;
 
@@ -28,8 +30,6 @@ class TasbihProgressRing extends StatefulWidget {
 }
 
 class _TasbihProgressRingState extends State<TasbihProgressRing> {
-  static const _size = 200.0;
-
   bool _pressed = false;
 
   void _setPressed(bool value) {
@@ -61,8 +61,8 @@ class _TasbihProgressRingState extends State<TasbihProgressRing> {
           duration: const Duration(milliseconds: 120),
           curve: Curves.easeOut,
           child: SizedBox(
-            width: _size,
-            height: _size,
+            width: widget.size,
+            height: widget.size,
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: progress),
               duration: const Duration(milliseconds: 260),
@@ -79,8 +79,8 @@ class _TasbihProgressRingState extends State<TasbihProgressRing> {
               ),
               child: Center(
                 child: Container(
-                  width: _size - 30,
-                  height: _size - 30,
+                  width: widget.size - 30,
+                  height: widget.size - 30,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: palette.card,

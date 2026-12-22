@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/navigation/app_back_navigation.dart';
 
 class JourneyHeader extends StatelessWidget {
   const JourneyHeader({
@@ -83,16 +84,17 @@ class JourneyHeader extends StatelessWidget {
                     borderRadius: BorderRadius.circular(13),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(13),
-                      onTap:
-                          onBackPressed ??
-                          () => Navigator.of(context).maybePop(),
+                      onTap: onBackPressed ?? () => appBack(context),
                       child: const SizedBox(
                         width: 42,
                         height: 42,
-                        child: Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: AppColors.white,
-                          size: 17,
+                        child: Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Icon(
+                            Icons.arrow_back_rounded,
+                            color: AppColors.white,
+                            size: 17,
+                          ),
                         ),
                       ),
                     ),

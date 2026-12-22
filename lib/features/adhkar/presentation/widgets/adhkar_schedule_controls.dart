@@ -8,7 +8,6 @@ class AdhkarScheduleControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) => Column(
@@ -18,69 +17,37 @@ class AdhkarScheduleControls extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
-                SwitchListTile.adaptive(
+                ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('إشعارات الأذكار العامة'),
-                  subtitle: const Text('أذكار متنوعة خلال الفترة التي تختارها'),
-                  value: store.generalEnabled,
-                  onChanged: store.busy || !store.isLoaded
+                  leading: const Icon(Icons.notifications_active_outlined),
+                  title: const Text('تنبيه الصلاة على النبي ﷺ'),
+                  subtitle: Text(
+                    store.salawatEnabled
+                        ? 'كل ${store.salawatIntervalMinutes} دقيقة'
+                        : 'التنبيه متوقف',
+                  ),
+                  trailing: const Icon(Icons.tune_rounded),
+                  onTap: store.busy || !store.isLoaded
                       ? null
-                      : store.setGeneralEnabled,
-                ),
-                if (store.generalEnabled) ...[
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<int>(
-                    key: ValueKey(store.intervalMinutes),
-                    initialValue: store.intervalMinutes,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: 'كثافة الإشعارات',
-                      prefixIcon: const Icon(Icons.graphic_eq_rounded),
-                      filled: true,
-                      fillColor: scheme.surfaceContainerHighest.withValues(
-                        alpha: 0.35,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 14,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(color: scheme.outlineVariant),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(color: scheme.outlineVariant),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(
-                          color: scheme.primary,
-                          width: 1.4,
+                      : () => showDialog<void>(
+                          context: context,
+                          builder: (_) => _SalawatSettingsDialog(store: store),
                         ),
-                      ),
-                    ),
-                    items: const [
-                      DropdownMenuItem(value: 90, child: Text('نادر')),
-                      DropdownMenuItem(value: 30, child: Text('عادي')),
-                      DropdownMenuItem(value: 10, child: Text('عالي')),
-                    ],
-                    onChanged: store.busy
+                ),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(
+                    onPressed: store.busy || !store.isLoaded
                         ? null
-                        : (value) {
-                            if (value != null) store.setIntervalMinutes(value);
-                          },
+                        : () => showDialog<void>(
+                            context: context,
+                            builder: (_) =>
+                                _SalawatSettingsDialog(store: store),
+                          ),
+                    icon: const Icon(Icons.settings_outlined, size: 18),
+                    label: const Text('إعداد التنبيه'),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'الإشعارات تشتغل أثناء النهار وتتوقف تلقائيًا في وضع الهدوء من ١١ مساءً حتى ٧ صباحًا.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+                ),
               ],
             ),
           ),
@@ -158,4 +125,102 @@ class AdhkarScheduleControls extends StatelessWidget {
             if (picked != null) await update(adhkarTimeToHhmm(picked));
           },
   );
+}
+
+class _SalawatSettingsDialog extends StatefulWidget {
+  const _SalawatSettingsDialog({required this.store});
+
+  final AdhkarScheduleStore store;
+
+  @override
+  State<_SalawatSettingsDialog> createState() => _SalawatSettingsDialogState();
+}
+
+class _SalawatSettingsDialogState extends State<_SalawatSettingsDialog> {
+  late bool _enabled;
+  late final TextEditingController _intervalController;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _enabled = widget.store.salawatEnabled;
+    _intervalController = TextEditingController(
+      text: widget.store.salawatIntervalMinutes.toString(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _intervalController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final interval = int.tryParse(_intervalController.text);
+    if (interval == null || interval < 1 || interval > 1440) return;
+    setState(() => _saving = true);
+    final saved = await widget.store.saveSalawatSettings(
+      enabled: _enabled,
+      intervalMinutes: interval,
+    );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (saved) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final interval = int.tryParse(_intervalController.text);
+    final intervalInvalid = interval == null || interval < 1 || interval > 1440;
+    return AlertDialog(
+      title: const Text('إعداد تنبيه الصلاة على النبي ﷺ'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('تفعيل التنبيه'),
+              value: _enabled,
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() => _enabled = value),
+            ),
+            TextField(
+              controller: _intervalController,
+              enabled: !_saving,
+              keyboardType: TextInputType.number,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: 'التكرار بالدقائق',
+                suffixText: 'دقيقة',
+                errorText: intervalInvalid ? 'أدخل رقما من ١ إلى ١٤٤٠' : null,
+              ),
+            ),
+            if (widget.store.error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  widget.store.error!,
+                  style: TextStyle(color: scheme.error),
+                ),
+              ),
+            if (_saving) const LinearProgressIndicator(),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: _saving || intervalInvalid ? null : _save,
+          child: const Text('حفظ'),
+        ),
+      ],
+    );
+  }
 }

@@ -2,9 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
+import 'package:mujahid/shared/navigation/app_back_navigation.dart';
 
-import '../../../../app/router/app_routes.dart';
 import '../../di/assistant_chat_cubit_factory.dart';
 import '../../domain/entities/assistant_conversation.dart';
 import '../state/assistant_cubit.dart';
@@ -24,9 +23,9 @@ class AssistantChatPage extends StatelessWidget {
     final appTheme = Theme.of(context);
     return Theme(
       data: appTheme.copyWith(
-        textTheme: _regularAssistantTextTheme(appTheme.textTheme).apply(
-          fontFamily: 'IBMPlexSansArabic',
-        ),
+        textTheme: _regularAssistantTextTheme(
+          appTheme.textTheme,
+        ).apply(fontFamily: 'IBMPlexSansArabic'),
         primaryTextTheme: _regularAssistantTextTheme(
           appTheme.primaryTextTheme,
         ).apply(fontFamily: 'IBMPlexSansArabic'),
@@ -47,7 +46,9 @@ TextTheme _regularAssistantTextTheme(TextTheme textTheme) => textTheme.copyWith(
   displayMedium: textTheme.displayMedium?.copyWith(fontWeight: FontWeight.w400),
   displaySmall: textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w400),
   headlineLarge: textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w400),
-  headlineMedium: textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w400),
+  headlineMedium: textTheme.headlineMedium?.copyWith(
+    fontWeight: FontWeight.w400,
+  ),
   headlineSmall: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w400),
   titleLarge: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w400),
   titleMedium: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w400),
@@ -150,85 +151,90 @@ class _AssistantChatViewState extends State<_AssistantChatView> {
             children: [
               if (pageState.messages.isEmpty &&
                   !pageState.isOpeningConversation)
-                const Positioned.fill(
-                  child: AssistantWelcomeBackground(),
-                ),
+                const Positioned.fill(child: AssistantWelcomeBackground()),
               SafeArea(
                 child: Column(
                   children: [
-              _AssistantHeader(
-                onHistory: _showConversationHistory,
-                onNewConversation: () {
-                  _messageController.clear();
-                  cubit.startNewConversation();
-                },
-              ),
-              Expanded(
-                child: BlocListener<AssistantCubit, AssistantState>(
-                  listenWhen: (previous, current) =>
-                      previous.messages.length != current.messages.length ||
-                      previous.status != current.status,
-                  listener: (context, state) {
-                    if (state.messages.isNotEmpty) _scrollToLatest();
-                  },
-                  child: BlocBuilder<AssistantCubit, AssistantState>(
-                    builder: (context, state) => AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 360),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
-                      transitionBuilder: (child, animation) => FadeTransition(
-                        opacity: animation,
-                        child: SlideTransition(
-                          position: Tween<Offset>(
-                            begin: const Offset(0, .025),
-                            end: Offset.zero,
-                          ).animate(animation),
-                          child: child,
+                    _AssistantHeader(
+                      onHistory: _showConversationHistory,
+                      onNewConversation: () {
+                        _messageController.clear();
+                        cubit.startNewConversation();
+                      },
+                    ),
+                    Expanded(
+                      child: BlocListener<AssistantCubit, AssistantState>(
+                        listenWhen: (previous, current) =>
+                            previous.messages.length !=
+                                current.messages.length ||
+                            previous.status != current.status,
+                        listener: (context, state) {
+                          if (state.messages.isNotEmpty) _scrollToLatest();
+                        },
+                        child: BlocBuilder<AssistantCubit, AssistantState>(
+                          builder: (context, state) => AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 360),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            transitionBuilder: (child, animation) =>
+                                FadeTransition(
+                                  opacity: animation,
+                                  child: SlideTransition(
+                                    position: Tween<Offset>(
+                                      begin: const Offset(0, .025),
+                                      end: Offset.zero,
+                                    ).animate(animation),
+                                    child: child,
+                                  ),
+                                ),
+                            child: state.isOpeningConversation
+                                ? const Center(
+                                    child: CircularProgressIndicator(),
+                                  )
+                                : state.messages.isEmpty
+                                ? AssistantWelcomePanel(
+                                    key: const ValueKey('assistant-welcome'),
+                                    onSuggestionSelected: (text) {
+                                      _messageController.text = text;
+                                      _messageController.selection =
+                                          TextSelection.collapsed(
+                                            offset: text.length,
+                                          );
+                                    },
+                                  )
+                                : _ConversationMessages(
+                                    key: const ValueKey('assistant-messages'),
+                                    controller: _scrollController,
+                                    state: state,
+                                  ),
+                          ),
                         ),
                       ),
-                      child: state.isOpeningConversation
-                          ? const Center(child: CircularProgressIndicator())
-                          : state.messages.isEmpty
-                          ? AssistantWelcomePanel(
-                              key: const ValueKey('assistant-welcome'),
-                              onSuggestionSelected: (text) {
-                                _messageController.text = text;
-                                _messageController.selection =
-                                    TextSelection.collapsed(
-                                      offset: text.length,
-                                    );
-                              },
-                            )
-                          : _ConversationMessages(
-                              key: const ValueKey('assistant-messages'),
-                              controller: _scrollController,
-                              state: state,
-                            ),
                     ),
-                  ),
-                ),
-              ),
-              BlocBuilder<AssistantCubit, AssistantState>(
-                buildWhen: (previous, current) =>
-                    previous.status != current.status ||
-                    previous.errorMessage != current.errorMessage,
-                builder: (context, state) =>
-                    state.status == AssistantStatus.failure
-                    ? _ErrorNotice(
-                        message: state.errorMessage ?? 'حدث خطأ غير متوقع.',
-                        onRetry: cubit.retry,
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              BlocBuilder<AssistantCubit, AssistantState>(
-                buildWhen: (previous, current) =>
-                    previous.status != current.status,
-                builder: (context, state) => AssistantMessageComposer(
-                  controller: _messageController,
-                  onSend: cubit.send,
-                  isSending: state.status == AssistantStatus.sending,
-                ),
-              ),
+                    BlocBuilder<AssistantCubit, AssistantState>(
+                      buildWhen: (previous, current) =>
+                          previous.status != current.status ||
+                          previous.errorMessage != current.errorMessage ||
+                          previous.pendingMessage != current.pendingMessage,
+                      builder: (context, state) =>
+                          state.status == AssistantStatus.failure &&
+                              state.pendingMessage == null
+                          ? _ErrorNotice(
+                              message:
+                                  state.errorMessage ?? 'حدث خطأ غير متوقع.',
+                              onRetry: cubit.retry,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                    BlocBuilder<AssistantCubit, AssistantState>(
+                      buildWhen: (previous, current) =>
+                          previous.status != current.status,
+                      builder: (context, state) => AssistantMessageComposer(
+                        controller: _messageController,
+                        onSend: cubit.send,
+                        isSending: state.status == AssistantStatus.sending,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -276,32 +282,31 @@ class _AssistantHeader extends StatelessWidget {
                     ],
                   ),
                   textDirection: TextDirection.rtl,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(),
                 ),
               ),
             ),
-            PositionedDirectional(
-              end: 0,
+            Positioned(
+              left: 0,
               child: IconButton(
                 tooltip: 'العودة إلى الرئيسية',
-                onPressed: () => context.go(AppRoutes.home),
+                onPressed: () => appBack(context),
                 icon: const Icon(
                   Icons.arrow_back_rounded,
                   textDirection: TextDirection.ltr,
                 ),
               ),
             ),
-            PositionedDirectional(
-              start: 0,
+            Positioned(
+              right: 48,
               child: IconButton(
                 tooltip: 'محادثة جديدة',
                 onPressed: onNewConversation,
                 icon: const Icon(Icons.add_rounded),
               ),
             ),
-            PositionedDirectional(
-              start: 48,
+            Positioned(
+              right: 0,
               child: IconButton(
                 tooltip: 'سجل المحادثات',
                 onPressed: onHistory,
@@ -358,6 +363,7 @@ class _ConversationHistoryState extends State<_ConversationHistory> {
           Text(
             'سجل المحادثات',
             textDirection: TextDirection.rtl,
+            textAlign: TextAlign.center,
             style: theme.textTheme.titleLarge?.copyWith(
               color: scheme.onSurface,
             ),
@@ -615,7 +621,6 @@ class _ConversationHistoryState extends State<_ConversationHistory> {
         ),
       ) ??
       false;
-
 }
 
 class _ConversationMessages extends StatelessWidget {
@@ -638,10 +643,19 @@ class _ConversationMessages extends StatelessWidget {
           padding: const EdgeInsetsDirectional.fromSTEB(16, 18, 16, 20),
           itemCount:
               state.messages.length +
-              (state.status == AssistantStatus.sending ? 1 : 0),
+              (state.status == AssistantStatus.sending ||
+                      (state.status == AssistantStatus.failure &&
+                          state.pendingMessage != null)
+                  ? 1
+                  : 0),
           itemBuilder: (context, index) {
             if (index == state.messages.length) {
-              return const _TypingIndicator();
+              if (state.status == AssistantStatus.sending) {
+                return const _TypingIndicator();
+              }
+              return _ServiceUnavailableReply(
+                onRetry: context.read<AssistantCubit>().retry,
+              );
             }
             final message = state.messages[index];
             return TweenAnimationBuilder<double>(
@@ -670,6 +684,95 @@ class _ConversationMessages extends StatelessWidget {
   );
 }
 
+class _ServiceUnavailableReply extends StatelessWidget {
+  const _ServiceUnavailableReply({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * .84,
+        ),
+        margin: const EdgeInsetsDirectional.fromSTEB(4, 8, 4, 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: isDark
+              ? scheme.surfaceContainerHigh
+              : scheme.surfaceContainerLow,
+          borderRadius: const BorderRadiusDirectional.only(
+            topStart: Radius.circular(21),
+            topEnd: Radius.circular(21),
+            bottomStart: Radius.circular(21),
+            bottomEnd: Radius.circular(7),
+          ),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: .75),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: scheme.shadow.withValues(alpha: .05),
+              blurRadius: 15,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              textDirection: TextDirection.ltr,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 17,
+                  color: scheme.primary,
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  'مساعد مجاهد',
+                  textDirection: TextDirection.rtl,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'أعتذر، خدمة المساعد غير متاحة الآن. سيعود مساعد مجاهد قريبًا؛ يمكنك المحاولة مرة أخرى بعد قليل.',
+              textDirection: TextDirection.rtl,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurface,
+                height: 1.7,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('إعادة المحاولة'),
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _TypingIndicator extends StatelessWidget {
   const _TypingIndicator();
 
@@ -677,7 +780,7 @@ class _TypingIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Align(
-      alignment: AlignmentDirectional.centerEnd,
+      alignment: Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsetsDirectional.fromSTEB(4, 8, 4, 12),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),

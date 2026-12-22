@@ -72,10 +72,7 @@ class AppPageScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: colors.background,
       bottomNavigationBar: bottomNavigationBar,
-      body: SafeArea(
-        bottom: bottomNavigationBar == null,
-        child: child,
-      ),
+      body: SafeArea(bottom: bottomNavigationBar == null, child: child),
     );
   }
 }
@@ -106,34 +103,30 @@ class AppTopBar extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           if (onBack != null)
-            PositionedDirectional(
-              start: 4,
+            Positioned(
+              left: 4,
               child: IconButton(
                 onPressed: onBack,
                 tooltip: 'رجوع',
                 icon: Directionality(
                   textDirection: TextDirection.ltr,
                   child: Icon(
-                    Icons.chevron_right_rounded,
-                    size: 28,
+                    Icons.arrow_back_rounded,
+                    size: 24,
                     color: colors.heading,
                   ),
                 ),
               ),
             ),
           if (trailing != null)
-            PositionedDirectional(end: 6, child: trailing!)
+            Positioned(right: 6, child: trailing!)
           else if (onClose != null)
-            PositionedDirectional(
-              end: 4,
+            Positioned(
+              right: 4,
               child: IconButton(
                 onPressed: onClose,
                 tooltip: 'إغلاق',
-                icon: Icon(
-                  Icons.close_rounded,
-                  size: 22,
-                  color: colors.muted,
-                ),
+                icon: Icon(Icons.close_rounded, size: 22, color: colors.muted),
               ),
             ),
           Padding(
@@ -235,11 +228,7 @@ class AppPrimaryButton extends StatelessWidget {
       width: double.infinity,
       height: height,
       child: icon == null
-          ? FilledButton(
-              onPressed: onPressed,
-              style: style,
-              child: Text(label),
-            )
+          ? FilledButton(onPressed: onPressed, style: style, child: Text(label))
           : FilledButton.icon(
               onPressed: onPressed,
               style: style,
@@ -340,11 +329,7 @@ class AppIconTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: colors.border.withValues(alpha: .7)),
       ),
-      child: Icon(
-        icon,
-        color: colors.accent,
-        size: iconSize ?? size * .48,
-      ),
+      child: Icon(icon, color: colors.accent, size: iconSize ?? size * .48),
     );
   }
 }

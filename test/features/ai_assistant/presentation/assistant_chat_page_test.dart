@@ -6,6 +6,8 @@ import 'package:mujahid/app/router/app_routes.dart';
 import 'package:mujahid/app/theme/dark_theme.dart';
 import 'package:mujahid/app/theme/light_theme.dart';
 import 'package:mujahid/features/ai_assistant/data/local/mock_assistant_data_source.dart';
+import 'package:mujahid/features/ai_assistant/data/remote/assistant_answer_data_source.dart';
+import 'package:mujahid/features/ai_assistant/domain/entities/assistant_answer.dart';
 import 'package:mujahid/features/ai_assistant/di/assistant_chat_cubit_factory.dart';
 import 'package:mujahid/features/ai_assistant/domain/entities/assistant_message.dart';
 import 'package:mujahid/features/ai_assistant/presentation/pages/assistant_chat_page.dart';
@@ -30,6 +32,7 @@ void main() {
     MockAssistantDataSource? dataSource,
     double textScale = 1,
   }) async {
+    final resolvedDataSource = dataSource ?? MockAssistantDataSource();
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -46,10 +49,12 @@ void main() {
         GoRoute(
           path: AppRoutes.aiAssistant,
           builder: (_, _) => AssistantChatPage(
-            cubitFactory: dataSource == null
-                ? null
-                : () =>
-                      AssistantChatCubitFactory.create(dataSource: dataSource),
+            cubitFactory: () => AssistantChatCubitFactory.create(
+              dataSource: resolvedDataSource,
+              answerDataSource: _MockAssistantAnswerDataSource(
+                resolvedDataSource,
+              ),
+            ),
           ),
         ),
       ],
@@ -64,9 +69,7 @@ void main() {
         themeMode: themeMode,
         locale: const Locale('ar', 'EG'),
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(
+          data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(textScale),
             disableAnimations: true,
           ),
@@ -86,7 +89,7 @@ void main() {
   ) async {
     await pumpAssistant(tester, size: const Size(393, 852));
 
-    expect(find.byType(AssistantSuggestionChip), findsNWidgets(5));
+    expect(find.byType(AssistantSuggestionChip), findsNWidgets(4));
     expect(find.byType(BottomNavigationBar), findsNothing);
     expect(find.byType(MujahidBottomNavigationBar), findsNothing);
     expect(
@@ -99,6 +102,8 @@ void main() {
     for (final chip in tester.widgetList<AssistantSuggestionChip>(
       find.byType(AssistantSuggestionChip),
     )) {
+      expect(chip.label.trim(), isNotEmpty);
+      expect(find.text(chip.label), findsOneWidget);
       expect(
         find.descendant(of: find.byWidget(chip), matching: find.byType(Icon)),
         findsNothing,
@@ -107,10 +112,7 @@ void main() {
     expect(find.textContaining('تجريبية'), findsNothing);
     expect(find.text('Home destination'), findsNothing);
     expect(tester.takeException(), isNull);
-    expect(
-      tester.getSize(find.byType(TextField)).height,
-      lessThanOrEqualTo(45),
-    );
+    expect(tester.getSize(find.byType(TextField)).height, 48);
 
     final viewport = tester.getRect(find.byType(SingleChildScrollView).first);
     for (final chip in tester.widgetList<AssistantSuggestionChip>(
@@ -127,7 +129,7 @@ void main() {
   ) async {
     await pumpAssistant(tester, size: const Size(320, 600));
 
-    expect(find.byType(AssistantSuggestionChip), findsNWidgets(5));
+    expect(find.byType(AssistantSuggestionChip), findsNWidgets(4));
     final viewport = tester.getRect(find.byType(SingleChildScrollView).first);
     for (final chip in tester.widgetList<AssistantSuggestionChip>(
       find.byType(AssistantSuggestionChip),
@@ -162,12 +164,32 @@ void main() {
     expect(backButton, findsOneWidget);
     expect(tester.getRect(backButton).center.dx, greaterThan(196));
     expect(find.textContaining('مساعد مجاهد'), findsOneWidget);
-    expect(find.byType(Image), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(AssistantWelcomePanel),
+        matching: find.byType(Image),
+      ),
+      findsNothing,
+    );
     await tester.tap(backButton);
     await tester.pumpAndSettle();
 
     expect(find.text('Home destination'), findsOneWidget);
   });
+
+  testWidgets(
+    'RTL header keeps back on the right and chat actions on the left',
+    (tester) async {
+      await pumpAssistant(tester, size: const Size(393, 852));
+
+      final back = tester.getRect(find.byTooltip('العودة إلى الرئيسية'));
+      final newConversation = tester.getRect(find.byTooltip('محادثة جديدة'));
+      final history = tester.getRect(find.byTooltip('سجل المحادثات'));
+      expect(back.center.dx, greaterThan(newConversation.center.dx));
+      expect(newConversation.center.dx, greaterThan(history.center.dx));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('history button opens the conversation history', (tester) async {
     await pumpAssistant(tester, size: const Size(393, 852));
@@ -186,7 +208,8 @@ void main() {
     await pumpAssistant(tester, size: const Size(393, 852), dataSource: source);
 
     await tester.enterText(find.byType(TextField).first, 'محتوى قابل للبحث');
-    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pump();
+    await tester.tap(find.byTooltip('إرسال الرسالة'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 10));
     await tester.pumpAndSettle();
@@ -227,7 +250,8 @@ void main() {
     await pumpAssistant(tester, size: const Size(393, 852));
 
     await tester.enterText(find.byType(TextField), 'كيف أبدأ؟');
-    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pump();
+    await tester.tap(find.byTooltip('إرسال الرسالة'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 900));
     await tester.pumpAndSettle();
@@ -235,7 +259,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.add_rounded));
     await tester.pumpAndSettle();
-    expect(find.byType(AssistantSuggestionChip), findsNWidgets(5));
+    expect(find.byType(AssistantSuggestionChip), findsNWidgets(4));
   });
 
   testWidgets('sends a message and renders its mock reply', (tester) async {
@@ -243,7 +267,8 @@ void main() {
     final userTimestamp = formatAssistantArabicTime(DateTime.now());
 
     await tester.enterText(find.byType(TextField), 'كيف أبدأ؟');
-    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pump();
+    await tester.tap(find.byTooltip('إرسال الرسالة'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 900));
     await tester.pumpAndSettle();
@@ -266,8 +291,9 @@ void main() {
       themeMode: ThemeMode.dark,
     );
 
-    await tester.enterText(find.byType(TextField), 'ما معنى هذه الآية؟');
-    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.enterText(find.byType(TextField), 'ما الأعمال الصالحة؟');
+    await tester.pump();
+    await tester.tap(find.byTooltip('إرسال الرسالة'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 900));
     await tester.pumpAndSettle();
@@ -275,8 +301,8 @@ void main() {
     expect(find.text('المصادر والمراجع'), findsOneWidget);
     expect(find.byTooltip('نسخ الإجابة'), findsOneWidget);
     expect(find.byTooltip('الإبلاغ عن الإجابة'), findsOneWidget);
-    expect(find.byTooltip('إجابة مفيدة'), findsOneWidget);
-    expect(find.byTooltip('إجابة غير مفيدة'), findsOneWidget);
+    expect(find.byTooltip('إجابة مفيدة'), findsNothing);
+    expect(find.byTooltip('إجابة غير مفيدة'), findsNothing);
 
     expect(tester.takeException(), isNull);
   });
@@ -293,7 +319,8 @@ void main() {
     );
     await pumpAssistant(tester, size: const Size(393, 852));
     await tester.enterText(find.byType(TextField).first, 'سؤال للنسخ');
-    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pump();
+    await tester.tap(find.byTooltip('إرسال الرسالة'));
     await tester.pump();
     await tester.pumpAndSettle();
 
@@ -309,19 +336,27 @@ void main() {
     expect(toast, findsNothing);
   });
 
-  testWidgets('sample references appear only for the first two suggested questions and reporting works', (tester) async {
+  testWidgets('mock reference details and answer reporting work', (
+    tester,
+  ) async {
     final source = MockAssistantDataSource(replyDelay: Duration.zero);
     await pumpAssistant(tester, size: const Size(393, 852), dataSource: source);
     await tester.enterText(find.byType(TextField).first, 'ما الأعمال الصالحة؟');
-    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pump();
+    await tester.tap(find.byTooltip('إرسال الرسالة'));
     await tester.pumpAndSettle();
     expect(find.text('مصدر للعرض ١ — غير موثق'), findsOneWidget);
     expect(find.byIcon(Icons.thumb_up_outlined), findsNothing);
     await tester.ensureVisible(find.text('مصدر للعرض ١ — غير موثق'));
     await tester.tap(find.text('مصدر للعرض ١ — غير موثق'));
     await tester.pumpAndSettle();
-    expect(find.text('بيانات واجهة توضيحية فقط، ولا تشير إلى مصدر حقيقي.'), findsOneWidget);
-    Navigator.of(tester.element(find.text('بيانات واجهة توضيحية فقط، ولا تشير إلى مصدر حقيقي.'))).pop();
+    expect(
+      find.text('بيانات واجهة توضيحية فقط، ولا تشير إلى مصدر حقيقي.'),
+      findsOneWidget,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('الإبلاغ عن الإجابة'));
     await tester.pumpAndSettle();
@@ -336,7 +371,8 @@ void main() {
     await tester.tap(find.byIcon(Icons.add_rounded));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'ما معنى آية؟');
-    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pump();
+    await tester.tap(find.byTooltip('إرسال الرسالة'));
     await tester.pumpAndSettle();
     expect(find.text('لا تتوفر مصادر موثوقة لهذه الإجابة.'), findsOneWidget);
   });
@@ -352,7 +388,8 @@ void main() {
     );
     await pumpAssistant(tester, size: const Size(393, 852), dataSource: source);
     await tester.enterText(find.byType(TextField).first, 'سؤال عن الصلاة');
-    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pump();
+    await tester.tap(find.byTooltip('إرسال الرسالة'));
     await tester.pumpAndSettle();
     expect(find.textContaining('تعذّر إرسال رسالتك'), findsOneWidget);
 
@@ -388,7 +425,8 @@ void main() {
     final source = MockAssistantDataSource(replyDelay: Duration.zero);
     await pumpAssistant(tester, size: const Size(393, 852), dataSource: source);
     await tester.enterText(find.byType(TextField).first, 'أريد إجابة طويلة');
-    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pump();
+    await tester.tap(find.byTooltip('إرسال الرسالة'));
     await tester.pump();
     await tester.pumpAndSettle();
 
@@ -477,8 +515,37 @@ void main() {
                   id: 'formatted-answer',
                   role: MessageRole.assistant,
                   createdAt: DateTime(2026, 11, 12, 10, 30),
-                  text:
-                      '### معنى الآية\nشرح موجز للمعنى.\n> ﴿نص الآية﴾\n- الفائدة الأولى\n- الفائدة الثانية\n\nالمصادر:\n- القرآن الكريم',
+                  text: 'شرح موجز للمعنى.',
+                  answer: AssistantAnswer(
+                    segments: [
+                      AssistantAnswerSegment(
+                        type: AssistantAnswerSegmentType.heading,
+                        text: 'معنى الآية',
+                      ),
+                      AssistantAnswerSegment(
+                        type: AssistantAnswerSegmentType.paragraph,
+                        text: 'شرح موجز للمعنى.',
+                      ),
+                      AssistantAnswerSegment(
+                        type: AssistantAnswerSegmentType.quotation,
+                        text: '﴿نص الآية﴾',
+                      ),
+                      AssistantAnswerSegment(
+                        type: AssistantAnswerSegmentType.bullet,
+                        text: 'الفائدة الأولى',
+                      ),
+                      AssistantAnswerSegment(
+                        type: AssistantAnswerSegmentType.bullet,
+                        text: 'الفائدة الثانية',
+                      ),
+                    ],
+                    references: [
+                      AssistantAnswerReference(
+                        title: 'القرآن الكريم',
+                        details: 'موضع توضيحي',
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -497,4 +564,62 @@ void main() {
     expect(find.text('القرآن الكريم'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'user messages stay on the right and assistant replies on the left',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(393, 852);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LightTheme.data,
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              body: Column(
+                children: [
+                  AssistantMessageBubble(
+                    message: AssistantMessage(
+                      id: 'user',
+                      role: MessageRole.user,
+                      createdAt: DateTime(2026),
+                      text: 'سؤال المستخدم',
+                    ),
+                  ),
+                  AssistantMessageBubble(
+                    message: AssistantMessage(
+                      id: 'assistant',
+                      role: MessageRole.assistant,
+                      createdAt: DateTime(2026),
+                      text: 'رد المساعد',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final userBubble = tester.getRect(find.text('سؤال المستخدم'));
+      final assistantBubble = tester.getRect(find.text('رد المساعد'));
+      expect(userBubble.center.dx, greaterThan(assistantBubble.center.dx));
+    },
+  );
+}
+
+class _MockAssistantAnswerDataSource implements AssistantAnswerDataSource {
+  const _MockAssistantAnswerDataSource(this.dataSource);
+
+  final MockAssistantDataSource dataSource;
+
+  @override
+  Future<AssistantAnswer> answer(
+    String question, {
+    List<AssistantMessage> conversationHistory = const [],
+  }) => dataSource.createMockAnswer(question);
 }

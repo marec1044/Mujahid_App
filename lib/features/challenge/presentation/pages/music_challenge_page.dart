@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../shared/navigation/app_back_navigation.dart';
 import '../../../../shared/widgets/mujahid_bottom_navigation_bar.dart';
 import '../../data/music_detection_platform.dart';
 
@@ -277,7 +278,19 @@ class _MusicChallengePageState extends State<MusicChallengePage>
     final unsupported = !_isAndroid;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('جاهد نفسك'), centerTitle: true),
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'رجوع',
+          onPressed: () =>
+              appBack(context, fallbackLocation: AppRoutes.challenge),
+          icon: const Directionality(
+            textDirection: TextDirection.ltr,
+            child: Icon(Icons.arrow_back_rounded),
+          ),
+        ),
+        title: const Text('جاهد نفسك'),
+        centerTitle: true,
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : CustomScrollView(

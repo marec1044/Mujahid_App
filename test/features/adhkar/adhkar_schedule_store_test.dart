@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mujahid/features/adhkar/presentation/state/adhkar_schedule_store.dart';
@@ -15,7 +15,7 @@ void main() {
     expect(store.isMorningEnabled(), isTrue);
     expect(store.isEveningEnabled(), isTrue);
     expect(store.morningTime, '06:30');
-    expect(store.eveningTime, '21:30');
+    expect(store.eveningTime, '16:30');
   });
 
   test('load restores saved schedule', () async {
@@ -62,11 +62,17 @@ void main() {
       expect(store.startTime, '06:00');
       expect(store.endTime, '22:00');
       await store.setGeneralEnabled(true);
+      expect(
+        await store.saveSalawatSettings(enabled: true, intervalMinutes: 120),
+        isTrue,
+      );
       await store.setIntervalMinutes(90);
       await store.setStartTime('08:00');
       await store.setEnabled(false);
       await store.load();
       expect(store.generalEnabled, isTrue);
+      expect(store.salawatEnabled, isTrue);
+      expect(store.salawatIntervalMinutes, 120);
       expect(store.intervalMinutes, 90);
       expect(store.startTime, '08:00');
       expect(store.enabled, isFalse);

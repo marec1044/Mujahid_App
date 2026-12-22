@@ -186,7 +186,10 @@ class _BattleSelectionPageState extends State<BattleSelectionPage> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        const Icon(Icons.arrow_back_rounded, size: 20),
+                        const Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Icon(Icons.arrow_back_rounded, size: 20),
+                        ),
                       ],
                     ),
                   ),

@@ -439,7 +439,7 @@ class _PrayerPageState extends State<PrayerPage> {
                                   ),
                                   const SizedBox(height: 5),
                                   Text(
-                                    'اختاري محافظتك',
+                                    'تحديد المحافظة',
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleLarge
@@ -451,7 +451,7 @@ class _PrayerPageState extends State<PrayerPage> {
                                         ),
                                   ),
                                   Text(
-                                    'اختاري المحافظة لعرض المواقيت بدقة',
+                                    'حدد المحافظة لعرض المواقيت بدقة',
                                     textAlign: TextAlign.center,
                                     style: Theme.of(context).textTheme.bodySmall
                                         ?.copyWith(
@@ -472,7 +472,7 @@ class _PrayerPageState extends State<PrayerPage> {
                           controller: searchController,
                           textDirection: TextDirection.rtl,
                           decoration: InputDecoration(
-                            hintText: 'ابحثي عن محافظتك...',
+                            hintText: 'البحث عن المحافظة...',
                             prefixIcon: const Icon(Icons.search_rounded),
                             filled: true,
                             fillColor: dark
@@ -833,7 +833,7 @@ class _PrayerPageState extends State<PrayerPage> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'اختاري صوت الأذان',
+                    'اختيار صوت الأذان',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w800,
@@ -841,7 +841,7 @@ class _PrayerPageState extends State<PrayerPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'اختاري المؤذن الذي تفضلينه لسماع الأذان',
+                    'اختيار المؤذن للاستماع إلى الأذان',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
@@ -851,7 +851,7 @@ class _PrayerPageState extends State<PrayerPage> {
                   TextField(
                     textDirection: TextDirection.rtl,
                     decoration: InputDecoration(
-                      hintText: 'ابحثي عن مؤذن...',
+                      hintText: 'البحث عن مؤذن...',
                       prefixIcon: const Icon(
                         Icons.search_rounded,
                         color: AppColors.primary,
