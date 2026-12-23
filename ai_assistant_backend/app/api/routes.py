@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, Request
 
-from app.api.authentication import require_assistant_team_member
+from app.api.authentication import require_authenticated_firebase_user
 from app.application.answer_question import AnswerQuestion, AnswerQuestionInput
 from app.domain.answer import AssistantAnswer
 from app.schemas.assistant import (
@@ -30,7 +30,7 @@ async def health() -> dict[str, str]:
 async def answer_question(
     payload: AnswerRequest,
     use_case: AnswerQuestion = Depends(get_answer_question),
-    _identity: dict | None = Depends(require_assistant_team_member),
+    _identity: dict | None = Depends(require_authenticated_firebase_user),
 ) -> AnswerResponse:
     answer = await use_case.execute(AnswerQuestionInput(
         question=payload.question,

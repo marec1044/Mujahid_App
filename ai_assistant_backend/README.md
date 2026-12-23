@@ -1,6 +1,6 @@
 # Mujahid AI Assistant Backend
 
-FastAPI service for the Mujahid AI Assistant. It supports a local mock provider and Google's Gemini Developer API through the official `google-genai` SDK. In Gemini mode, the answer endpoint uses the existing Cloud knowledge retrieval provider and grounded-answer pipeline. Hosted API requests verify Firebase ID tokens and enforce an email allowlist. Conversation history is bounded session context and is not stored by the backend.
+FastAPI service for the Mujahid AI Assistant. It supports a local mock provider and Google's Gemini Developer API through the official `google-genai` SDK. In Gemini mode, the answer endpoint uses the existing Cloud knowledge retrieval provider and grounded-answer pipeline. Hosted API requests verify Firebase ID tokens for the configured Firebase project; any valid signed-in Firebase account can use the endpoint. Conversation history is bounded session context and is not stored by the backend.
 
 ## Local setup
 
@@ -51,9 +51,9 @@ Request: a trimmed `question` string from 3 to 2000 characters and optional boun
 roles. Each message is limited to 2,000 characters. This context is temporary
 and is supplied by the Flutter session; it is not persisted by the backend.
 The Flutter client forwards a Firebase ID token. The hosted API verifies its
-signature, issuer, audience, expiry and verified email, then checks the email
-against `ASSISTANT_ALLOWED_EMAILS`. Configure `FIREBASE_PROJECT_ID` and the
-allowlist for hosted requests; missing configuration fails closed. See [the
+signature, issuer, audience, expiry, and subject against `FIREBASE_PROJECT_ID`.
+Any valid Firebase account for that project is accepted; no email allowlist or
+verified-email requirement applies. Missing project configuration fails closed. See [the
 integration guide](docs/assistant_flutter_integration.md) for local run
 instructions and deployment configuration.
 

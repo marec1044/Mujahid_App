@@ -9,10 +9,10 @@ source. The data source sends the current question and up to eight recent
 an optional `AssistantTokenProvider` and forwards its token in the Authorization
 header. The application composition root supplies the signed-in Firebase user's
 ID token. Hosted API requests verify the token's signature, issuer, audience,
-expiry and verified email, then require the email to appear in
-`ASSISTANT_ALLOWED_EMAILS`. Missing hosted authentication configuration fails
-closed. The explicitly injected test app bypasses this requirement for offline
-tests.
+expiry and subject against `FIREBASE_PROJECT_ID`. Any valid Firebase account
+from that project is accepted; no email allowlist or verified-email requirement
+applies. Missing hosted authentication configuration fails closed. The
+explicitly injected test app bypasses this requirement for offline tests.
 
 The conversation transcript is held by the current Flutter session repository.
 It is not written to Firestore or restored after app restart. A new conversation
@@ -67,32 +67,15 @@ cache is reused for the Backend provider session without a TTL refresh.
    does not use a developer-machine address by default. Do not use a plain
    HTTP URL for a deployed service.
 
-## Free Render deployment
+## Hosted backend configuration
 
-The repository root contains `render.yaml`; select **New → Blueprint** in
-Render and connect this repository. The blueprint uses the free Docker web
-service and health-checks `/health`. Free services sleep after 15 minutes of
-inactivity, so the first request after a pause can be slow.
-
-During setup, provide these service environment values in Render's dashboard:
-
-- `GEMINI_API_KEY`: the backend-only Gemini key.
-- `SUPABASE_URL` and `SUPABASE_SECRET_KEY`: the backend-only retrieval access.
-- `ASSISTANT_ALLOWED_EMAILS`: comma-separated, verified Firebase email
-  addresses allowed to use the assistant.
-
-`FIREBASE_PROJECT_ID` is set in the blueprint. The answer endpoint validates
-Firebase ID tokens and rejects accounts outside the email allowlist. Keep all
-provider and Supabase credentials in Render's environment settings; never
-commit them or put them in Flutter.
-
-Once Render reports the service healthy, use its HTTPS origin (without a path)
-to run or build the phone app:
-
-```powershell
-flutter run --dart-define=ASSISTANT_API_BASE_URL=https://<render-service>.onrender.com
-flutter build apk --release --dart-define=ASSISTANT_API_BASE_URL=https://<render-service>.onrender.com
-```
+For a deployed backend, set `ASSISTANT_API_BASE_URL` to that backend's HTTPS
+origin when running or building Flutter. Store `GEMINI_API_KEY`,
+`SUPABASE_URL`, and `SUPABASE_SECRET_KEY` in the backend host's private
+environment settings. `FIREBASE_PROJECT_ID` must match the Firebase project
+used by the app. Keep provider and Supabase credentials
+on the backend; never commit them or put them in Flutter. Verify `/health`
+before testing `/v1/assistant/answer`.
 
 ## Verification
 
@@ -141,9 +124,8 @@ These results do not replace the blocked live acceptance checks.
 
 - Firestore persistence and session restoration remain deferred.
 - Flutter now sends the signed-in Firebase user's ID token automatically. The
-  hosted API verifies the token and requires the verified email to appear in
-  `ASSISTANT_ALLOWED_EMAILS`; that Render environment value still needs the
-  team's addresses before the service can answer requests. Conversation
+  hosted API verifies that token against the configured Firebase project and
+  accepts any valid signed-in account from that project. Conversation
   persistence and associating saved history with a user remain deferred.
 - Live source eligibility and retrieval quality depend on the existing Cloud
   knowledge state and the integrity-verified cache loaded for the Backend

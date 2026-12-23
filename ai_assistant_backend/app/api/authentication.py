@@ -23,7 +23,7 @@ def _key_client() -> PyJWKClient:
     return PyJWKClient(_FIREBASE_JWKS_URL, cache_keys=True, timeout=5)
 
 
-def require_assistant_team_member(
+def require_authenticated_firebase_user(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
 ) -> dict[str, Any] | None:
@@ -31,15 +31,10 @@ def require_assistant_team_member(
         return None
 
     project_id = os.getenv("FIREBASE_PROJECT_ID", "").strip()
-    allowed_emails = {
-        item.strip().casefold()
-        for item in os.getenv("ASSISTANT_ALLOWED_EMAILS", "").split(",")
-        if item.strip()
-    }
-    if not project_id or not allowed_emails:
+    if not project_id:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Assistant team access is not configured.",
+            detail="Firebase authentication is not configured.",
         )
     if credentials is None or credentials.scheme.casefold() != "bearer":
         raise HTTPException(
@@ -56,7 +51,7 @@ def require_assistant_team_member(
             algorithms=["RS256"],
             audience=project_id,
             issuer=f"https://securetoken.google.com/{project_id}",
-            options={"require": ["exp", "iat", "sub", "email"]},
+            options={"require": ["exp", "iat", "sub"]},
         )
     except PyJWKClientError as error:
         raise HTTPException(
@@ -70,10 +65,4 @@ def require_assistant_team_member(
             headers={"WWW-Authenticate": "Bearer"},
         ) from error
 
-    email = str(claims.get("email", "")).strip().casefold()
-    if claims.get("email_verified") is not True or email not in allowed_emails:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="This account is not approved for the assistant.",
-        )
     return claims

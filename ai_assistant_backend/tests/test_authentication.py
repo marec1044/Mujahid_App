@@ -36,18 +36,18 @@ def _token(private_key, **overrides):
     return jwt.encode(claims, private_key, algorithm="RS256", headers={"kid": "test-key"})
 
 
-def _configure(monkeypatch, key_client, allowed="member@example.com"):
+def _configure(monkeypatch, key_client):
     monkeypatch.setenv("FIREBASE_PROJECT_ID", "mujahid-project")
-    monkeypatch.setenv("ASSISTANT_ALLOWED_EMAILS", allowed)
     monkeypatch.setattr(authentication, "_key_client", lambda: key_client)
 
 
-def test_verified_allowlisted_firebase_token_is_accepted(monkeypatch, firebase_key_pair):
+def test_valid_firebase_token_is_accepted_without_email_allowlist(monkeypatch, firebase_key_pair):
     private_key, public_key = firebase_key_pair
     _configure(monkeypatch, SimpleNamespace(get_signing_key_from_jwt=lambda token: SimpleNamespace(key=public_key)))
+    monkeypatch.delenv("ASSISTANT_ALLOWED_EMAILS", raising=False)
     token = _token(private_key)
 
-    claims = authentication.require_assistant_team_member(
+    claims = authentication.require_authenticated_firebase_user(
         _request(), HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
     )
 
@@ -55,24 +55,20 @@ def test_verified_allowlisted_firebase_token_is_accepted(monkeypatch, firebase_k
 
 
 @pytest.mark.parametrize(
-    "claims,allowed,expected_status",
+    "claims,expected_status",
     [
-        ({"email": "other@example.com"}, "member@example.com", 403),
-        ({"email_verified": False}, "member@example.com", 403),
-        ({"aud": "other-project"}, "member@example.com", 401),
-        ({"iss": "https://securetoken.google.com/other-project"}, "member@example.com", 401),
-        ({"exp": datetime.now(timezone.utc) - timedelta(minutes=1)}, "member@example.com", 401),
+        ({"aud": "other-project"}, 401),
+        ({"iss": "https://securetoken.google.com/other-project"}, 401),
+        ({"exp": datetime.now(timezone.utc) - timedelta(minutes=1)}, 401),
     ],
 )
-def test_invalid_or_unapproved_firebase_claims_are_rejected(
-    monkeypatch, firebase_key_pair, claims, allowed, expected_status
-):
+def test_invalid_firebase_claims_are_rejected(monkeypatch, firebase_key_pair, claims, expected_status):
     private_key, public_key = firebase_key_pair
-    _configure(monkeypatch, SimpleNamespace(get_signing_key_from_jwt=lambda token: SimpleNamespace(key=public_key)), allowed)
+    _configure(monkeypatch, SimpleNamespace(get_signing_key_from_jwt=lambda token: SimpleNamespace(key=public_key)))
     token = _token(private_key, **claims)
 
     with pytest.raises(HTTPException) as error:
-        authentication.require_assistant_team_member(
+        authentication.require_authenticated_firebase_user(
             _request(), HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
         )
 
@@ -83,7 +79,7 @@ def test_missing_credentials_are_rejected(monkeypatch):
     _configure(monkeypatch, None)
 
     with pytest.raises(HTTPException) as error:
-        authentication.require_assistant_team_member(_request(), None)
+        authentication.require_authenticated_firebase_user(_request(), None)
 
     assert error.value.status_code == 401
 
@@ -93,7 +89,7 @@ def test_missing_hosted_auth_configuration_fails_closed(monkeypatch):
     monkeypatch.delenv("ASSISTANT_ALLOWED_EMAILS", raising=False)
 
     with pytest.raises(HTTPException) as error:
-        authentication.require_assistant_team_member(_request(), None)
+        authentication.require_authenticated_firebase_user(_request(), None)
 
     assert error.value.status_code == 503
 
@@ -102,4 +98,4 @@ def test_explicit_local_test_app_bypasses_hosted_auth(monkeypatch):
     monkeypatch.delenv("FIREBASE_PROJECT_ID", raising=False)
     monkeypatch.delenv("ASSISTANT_ALLOWED_EMAILS", raising=False)
 
-    assert authentication.require_assistant_team_member(_request(False), None) is None
+    assert authentication.require_authenticated_firebase_user(_request(False), None) is None
