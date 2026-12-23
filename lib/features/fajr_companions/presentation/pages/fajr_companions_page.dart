@@ -25,11 +25,11 @@ class FajrCompanionsPage extends StatefulWidget {
 
 class _FajrCompanionsPageState extends State<FajrCompanionsPage>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
-  static const _ink = AppColors.darkText;
-  static const _green = AppColors.primary;
-  static const _paper = Colors.white;
-  static const _prayerNames = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
-  static const _days = <int, String>{
+  Color get _ink => Theme.of(context).colorScheme.onSurface;
+  static final _green = AppColors.primary;
+  Color get _paper => Theme.of(context).scaffoldBackgroundColor;
+  static final _prayerNames = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+  static final _days = <int, String>{
     DateTime.saturday: 'السبت',
     DateTime.sunday: 'الأحد',
     DateTime.monday: 'الإثنين',
@@ -41,8 +41,8 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
 
   final _store = FajrLocalStore();
   final _platform = FajrLocalPlatform();
-  List<FajrLocalList> _lists = const [];
-  List<FajrLocalHistoryItem> _history = const [];
+  List<FajrLocalList> _lists = [];
+  List<FajrLocalHistoryItem> _history = [];
   bool _loading = true;
   bool _refreshingHistory = false;
   bool _historySheetOpen = false;
@@ -56,7 +56,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
     super.initState();
     _phraseAnimation = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1800),
+      duration: Duration(milliseconds: 1800),
     )..repeat(reverse: true);
     WidgetsBinding.instance.addObserver(this);
     _load();
@@ -129,10 +129,16 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: _paper,
     appBar: AppBar(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       surfaceTintColor: Colors.transparent,
+      leading: Navigator.of(context).canPop()
+          ? const Directionality(
+              textDirection: TextDirection.rtl,
+              child: BackButton(),
+            )
+          : null,
       titleSpacing: 4,
-      title: const Column(
+      title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
@@ -141,7 +147,10 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
           ),
           Text(
             'كن عونًا لأصحابك على الصلاة',
-            style: TextStyle(fontSize: 11, color: Colors.black54),
+            style: TextStyle(
+              fontSize: 11,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -149,49 +158,47 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
         IconButton.filledTonal(
           tooltip: 'سجل التذكيرات',
           onPressed: _showHistory,
-          icon: const Icon(Icons.history_rounded),
+          icon: Icon(Icons.history_rounded),
           style: IconButton.styleFrom(
             backgroundColor: AppColors.iconBackground,
             foregroundColor: _green,
           ),
         ),
-        const SizedBox(width: 6),
+        SizedBox(width: 6),
       ],
     ),
     body: SafeArea(
-      child: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _home(),
+      child: _loading ? Center(child: CircularProgressIndicator()) : _home(),
     ),
   );
 
   Widget _home() => RefreshIndicator(
     onRefresh: _load,
     child: CustomScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
+      physics: AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 16),
             child: _heroCard(),
           ),
         ),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: 16),
             child: _summaryStrip(),
           ),
         ),
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 11),
+            padding: EdgeInsets.fromLTRB(20, 22, 20, 11),
             child: Row(
               children: [
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'مواعيد الصحبة',
                         style: TextStyle(
                           fontSize: 18,
@@ -203,8 +210,8 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                         _lists.isEmpty
                             ? 'اختر أصحابك وكن سببًا في تذكيرهم بالصلاة'
                             : 'رتّب لهم تذكيرًا يعينهم على الصلاة',
-                        style: const TextStyle(
-                          color: Colors.black54,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 11.5,
                         ),
                       ),
@@ -219,7 +226,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
           SliverToBoxAdapter(child: _emptyLists())
         else
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 40),
             sliver: SliverList.builder(
               itemCount: _lists.length,
               itemBuilder: (context, index) => _listCard(_lists[index]),
@@ -232,7 +239,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
   Widget _heroCard() => Container(
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
+      gradient: LinearGradient(
         colors: [AppColors.primary, AppColors.cardTeal],
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
@@ -242,7 +249,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
         BoxShadow(
           color: AppColors.primary.withValues(alpha: .17),
           blurRadius: 18,
-          offset: const Offset(0, 8),
+          offset: Offset(0, 8),
         ),
       ],
     ),
@@ -258,17 +265,14 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(19, 18, 19, 17),
+          padding: EdgeInsets.fromLTRB(19, 18, 19, 17),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
+                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: .11),
                       borderRadius: BorderRadius.circular(30),
@@ -276,7 +280,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                         color: Colors.white.withValues(alpha: .13),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
@@ -298,7 +302,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               AnimatedBuilder(
                 animation: _phraseAnimation,
                 builder: (context, child) => Opacity(
@@ -309,7 +313,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                     child: child,
                   ),
                 ),
-                child: const Text(
+                child: Text(
                   'كن عونًا\nلأصحابك على الصلاة',
                   style: TextStyle(
                     color: Colors.white,
@@ -319,7 +323,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Text(
                 'اختر أصحابك وحدّد صلاة أو الصلوات الخمس. سيتصل بهم التطبيق تلقائيًا في وقتها؛ فكن عونًا لهم واحتسب الأجر.',
                 style: TextStyle(
@@ -328,21 +332,18 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                   height: 1.6,
                 ),
               ),
-              const SizedBox(height: 17),
+              SizedBox(height: 17),
               FilledButton.icon(
                 onPressed: _editList,
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.gold,
                   foregroundColor: AppColors.darkText,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 11,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(15),
                   ),
                 ),
-                icon: const Icon(Icons.notifications_active_rounded, size: 18),
+                icon: Icon(Icons.notifications_active_rounded, size: 18),
                 label: Text(
                   _lists.isEmpty ? 'أنشئ مجموعتك' : 'أنشئ مجموعة جديدة',
                 ),
@@ -361,9 +362,9 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
     );
     final active = _lists.where((list) => list.enabled).length;
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border.withValues(alpha: .7)),
       ),
@@ -383,20 +384,23 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
     child: Column(
       children: [
         Icon(icon, color: _green, size: 18),
-        const SizedBox(height: 5),
+        SizedBox(height: 5),
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
             color: _ink,
           ),
         ),
-        const SizedBox(height: 1),
+        SizedBox(height: 1),
         Text(
           label,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 11, color: Colors.black54),
+          style: TextStyle(
+            fontSize: 11,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     ),
@@ -406,11 +410,11 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
       Container(height: 37, width: 1, color: AppColors.border);
 
   Widget _emptyLists() => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 12, 20, 80),
+    padding: EdgeInsets.fromLTRB(20, 12, 20, 80),
     child: Container(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 19),
+      padding: EdgeInsets.fromLTRB(20, 20, 20, 19),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(21),
         border: Border.all(color: AppColors.border.withValues(alpha: .8)),
       ),
@@ -419,18 +423,14 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
           Container(
             width: 58,
             height: 58,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.iconBackground,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.diversity_1_rounded,
-              color: _green,
-              size: 28,
-            ),
+            child: Icon(Icons.diversity_1_rounded, color: _green, size: 28),
           ),
-          const SizedBox(height: 14),
-          const Text(
+          SizedBox(height: 14),
+          Text(
             'من أول صاحب تريد تذكيره بالصلاة؟',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -439,11 +439,15 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
               color: _ink,
             ),
           ),
-          const SizedBox(height: 7),
-          const Text(
+          SizedBox(height: 7),
+          Text(
             'اختر أصحابك، وحدد الصلاة والوقت المناسب لتشجيعهم على أدائها.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.black54, fontSize: 12, height: 1.6),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 12,
+              height: 1.6,
+            ),
           ),
         ],
       ),
@@ -457,9 +461,9 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
         .toList();
     final moreCount = list.contacts.length - initialNames.length;
     return Container(
-      margin: const EdgeInsets.only(bottom: 11),
+      margin: EdgeInsets.only(bottom: 11),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: list.enabled
@@ -470,12 +474,12 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
           BoxShadow(
             color: AppColors.primary.withValues(alpha: .035),
             blurRadius: 12,
-            offset: const Offset(0, 5),
+            offset: Offset(0, 5),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 13, 14, 11),
+        padding: EdgeInsets.fromLTRB(14, 13, 14, 11),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -496,7 +500,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                     size: 21,
                   ),
                 ),
-                const SizedBox(width: 11),
+                SizedBox(width: 11),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -505,20 +509,20 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                         list.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
                           color: _ink,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      SizedBox(height: 4),
                       Text(
                         list.enabled
                             ? 'تذكير ${list.allPrayers ? 'الصلوات الخمس' : list.prayerName} مفعّل'
                             : 'التذكير متوقف حاليًا',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: Colors.black54,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -527,64 +531,61 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                 Switch.adaptive(
                   value: list.enabled,
                   activeTrackColor: _green,
-                  inactiveTrackColor: const Color(0xFFD1D5D4),
+                  inactiveTrackColor: Color(0xFFD1D5D4),
                   activeThumbColor: Colors.white,
                   inactiveThumbColor: Colors.white,
                   onChanged: (value) => _toggle(list, value),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: 14),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: AppColors.softSurface,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.schedule_rounded, color: _green, size: 19),
-                  const SizedBox(width: 9),
+                  Icon(Icons.schedule_rounded, color: _green, size: 19),
+                  SizedBox(width: 9),
                   Text(
                     _formatTime(list.hour, list.minute),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
                       color: _ink,
                     ),
                   ),
-                  const SizedBox(width: 9),
+                  SizedBox(width: 9),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: AppColors.iconBackground,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       list.allPrayers ? 'الصلوات الخمس' : list.prayerName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
                         color: AppColors.primary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                  const Spacer(),
+                  Spacer(),
                   Text(
                     '${list.contacts.length} أصدقاء',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
-                      color: Colors.black54,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             Row(
               children: [
                 SizedBox(
@@ -598,12 +599,12 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                             radius: 15,
                             backgroundColor: i.isEven
                                 ? AppColors.iconBackground
-                                : const Color(0xFFDCE9E4),
+                                : Color(0xFFDCE9E4),
                             child: Text(
                               initialNames[i].isEmpty
                                   ? '؟'
                                   : initialNames[i][0],
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 color: _green,
@@ -611,7 +612,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                             ),
                           ),
                         ),
-                      const SizedBox(width: 66, height: 31),
+                      SizedBox(width: 66, height: 31),
                     ],
                   ),
                 ),
@@ -620,7 +621,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                     '${initialNames.join('، ')}${moreCount > 0 ? ' و$moreCount آخرين' : ''}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: _ink,
                       fontWeight: FontWeight.w600,
@@ -629,7 +630,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                 ),
               ],
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 11),
               child: Divider(height: 1),
             ),
@@ -640,7 +641,10 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                     list.enabled
                         ? 'ساعد أصحابك على المحافظة على الصلاة.'
                         : 'فعّل التذكير لتبدأ أثرًا طيبًا.',
-                    style: const TextStyle(fontSize: 11, color: Colors.black54),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 TextButton.icon(
@@ -649,14 +653,14 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                     foregroundColor: _green,
                     visualDensity: VisualDensity.compact,
                   ),
-                  icon: const Icon(Icons.tune_rounded, size: 17),
-                  label: const Text('تعديل'),
+                  icon: Icon(Icons.tune_rounded, size: 17),
+                  label: Text('تعديل'),
                 ),
                 IconButton(
                   visualDensity: VisualDensity.compact,
                   tooltip: 'حذف القائمة',
                   onPressed: () => _deleteList(list),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline_rounded,
                     color: Color(0xFFB76F61),
                     size: 20,
@@ -671,7 +675,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
   }
 
   Widget _header(String title, String subtitle, {Widget? action}) => Padding(
-    padding: const EdgeInsets.fromLTRB(18, 15, 18, 12),
+    padding: EdgeInsets.fromLTRB(18, 15, 18, 12),
     child: Row(
       children: [
         Container(
@@ -681,16 +685,16 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
             color: AppColors.iconBackground,
             borderRadius: BorderRadius.circular(15),
           ),
-          child: const Icon(Icons.history_rounded, color: _green),
+          child: Icon(Icons.history_rounded, color: _green),
         ),
-        const SizedBox(width: 11),
+        SizedBox(width: 11),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: _ink,
@@ -698,7 +702,10 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
               ),
               Text(
                 subtitle,
-                style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -719,7 +726,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
         isScrollControlled: true,
         useSafeArea: true,
         showDragHandle: true,
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         builder: (_) => StatefulBuilder(
           builder: (context, setSheetState) {
             _setHistorySheetState = setSheetState;
@@ -743,7 +750,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
       return;
     }
     _historyRefreshTimer = Timer.periodic(
-      const Duration(seconds: 5),
+      Duration(seconds: 5),
       (_) => _refreshHistory(),
     );
   }
@@ -764,10 +771,10 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                 tooltip: 'مسح السجل',
                 onPressed: _confirmClearHistory,
                 style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFFF8EEEE),
-                  foregroundColor: const Color(0xFFB76F61),
+                  backgroundColor: Color(0xFFF8EEEE),
+                  foregroundColor: Color(0xFFB76F61),
                 ),
-                icon: const Icon(Icons.delete_outline_rounded),
+                icon: Icon(Icons.delete_outline_rounded),
               ),
       ),
       Expanded(
@@ -783,34 +790,37 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
                         color: AppColors.iconBackground,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.history_rounded,
                         color: AppColors.primary,
                         size: 27,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    const Text(
+                    SizedBox(height: 12),
+                    Text(
                       'لا توجد تذكيرات سابقة',
                       style: TextStyle(
-                        color: AppColors.darkText,
+                        color: _ink,
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    const Text(
+                    SizedBox(height: 4),
+                    Text(
                       'ستظهر هنا الاتصالات التي تمت لأصحابك.',
-                      style: TextStyle(color: Colors.black54, fontSize: 12),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
               )
             : ListView(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 22),
+                padding: EdgeInsets.fromLTRB(16, 4, 16, 22),
                 children: [
                   _historySummary(),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.fromLTRB(4, 20, 4, 10),
                     child: Text(
                       'آخر تذكيرات الصلاة',
@@ -832,16 +842,16 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
     final clear = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('مسح سجل التذكيرات؟'),
-        content: const Text('هل تريد مسح سجل التذكيرات؟'),
+        title: Text('مسح سجل التذكيرات؟'),
+        content: Text('هل تريد مسح سجل التذكيرات؟'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('إلغاء'),
+            child: Text('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('مسح السجل'),
+            child: Text('مسح السجل'),
           ),
         ],
       ),
@@ -849,7 +859,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
     if (clear != true) return;
     await _store.clearHistory();
     if (mounted) {
-      setState(() => _history = const []);
+      setState(() => _history = []);
       _setHistorySheetState?.call(() {});
     }
   }
@@ -859,9 +869,9 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
     final failed = _history.where((item) => item.status == 'failed').length;
     final permission = _history.length - started - failed;
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 13),
+      padding: EdgeInsets.symmetric(vertical: 13),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           colors: [AppColors.primary, AppColors.cardTeal],
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
@@ -884,10 +894,10 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
     child: Column(
       children: [
         Icon(icon, size: 17, color: AppColors.gold),
-        const SizedBox(height: 5),
+        SizedBox(height: 5),
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             color: Colors.white,
             fontSize: 17,
             fontWeight: FontWeight.w800,
@@ -896,7 +906,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
         Text(
           label,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Colors.white70, fontSize: 11),
+          style: TextStyle(color: Colors.white70, fontSize: 11),
         ),
       ],
     ),
@@ -908,7 +918,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
     final color = started
         ? AppColors.primary
         : failed
-        ? const Color(0xFFB76F61)
+        ? Color(0xFFB76F61)
         : AppColors.darkText;
     final state = started
         ? 'بدأ الاتصال'
@@ -916,10 +926,10 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
         ? 'تعذرت المحاولة'
         : 'الإذن مطلوب';
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      margin: EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border.withValues(alpha: .75)),
       ),
@@ -929,7 +939,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
             backgroundColor: started
                 ? AppColors.iconBackground
                 : failed
-                ? const Color(0xFFF8EEEE)
+                ? Color(0xFFF8EEEE)
                 : AppColors.sand.withValues(alpha: .45),
             child: Icon(
               started
@@ -941,41 +951,47 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
               size: 19,
             ),
           ),
-          const SizedBox(width: 11),
+          SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   item.contactName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: _ink,
                     fontSize: 14,
                   ),
                 ),
-                const SizedBox(height: 3),
+                SizedBox(height: 3),
                 Text(
                   item.phone,
                   textDirection: TextDirection.ltr,
-                  style: const TextStyle(fontSize: 11.5, color: Colors.black54),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
-                const SizedBox(height: 3),
+                SizedBox(height: 3),
                 Text(
                   '${item.listName} • ${_formatDate(item.startedAt)}',
-                  style: const TextStyle(fontSize: 11, color: Colors.black54),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 6),
+          SizedBox(width: 6),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 5),
             decoration: BoxDecoration(
               color: started
                   ? AppColors.iconBackground
                   : failed
-                  ? const Color(0xFFF8EEEE)
+                  ? Color(0xFFF8EEEE)
                   : AppColors.sand.withValues(alpha: .45),
               borderRadius: BorderRadius.circular(20),
             ),
@@ -999,8 +1015,8 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => FractionallySizedBox(
@@ -1066,16 +1082,16 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
     final remove = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('حذف القائمة؟'),
+        title: Text('حذف القائمة؟'),
         content: Text('سيتم حذف تذكير «${list.name}» وإلغاء مواعيده.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('إلغاء'),
+            child: Text('إلغاء'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('حذف'),
+            child: Text('حذف'),
           ),
         ],
       ),
@@ -1100,7 +1116,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
           list.hour,
           list.minute,
         );
-        if (at.isAfter(now.add(const Duration(seconds: 5)))) {
+        if (at.isAfter(now.add(Duration(seconds: 5)))) {
           return [
             {
               'prayerName': list.prayerName,
@@ -1127,7 +1143,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
       final times = _prayerTimesForDay(day, coordinates);
       for (final prayer in _prayerNames) {
         final at = times[prayer]!;
-        if (at.isAfter(now.add(const Duration(seconds: 5)))) {
+        if (at.isAfter(now.add(Duration(seconds: 5)))) {
           triggersByPrayer[prayer]!.add(at.millisecondsSinceEpoch);
         }
       }
@@ -1166,7 +1182,7 @@ class _FajrCompanionsPageState extends State<FajrCompanionsPage>
       throw Exception('فعّل خدمة الموقع لحساب وقت الصلاة.');
     }
     final position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
+      locationSettings: LocationSettings(
         accuracy: LocationAccuracy.low,
         timeLimit: Duration(seconds: 15),
       ),
@@ -1224,7 +1240,7 @@ class _LocalListEditor extends StatefulWidget {
 }
 
 class _LocalListEditorState extends State<_LocalListEditor> {
-  static const _prayers = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+  static final _prayers = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
   late final _name = TextEditingController(text: widget.initial?.name ?? '');
   late String _prayer = widget.initial?.prayerName ?? 'الفجر';
   late bool _allPrayers = widget.initial?.allPrayers ?? false;
@@ -1260,7 +1276,7 @@ class _LocalListEditorState extends State<_LocalListEditor> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1269,13 +1285,16 @@ class _LocalListEditorState extends State<_LocalListEditor> {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.darkText,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     SizedBox(height: 4),
                     Text(
                       'اختر الصلاة وأصحابك ووقت الاتصال.',
-                      style: TextStyle(fontSize: 11.5, color: Colors.black54),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -1283,21 +1302,21 @@ class _LocalListEditorState extends State<_LocalListEditor> {
               IconButton(
                 tooltip: 'إغلاق',
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close_rounded),
+                icon: Icon(Icons.close_rounded),
               ),
             ],
           ),
-          const SizedBox(height: 15),
+          SizedBox(height: 15),
           TextField(
             controller: _name,
             textDirection: TextDirection.rtl,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'اسم القائمة',
               labelStyle: TextStyle(color: AppColors.primary),
               floatingLabelStyle: TextStyle(color: AppColors.primary),
               prefixIcon: Icon(Icons.edit_note, color: AppColors.primary),
               filled: true,
-              fillColor: Colors.white,
+              fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 15,
                 vertical: 17,
@@ -1312,11 +1331,14 @@ class _LocalListEditorState extends State<_LocalListEditor> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.all(Radius.circular(16)),
-                borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+                borderSide: BorderSide(
+                  color: Theme.of(context).colorScheme.primary,
+                  width: 1.5,
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           _editorPanel(
             title: 'موعد التذكير',
             icon: Icons.access_time_rounded,
@@ -1324,25 +1346,25 @@ class _LocalListEditorState extends State<_LocalListEditor> {
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 value: _allPrayers,
-                activeTrackColor: AppColors.primary,
-                inactiveTrackColor: const Color(0xFFD1D5D4),
+                activeTrackColor: Theme.of(context).colorScheme.primary,
+                inactiveTrackColor: Color(0xFFD1D5D4),
                 activeThumbColor: Colors.white,
                 inactiveThumbColor: Colors.white,
                 onChanged: (value) => setState(() => _allPrayers = value),
-                title: const Text(
+                title: Text(
                   'الاتصال عند كل الصلوات',
                   style: TextStyle(
-                    color: AppColors.darkText,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'الفجر والظهر والعصر والمغرب والعشاء',
                   style: TextStyle(fontSize: 11),
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               if (_allPrayers)
                 _allPrayersCard()
               else ...[
@@ -1356,8 +1378,8 @@ class _LocalListEditorState extends State<_LocalListEditor> {
                         label: Text(prayer),
                         selected: _prayer == prayer,
                         onSelected: (_) => setState(() => _prayer = prayer),
-                        selectedColor: AppColors.primary,
-                        backgroundColor: Colors.white,
+                        selectedColor: Theme.of(context).colorScheme.primary,
+                        backgroundColor: Theme.of(context).colorScheme.surface,
                         side: BorderSide(
                           color: _prayer == prayer
                               ? AppColors.primary
@@ -1366,7 +1388,7 @@ class _LocalListEditorState extends State<_LocalListEditor> {
                         labelStyle: TextStyle(
                           color: _prayer == prayer
                               ? Colors.white
-                              : AppColors.primary,
+                              : Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
@@ -1374,11 +1396,11 @@ class _LocalListEditorState extends State<_LocalListEditor> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 _sectionTitle('وقت الاتصال'),
                 _singlePrayerTimeCard(),
               ],
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               _sectionTitle('أيام التذكير'),
               Wrap(
                 spacing: 5,
@@ -1388,8 +1410,8 @@ class _LocalListEditorState extends State<_LocalListEditor> {
                     FilterChip(
                       label: Text(entry.value),
                       selected: _days.contains(entry.key),
-                      backgroundColor: Colors.white,
-                      selectedColor: AppColors.primary,
+                      backgroundColor: Theme.of(context).colorScheme.surface,
+                      selectedColor: Theme.of(context).colorScheme.primary,
                       side: BorderSide(
                         color: _days.contains(entry.key)
                             ? AppColors.primary
@@ -1398,7 +1420,7 @@ class _LocalListEditorState extends State<_LocalListEditor> {
                       labelStyle: TextStyle(
                         color: _days.contains(entry.key)
                             ? Colors.white
-                            : AppColors.primary,
+                            : Theme.of(context).colorScheme.primary,
                         fontWeight: _days.contains(entry.key)
                             ? FontWeight.w700
                             : FontWeight.w500,
@@ -1412,11 +1434,14 @@ class _LocalListEditorState extends State<_LocalListEditor> {
                     ),
                 ],
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 3),
                 child: Text(
                   'حدّد الأيام التي تريد تذكير أصحابك فيها.',
-                  style: TextStyle(fontSize: 11, color: Colors.black54),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],
@@ -1425,26 +1450,29 @@ class _LocalListEditorState extends State<_LocalListEditor> {
             title: 'الأصحاب • ${_contacts.length}/8',
             icon: Icons.people_alt_outlined,
             children: [
-              const Text(
+              Text(
                 'اختر من تريد إعانتهم على الصلاة.',
-                style: TextStyle(fontSize: 11, color: Colors.black54),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               for (var index = 0; index < _contacts.length; index++)
                 _contactTile(index),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: _contacts.length >= 8 ? null : _addContact,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  backgroundColor: Colors.white,
-                  side: const BorderSide(color: AppColors.border, width: .8),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  foregroundColor: Theme.of(context).colorScheme.primary,
+                  backgroundColor: Theme.of(context).colorScheme.surface,
+                  side: BorderSide(color: AppColors.border, width: .8),
+                  padding: EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                label: const Text(
+                icon: Icon(Icons.person_add_alt_1_rounded, size: 18),
+                label: Text(
                   'اختر أصحابك من جهات الاتصال',
                   style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
                 ),
@@ -1459,27 +1487,27 @@ class _LocalListEditorState extends State<_LocalListEditor> {
               for (var index = 0; index < _contacts.length; index++)
                 _callCountTile(index),
               Container(
-                margin: const EdgeInsets.only(top: 9),
-                padding: const EdgeInsets.fromLTRB(12, 5, 12, 1),
+                margin: EdgeInsets.only(top: 9),
+                padding: EdgeInsets.fromLTRB(12, 5, 12, 1),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(
+                  title: Text(
                     'الفاصل بين الاتصالات',
                     style: TextStyle(
-                      color: AppColors.darkText,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   subtitle: SliderTheme(
                     data: SliderTheme.of(context).copyWith(
-                      activeTrackColor: AppColors.primary,
-                      inactiveTrackColor: const Color(0xFFD5E1DF),
-                      thumbColor: AppColors.primary,
+                      activeTrackColor: Theme.of(context).colorScheme.primary,
+                      inactiveTrackColor: Color(0xFFD5E1DF),
+                      thumbColor: Theme.of(context).colorScheme.primary,
                       overlayColor: AppColors.primary.withValues(alpha: .12),
                     ),
                     child: Slider(
@@ -1494,26 +1522,26 @@ class _LocalListEditorState extends State<_LocalListEditor> {
                   ),
                   trailing: Text(
                     '$_interval د',
-                    style: const TextStyle(
-                      color: AppColors.primary,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 5),
+              SizedBox(height: 5),
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 value: _enabled,
-                activeTrackColor: AppColors.primary,
-                inactiveTrackColor: const Color(0xFFD1D5D4),
+                activeTrackColor: Theme.of(context).colorScheme.primary,
+                inactiveTrackColor: Color(0xFFD1D5D4),
                 activeThumbColor: Colors.white,
                 inactiveThumbColor: Colors.white,
                 onChanged: (value) => setState(() => _enabled = value),
-                title: const Text(
+                title: Text(
                   'تفعيل الاتصال التلقائي',
                   style: TextStyle(
-                    color: AppColors.darkText,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),
@@ -1521,36 +1549,37 @@ class _LocalListEditorState extends State<_LocalListEditor> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           FilledButton.icon(
             onPressed: _busy ? null : _save,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: Theme.of(context).colorScheme.primary,
               foregroundColor: Colors.white,
               disabledBackgroundColor: AppColors.primary.withValues(alpha: .5),
-              minimumSize: const Size.fromHeight(50),
+              minimumSize: Size.fromHeight(50),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(15),
               ),
-              textStyle: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-              ),
+              textStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
             ),
             icon: _busy
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.save_outlined),
-            label: const Text('حفظ التذكير'),
+                : Icon(Icons.save_outlined),
+            label: Text('حفظ التذكير'),
           ),
-          const SizedBox(height: 7),
-          const Text(
+          SizedBox(height: 7),
+          Text(
             'يمكن تعديل الصلاة والوقت والأصحاب في أي وقت.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.black54, fontSize: 11, height: 1.4),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 11,
+              height: 1.4,
+            ),
           ),
         ],
       ),
@@ -1558,9 +1587,9 @@ class _LocalListEditorState extends State<_LocalListEditor> {
   );
 
   Widget _allPrayersCard() => Container(
-    padding: const EdgeInsets.all(15),
+    padding: EdgeInsets.all(15),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(17),
       border: Border.all(color: AppColors.border.withValues(alpha: .8)),
     ),
@@ -1576,9 +1605,9 @@ class _LocalListEditorState extends State<_LocalListEditor> {
                 color: AppColors.iconBackground,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.mosque_rounded,
-                color: AppColors.primary,
+                color: Theme.of(context).colorScheme.primary,
                 size: 20,
               ),
             ),
@@ -1587,7 +1616,7 @@ class _LocalListEditorState extends State<_LocalListEditor> {
               child: Text(
                 'سيتم الاتصال عند مواقيت الصلوات الخمس',
                 style: TextStyle(
-                  color: AppColors.darkText,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
@@ -1595,17 +1624,20 @@ class _LocalListEditorState extends State<_LocalListEditor> {
             ),
           ],
         ),
-        const SizedBox(height: 4),
-        const Text(
+        SizedBox(height: 4),
+        Text(
           'تُحسب المواقيت حسب موقعك، مع الالتزام بالأيام المحددة.',
-          style: TextStyle(color: Colors.black54, fontSize: 11),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 11,
+          ),
         ),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
             onPressed: _previewPrayerTimes,
-            icon: const Icon(Icons.schedule_rounded, size: 18),
-            label: const Text('حساب مواقيت الصلاة'),
+            icon: Icon(Icons.schedule_rounded, size: 18),
+            label: Text('حساب مواقيت الصلاة'),
             style: TextButton.styleFrom(foregroundColor: AppColors.primary),
           ),
         ),
@@ -1616,12 +1648,12 @@ class _LocalListEditorState extends State<_LocalListEditor> {
             children: [
               for (final prayer in _prayers)
                 Chip(
-                  backgroundColor: Colors.white,
-                  side: const BorderSide(color: AppColors.border),
+                  backgroundColor: Theme.of(context).colorScheme.surface,
+                  side: BorderSide(color: AppColors.border),
                   label: Text(
                     '$prayer ${_allPrayerTimes![prayer]!.format(context)}',
-                    style: const TextStyle(
-                      color: AppColors.primary,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
                     ),
@@ -1635,21 +1667,21 @@ class _LocalListEditorState extends State<_LocalListEditor> {
 
   Widget _singlePrayerTimeCard() => Container(
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(17),
       border: Border.all(color: AppColors.border),
     ),
     child: ListTile(
-      leading: const CircleAvatar(
+      leading: CircleAvatar(
         backgroundColor: AppColors.iconBackground,
         child: Icon(Icons.alarm_rounded, color: AppColors.primary),
       ),
       title: Text(
         _time.format(context),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w800,
-          color: AppColors.darkText,
+          color: Theme.of(context).colorScheme.onSurface,
         ),
       ),
       subtitle: Text('موعد صلاة $_prayer'),
@@ -1657,7 +1689,7 @@ class _LocalListEditorState extends State<_LocalListEditor> {
       trailing: TextButton(
         onPressed: _setPrayerTime,
         style: TextButton.styleFrom(foregroundColor: AppColors.primary),
-        child: const Text('حساب الوقت'),
+        child: Text('حساب الوقت'),
       ),
     ),
   );
@@ -1667,10 +1699,10 @@ class _LocalListEditorState extends State<_LocalListEditor> {
     required IconData icon,
     required List<Widget> children,
   }) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(14),
+    margin: EdgeInsets.only(bottom: 12),
+    padding: EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(19),
       border: Border.all(color: AppColors.border.withValues(alpha: .7)),
     ),
@@ -1686,14 +1718,18 @@ class _LocalListEditorState extends State<_LocalListEditor> {
                 color: AppColors.iconBackground,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: AppColors.primary, size: 19),
+              child: Icon(
+                icon,
+                color: Theme.of(context).colorScheme.primary,
+                size: 19,
+              ),
             ),
-            const SizedBox(width: 10),
+            SizedBox(width: 10),
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
-                  color: AppColors.darkText,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                 ),
@@ -1701,20 +1737,20 @@ class _LocalListEditorState extends State<_LocalListEditor> {
             ),
           ],
         ),
-        const SizedBox(height: 11),
+        SizedBox(height: 11),
         ...children,
       ],
     ),
   );
 
   Widget _sectionTitle(String title) => Padding(
-    padding: const EdgeInsets.only(bottom: 6, top: 3),
+    padding: EdgeInsets.only(bottom: 6, top: 3),
     child: Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w800,
-        color: AppColors.primary,
+        color: Theme.of(context).colorScheme.primary,
       ),
     ),
   );
@@ -1722,44 +1758,47 @@ class _LocalListEditorState extends State<_LocalListEditor> {
   Widget _contactTile(int index) {
     final contact = _contacts[index];
     return Container(
-      margin: const EdgeInsets.only(top: 7),
+      margin: EdgeInsets.only(top: 7),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(15),
         border: Border.all(color: AppColors.border.withValues(alpha: .75)),
       ),
       child: ListTile(
         dense: true,
-        contentPadding: const EdgeInsetsDirectional.only(start: 10, end: 5),
-        leading: const CircleAvatar(
+        contentPadding: EdgeInsetsDirectional.only(start: 10, end: 5),
+        leading: CircleAvatar(
           radius: 19,
           backgroundColor: AppColors.iconBackground,
           child: Icon(
             Icons.person_outline_rounded,
-            color: AppColors.primary,
+            color: Theme.of(context).colorScheme.primary,
             size: 20,
           ),
         ),
         title: Text(
           contact.name,
-          style: const TextStyle(
-            color: AppColors.darkText,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
             fontSize: 13,
           ),
         ),
         subtitle: Text(
           contact.phone,
-          style: const TextStyle(color: Colors.black54, fontSize: 11),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 11,
+          ),
         ),
         trailing: IconButton(
           tooltip: 'إزالة الصاحب',
           onPressed: () => setState(() => _contacts.removeAt(index)),
           style: IconButton.styleFrom(
-            backgroundColor: const Color(0xFFF8EEEE),
-            foregroundColor: const Color(0xFFB76F61),
+            backgroundColor: Color(0xFFF8EEEE),
+            foregroundColor: Color(0xFFB76F61),
           ),
-          icon: const Icon(Icons.delete_outline_rounded, size: 19),
+          icon: Icon(Icons.delete_outline_rounded, size: 19),
         ),
       ),
     );
@@ -1768,10 +1807,10 @@ class _LocalListEditorState extends State<_LocalListEditor> {
   Widget _callCountTile(int index) {
     final contact = _contacts[index];
     return Container(
-      margin: const EdgeInsets.only(top: 5),
-      padding: const EdgeInsetsDirectional.only(start: 12, end: 5),
+      margin: EdgeInsets.only(top: 5),
+      padding: EdgeInsetsDirectional.only(start: 12, end: 5),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border.withValues(alpha: .75)),
       ),
@@ -1780,15 +1819,18 @@ class _LocalListEditorState extends State<_LocalListEditor> {
         dense: true,
         title: Text(
           contact.name,
-          style: const TextStyle(
-            color: AppColors.darkText,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
             fontSize: 13,
           ),
         ),
-        subtitle: const Text(
+        subtitle: Text(
           'عدد محاولات الاتصال',
-          style: TextStyle(color: Colors.black54, fontSize: 11),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 11,
+          ),
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1800,19 +1842,19 @@ class _LocalListEditorState extends State<_LocalListEditor> {
                   : () => _setCalls(index, contact.calls - 1),
               style: IconButton.styleFrom(
                 backgroundColor: AppColors.iconBackground,
-                foregroundColor: AppColors.primary,
+                foregroundColor: Theme.of(context).colorScheme.primary,
                 disabledBackgroundColor: AppColors.iconBackground.withValues(
                   alpha: .55,
                 ),
               ),
-              icon: const Icon(Icons.remove_rounded, size: 18),
+              icon: Icon(Icons.remove_rounded, size: 18),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 9),
+              padding: EdgeInsets.symmetric(horizontal: 9),
               child: Text(
                 '${contact.calls}',
-                style: const TextStyle(
-                  color: AppColors.primary,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w800,
                   fontSize: 14,
                 ),
@@ -1825,12 +1867,12 @@ class _LocalListEditorState extends State<_LocalListEditor> {
                   : () => _setCalls(index, contact.calls + 1),
               style: IconButton.styleFrom(
                 backgroundColor: AppColors.iconBackground,
-                foregroundColor: AppColors.primary,
+                foregroundColor: Theme.of(context).colorScheme.primary,
                 disabledBackgroundColor: AppColors.iconBackground.withValues(
                   alpha: .55,
                 ),
               ),
-              icon: const Icon(Icons.add_rounded, size: 18),
+              icon: Icon(Icons.add_rounded, size: 18),
             ),
           ],
         ),
@@ -1939,12 +1981,12 @@ SnackBar _featureSnackBar(String message) => SnackBar(
   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
   content: Row(
     children: [
-      const Icon(Icons.info_outline_rounded, color: AppColors.gold, size: 20),
-      const SizedBox(width: 10),
+      Icon(Icons.info_outline_rounded, color: AppColors.gold, size: 20),
+      SizedBox(width: 10),
       Expanded(
         child: Text(
           message,
-          style: const TextStyle(
+          style: TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.w600,
             fontSize: 13,

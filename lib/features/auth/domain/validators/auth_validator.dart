@@ -35,6 +35,12 @@ class AuthValidator {
     return null;
   }
 
+  /// Existing accounts may have passwords that predate our registration rule.
+  static String? validateLoginPassword(String? value) {
+    if (value == null || value.isEmpty) return 'كلمة المرور مطلوبة';
+    return null;
+  }
+
   static String? validateConfirmPassword(String? value, String? password) {
     if (value == null || value.isEmpty) {
       return 'تأكيد كلمة المرور مطلوب';

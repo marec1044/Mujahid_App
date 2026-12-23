@@ -1,3 +1,4 @@
+import 'package:mujahid/shared/navigation/app_back_navigation.dart';
 import 'dart:async';
 
 import 'package:adhan/adhan.dart' as adhan;
@@ -20,7 +21,7 @@ abstract final class _HomePalette {
   static const primary = Color(0xFF153D32);
   static const secondary = Color(0xFF28634F);
   static const softGreen = Color(0xFFEEF4F0);
-  static const background = Color(0xFFFAFBF9);
+  static const background = AppColors.lightBackground;
   static const card = Color(0xFFFFFFFF);
   static const primaryText = Color(0xFF193A31);
   static const secondaryText = Color(0xFF788A82);
@@ -401,7 +402,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     now: now,
                     next: next,
                     schedule: _prayerSchedule,
-                    onPrayerTap: () => context.go(AppRoutes.prayer),
+                    onPrayerTap: () => context.push(AppRoutes.prayer),
                   );
                 },
               ),
@@ -421,7 +422,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         eyebrow: 'تلاوتك الأخيرة',
                         title: 'سورة البقرة',
                         description: 'أكمل من الصفحة ٢',
-                        onTap: () => context.go(AppRoutes.quran),
+                        onTap: () => context.push(AppRoutes.quran),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -431,7 +432,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         eyebrow: 'ركن الأحاديث',
                         title: 'أحاديث نبوية',
                         description: 'اقرأ ما يلهم قلبك',
-                        onTap: () => context.go(AppRoutes.hadith),
+                        onTap: () => context.push(AppRoutes.hadith),
                       ),
                     ),
                   ],
@@ -445,11 +446,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _ServicesGrid(
-                  onTap: (route) => route == AppRoutes.fajrCompanions
-                      ? context.push(route)
-                      : context.go(route),
-                ),
+                child: _ServicesGrid(onTap: (route) => context.push(route)),
               ),
               const SizedBox(height: 24),
               Padding(
@@ -469,7 +466,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   onTap: () {
                     final hadith = _dailyHadith;
                     if (hadith == null) {
-                      context.go(AppRoutes.hadith);
+                      context.push(AppRoutes.hadith);
                     } else {
                       context.pushNamed(
                         'hadith-detail',
@@ -485,7 +482,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         bottomNavigationBar: MujahidBottomNavigationBar(
           currentDestination: MujahidDestination.home,
           onDestinationSelected: (destination) =>
-              context.go(switch (destination) {
+              appNavigate(context, switch (destination) {
                 MujahidDestination.home => AppRoutes.home,
                 MujahidDestination.settings => AppRoutes.settings,
                 MujahidDestination.prayer => AppRoutes.prayer,
@@ -521,8 +518,12 @@ class _PrayerDashboard extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final cardColor = isDark ? const Color(0xFF172C2B) : _HomePalette.card;
-    final headingColor = isDark ? AppColors.darkOnSurface : _HomePalette.primaryText;
-    final mutedColor = isDark ? AppColors.secondaryText : _HomePalette.secondaryText;
+    final headingColor = isDark
+        ? AppColors.darkOnSurface
+        : _HomePalette.primaryText;
+    final mutedColor = isDark
+        ? AppColors.secondaryText
+        : _HomePalette.secondaryText;
     final accentColor = isDark ? AppColors.primaryDark : _HomePalette.primary;
     final prayers = schedule.where((prayer) => prayer.isPrayer).toList();
     final sunrise = schedule.firstWhere((prayer) => !prayer.isPrayer);
@@ -926,8 +927,12 @@ class _PrayerMiniTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final headingColor = isDark ? AppColors.darkOnSurface : _HomePalette.primaryText;
-    final mutedColor = isDark ? AppColors.secondaryText : _HomePalette.secondaryText;
+    final headingColor = isDark
+        ? AppColors.darkOnSurface
+        : _HomePalette.primaryText;
+    final mutedColor = isDark
+        ? AppColors.secondaryText
+        : _HomePalette.secondaryText;
 
     return Opacity(
       opacity: isPassed && !isNext ? .58 : 1,
@@ -942,7 +947,9 @@ class _PrayerMiniTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(13),
             border: isNext
                 ? Border.all(
-                    color: isDark ? AppColors.primaryDark.withValues(alpha: .5) : const Color(0xFFDCE9E0),
+                    color: isDark
+                        ? AppColors.primaryDark.withValues(alpha: .5)
+                        : const Color(0xFFDCE9E0),
                   )
                 : null,
           ),
@@ -973,14 +980,18 @@ class _PrayerMiniTile extends StatelessWidget {
                 prayer: prayer,
                 numberStyle: TextStyle(
                   color: isNext
-                      ? (isDark ? AppColors.darkOnSurface : _HomePalette.primary)
+                      ? (isDark
+                            ? AppColors.darkOnSurface
+                            : _HomePalette.primary)
                       : mutedColor,
                   fontSize: 10.5,
                   fontWeight: isNext ? FontWeight.w900 : FontWeight.w700,
                 ),
                 periodStyle: TextStyle(
                   color: isNext
-                      ? (isDark ? AppColors.darkOnSurface : _HomePalette.primary)
+                      ? (isDark
+                            ? AppColors.darkOnSurface
+                            : _HomePalette.primary)
                       : mutedColor,
                   fontSize: 8.5,
                   fontWeight: isNext ? FontWeight.w900 : FontWeight.w700,

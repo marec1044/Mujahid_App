@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app_bootstrap.dart';
+import 'app/theme/theme_controller.dart';
 import 'core/notifications/adhkar_notification_scheduler.dart';
 import 'features/adhkar/presentation/state/adhkar_schedule_store.dart';
 import 'app/mujahid_app.dart';
@@ -20,6 +21,7 @@ import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppThemeController.load();
   AppBootstrap.ready = _initializeApp();
   AppBootstrap.ready.ignore();
   await Future<void>.delayed(const Duration(seconds: 1));

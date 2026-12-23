@@ -93,7 +93,7 @@ class _AdhkarCategoriesPageState extends State<AdhkarCategoriesPage> {
             category: category,
             onTap: () {
               AdhkarSessionStore.instance.ensureActive(category);
-              context.go(AppRoutes.adhkarSession(category.id));
+              context.push(AppRoutes.adhkarSession(category.id));
             },
           ),
           const SizedBox(height: 12),

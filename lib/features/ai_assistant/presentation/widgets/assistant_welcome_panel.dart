@@ -177,8 +177,8 @@ class _AssistantWelcomeBackgroundState extends State<AssistantWelcomeBackground>
           )
           .toDouble();
 
-      final baseColor = isDark ? scheme.surface : const Color(0xFFFFFEF9);
-      final fadeColor = isDark ? scheme.surface : Colors.white;
+      final baseColor = Theme.of(context).scaffoldBackgroundColor;
+      final fadeColor = baseColor;
       final highlightColor = isDark
           ? const Color(0xFF8FD3C4)
           : const Color(0xFFFFFFFF);
@@ -635,11 +635,10 @@ class _SilkPainter extends CustomPainter {
     canvas.drawRect(
       Rect.fromLTRB(0, fadeStart, w, h),
       Paint()
-        ..shader = ui.Gradient.linear(
-          Offset(0, fadeStart),
-          Offset(0, h),
-          [fadeColor.withValues(alpha: 0), fadeColor],
-        ),
+        ..shader = ui.Gradient.linear(Offset(0, fadeStart), Offset(0, h), [
+          fadeColor.withValues(alpha: 0),
+          fadeColor,
+        ]),
     );
     canvas.restore();
   }

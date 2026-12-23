@@ -1,5 +1,5 @@
+import 'package:mujahid/shared/navigation/app_back_navigation.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_routes.dart';
 import 'mujahid_bottom_navigation_bar.dart';
@@ -28,7 +28,7 @@ class FeaturePageShell extends StatelessWidget {
           MujahidDestination.ai => AppRoutes.aiAssistant,
           MujahidDestination.quran => AppRoutes.quran,
         };
-        context.go(location);
+        appNavigate(context, location);
       },
     ),
   );

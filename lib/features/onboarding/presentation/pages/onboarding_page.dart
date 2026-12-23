@@ -71,7 +71,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.lightBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SplashDecoration(
         child: SafeArea(
           child: Column(
@@ -126,7 +126,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 page.title,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: AppColors.darkText,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontFamily: 'IBMPlexSansArabic',
                   fontSize: titleSize,
                   fontWeight: FontWeight.w700,

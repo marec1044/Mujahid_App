@@ -24,11 +24,19 @@ class AdhkarScheduleStore extends ChangeNotifier {
   int _salawatIntervalMinutes = 60;
   bool _loaded = false;
   bool _busy = false;
+  bool _notificationsAllowed = true;
   String? error;
   Future<void> Function(bool requestPermission)? onScheduleChanged;
 
   bool get isLoaded => _loaded;
   bool get busy => _busy;
+  bool get notificationsAllowed => _notificationsAllowed;
+  void setNotificationsAllowed(bool value) {
+    if (_notificationsAllowed == value) return;
+    _notificationsAllowed = value;
+    notifyListeners();
+  }
+
   bool get enabled => _morningEnabled && _eveningEnabled;
   bool get hasLegacyPartialSchedule => _morningEnabled != _eveningEnabled;
   bool isMorningEnabled() => _morningEnabled;

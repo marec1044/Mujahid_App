@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../app/router/app_routes.dart';
@@ -284,7 +283,7 @@ class _MusicChallengePageState extends State<MusicChallengePage>
           onPressed: () =>
               appBack(context, fallbackLocation: AppRoutes.challenge),
           icon: const Directionality(
-            textDirection: TextDirection.ltr,
+            textDirection: TextDirection.rtl,
             child: Icon(Icons.arrow_back_rounded),
           ),
         ),
@@ -410,7 +409,7 @@ class _MusicChallengePageState extends State<MusicChallengePage>
       bottomNavigationBar: MujahidBottomNavigationBar(
         currentDestination: null,
         onDestinationSelected: (destination) =>
-            context.go(switch (destination) {
+            appNavigate(context, switch (destination) {
               MujahidDestination.home => AppRoutes.home,
               MujahidDestination.settings => AppRoutes.settings,
               MujahidDestination.prayer => AppRoutes.prayer,

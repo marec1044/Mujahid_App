@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/worship_palette.dart';
-
-/// Gradient backdrop shared by the worship screens (adhkar, misbaha).
+/// Page backdrop shared by the worship screens.
 class WorshipBackground extends StatelessWidget {
   const WorshipBackground({super.key, required this.child});
 
@@ -10,15 +8,8 @@ class WorshipBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = WorshipPalette.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [palette.backgroundTop, palette.background],
-        ),
-      ),
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
       child: child,
     );
   }

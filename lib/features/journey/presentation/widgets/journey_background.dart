@@ -3,10 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../app/app_assets.dart';
 import '../../../../app/theme/app_colors.dart';
 
-// Shared neutral Dark Mode canvas. Keeping this here avoids page-local
-// background overrides and gives every Journey screen the same base.
-const _darkCanvasOverlay = Color(0xEB0B1010);
-
 /// Subtle, calm Islamic-themed background for Journey screens.
 /// Uses existing assets/icons only (no new image assets).
 class JourneyBackground extends StatefulWidget {
@@ -40,37 +36,12 @@ class _JourneyBackgroundState extends State<JourneyBackground>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scheme = Theme.of(context).colorScheme;
-    final bgColors = isDark
-        ? <Color>[
-            scheme.surface,
-            scheme.surfaceContainerHighest,
-            scheme.surface,
-          ]
-        : <Color>[
-            scheme.surface,
-            scheme.surfaceContainerHighest,
-            scheme.surface,
-          ];
     final motifColor = isDark ? AppColors.sand : AppColors.primary;
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: bgColors,
-              stops: const [0.0, 0.45, 1.0],
-            ),
-          ),
-        ),
-        if (isDark)
-          const DecoratedBox(
-            decoration: BoxDecoration(color: _darkCanvasOverlay),
-          ),
+        ColoredBox(color: Theme.of(context).scaffoldBackgroundColor),
         AnimatedBuilder(
           animation: _controller,
           builder: (context, _) {

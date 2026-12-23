@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/notifications/routine_notification_scheduler.dart';
 import '../state/adhkar_schedule_store.dart';
 import '../../../../shared/widgets/app_page_chrome.dart';
 
@@ -60,11 +61,19 @@ class AdhkarScheduleControls extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   title: const Text('أذكار الصباح والمساء'),
                   subtitle: const Text('تذكير يومي بوقت مستقل لكل ورد'),
-                  value: store.enabled,
+                  value: store.enabled && store.notificationsAllowed,
                   onChanged: store.busy || !store.isLoaded
                       ? null
                       : store.setEnabled,
                 ),
+                if (!store.notificationsAllowed) ...[
+                  const Text('فعّل الإشعارات لاستقبال تذكير الصباح والمساء.'),
+                  TextButton(
+                    onPressed: () => RoutineNotificationScheduler.instance
+                        .openNotificationSettings(),
+                    child: const Text('فتح إعدادات الإشعارات'),
+                  ),
+                ],
                 if (store.hasLegacyPartialSchedule)
                   const Text(
                     'إعدادك السابق يفعّل وردًا واحدًا فقط. تشغيل المفتاح يفعّل الصباح والمساء معًا.',

@@ -117,7 +117,7 @@ class _AdhkarSessionPageState extends State<AdhkarSessionPage> {
                         isCurrent: controller.currentIndex == i,
                         isCompleted: completedDhikrs[i],
                         onTap: () =>
-                            context.go(AppRoutes.adhkarDhikr(categoryId, i)),
+                            context.push(AppRoutes.adhkarDhikr(categoryId, i)),
                       ),
                       const SizedBox(height: 8),
                     ],
@@ -365,7 +365,7 @@ class _SessionFooter extends StatelessWidget {
             label: 'متابعة الورد',
             icon: Icons.play_arrow_rounded,
             onPressed: () =>
-                context.go(AppRoutes.adhkarDhikr(categoryId, resumeIndex)),
+                context.push(AppRoutes.adhkarDhikr(categoryId, resumeIndex)),
           ),
         ],
       ),

@@ -45,8 +45,8 @@ class AuthTextField extends StatelessWidget {
       onFieldSubmitted: onSubmitted,
       onChanged: onChanged,
       validator: validator,
-      style: const TextStyle(
-        color: AppColors.darkText,
+      style: TextStyle(
+        color: Theme.of(context).colorScheme.onSurface,
         fontFamily: 'IBMPlexSansArabic',
         fontWeight: FontWeight.w600,
       ),
@@ -69,7 +69,7 @@ class AuthTextField extends StatelessWidget {
               )
             : null,
         filled: true,
-        fillColor: AppColors.lightBackground,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         contentPadding: EdgeInsets.symmetric(
           horizontal: 20,
           vertical:

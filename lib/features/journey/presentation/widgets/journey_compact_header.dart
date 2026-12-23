@@ -142,7 +142,7 @@ class _HeaderIconButton extends StatelessWidget {
           width: 40,
           height: 40,
           child: Directionality(
-            textDirection: TextDirection.ltr,
+            textDirection: TextDirection.rtl,
             child: Icon(
               icon,
               size: 18,

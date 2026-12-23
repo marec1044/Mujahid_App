@@ -7,6 +7,7 @@ import 'package:mujahid/app/theme/app_colors.dart';
 import 'package:mujahid/features/auth/data/datasources/firebase_auth_datasource.dart';
 import 'package:mujahid/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:mujahid/features/auth/domain/exceptions/auth_exception.dart';
+import 'package:mujahid/features/auth/domain/repositories/auth_repository.dart';
 import 'package:mujahid/features/auth/domain/validators/auth_validator.dart';
 import 'package:mujahid/features/auth/presentation/widgets/auth_text_field.dart';
 import 'package:mujahid/features/auth/presentation/widgets/auth_responsive_scroll.dart';
@@ -15,19 +16,23 @@ import 'package:mujahid/features/onboarding/presentation/widgets/splash_decorati
 import 'package:mujahid/shared/widgets/mujahid_app_logo.dart';
 
 class RegisterPage extends StatefulWidget {
-  const RegisterPage({super.key});
+  const RegisterPage({super.key, this.repository});
+
+  final AuthRepository? repository;
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
 }
 
 class _RegisterPageState extends State<RegisterPage> {
-  final AuthRepositoryImpl _authRepository = AuthRepositoryImpl(
-    dataSource: FirebaseAuthDataSource(
-      firebaseAuth: FirebaseAuth.instance,
-      googleSignIn: GoogleSignIn.instance,
-    ),
-  );
+  late final AuthRepository _authRepository =
+      widget.repository ??
+      AuthRepositoryImpl(
+        dataSource: FirebaseAuthDataSource(
+          firebaseAuth: FirebaseAuth.instance,
+          googleSignIn: GoogleSignIn.instance,
+        ),
+      );
 
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -96,7 +101,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   Future<void> _handleRegister() async {
     setState(() => _submitted = true);
-    if (!_isFormValid || _isLoading) return;
+    if (!_isFormValid || _isLoading || _isGoogleLoading) return;
 
     setState(() {
       _isLoading = true;
@@ -119,7 +124,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   Future<void> _handleGoogleSignIn() async {
     // Independent loading state: blocks duplicate Google taps only.
-    if (_isGoogleLoading) return;
+    if (_isGoogleLoading || _isLoading) return;
 
     setState(() {
       _isGoogleLoading = true;
@@ -181,7 +186,7 @@ class _RegisterPageState extends State<RegisterPage> {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.lightBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SplashDecoration(
         child: SafeArea(
           child: AuthResponsiveScroll(
@@ -189,13 +194,13 @@ class _RegisterPageState extends State<RegisterPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 SizedBox(height: compact ? 4 : 20),
-                MujahidAppLogo(size: compact ? 72 : 112),
+                MujahidAppLogo(size: compact ? 84 : 120),
                 SizedBox(height: compact ? 10 : 28),
-                const Text(
+                Text(
                   'إنشاء حساب جديد',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: AppColors.darkText,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 30,
                     fontFamily: 'IBMPlexSansArabic',
                     fontWeight: FontWeight.w700,
@@ -297,11 +302,11 @@ class _RegisterPageState extends State<RegisterPage> {
                           : (value) =>
                                 setState(() => _agreeToTerms = value ?? false),
                     ),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'أوافق على الشروط والأحكام',
                         style: TextStyle(
-                          color: AppColors.darkText,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 14,
                           fontFamily: 'IBMPlexSansArabic',
                           fontWeight: FontWeight.w500,
@@ -315,7 +320,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   width: double.infinity,
                   height: compact ? 48 : 56,
                   child: ElevatedButton(
-                    onPressed: _isLoading || !_isFormValid
+                    onPressed: _isLoading || _isGoogleLoading || !_isFormValid
                         ? null
                         : _handleRegister,
                     style: ElevatedButton.styleFrom(
@@ -401,30 +406,32 @@ class _RegisterPageState extends State<RegisterPage> {
                   width: double.infinity,
                   height: compact ? 48 : 56,
                   child: OutlinedButton.icon(
-                    onPressed: _isGoogleLoading ? null : _handleGoogleSignIn,
+                    onPressed: _isGoogleLoading || _isLoading
+                        ? null
+                        : _handleGoogleSignIn,
                     icon: _isGoogleLoading
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: AppColors.primary,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                           )
                         : const GoogleGIcon(size: 20),
-                    label: const Text(
+                    label: Text(
                       'تسجيل الدخول عبر جوجل',
                       style: TextStyle(
-                        color: AppColors.primary,
+                        color: Theme.of(context).colorScheme.primary,
                         fontSize: 16,
                         fontFamily: 'IBMPlexSansArabic',
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primary,
-                      side: const BorderSide(
-                        color: AppColors.primary,
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                      side: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
                         width: 1.5,
                       ),
                       shape: RoundedRectangleBorder(
@@ -437,10 +444,10 @@ class _RegisterPageState extends State<RegisterPage> {
                 Wrap(
                   alignment: WrapAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       'لديك حساب بالفعل؟ ',
                       style: TextStyle(
-                        color: AppColors.darkText,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 14,
                         fontFamily: 'IBMPlexSansArabic',
                         fontWeight: FontWeight.w500,
@@ -448,10 +455,10 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     GestureDetector(
                       onTap: () => context.go(AppRoutes.login),
-                      child: const Text(
+                      child: Text(
                         'تسجيل الدخول',
                         style: TextStyle(
-                          color: AppColors.primary,
+                          color: Theme.of(context).colorScheme.primary,
                           fontSize: 14,
                           fontFamily: 'IBMPlexSansArabic',
                           fontWeight: FontWeight.w700,

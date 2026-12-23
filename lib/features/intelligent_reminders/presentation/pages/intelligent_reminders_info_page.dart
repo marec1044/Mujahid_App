@@ -267,7 +267,7 @@ class _RoutineBackButton extends StatelessWidget {
             width: 40,
             height: 40,
             child: Directionality(
-              textDirection: TextDirection.ltr,
+              textDirection: TextDirection.rtl,
               child: Icon(
                 Icons.arrow_back_rounded,
                 size: 18,

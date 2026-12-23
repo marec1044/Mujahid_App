@@ -89,7 +89,7 @@ class JourneyHeader extends StatelessWidget {
                         width: 42,
                         height: 42,
                         child: Directionality(
-                          textDirection: TextDirection.ltr,
+                          textDirection: TextDirection.rtl,
                           child: Icon(
                             Icons.arrow_back_rounded,
                             color: AppColors.white,
