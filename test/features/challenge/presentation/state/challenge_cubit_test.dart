@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mujahid/features/challenge/data/repositories/fake_challenge_repository.dart';
 import 'package:mujahid/features/challenge/di/challenge_cubit_factory.dart';
@@ -271,6 +272,42 @@ void main() {
   });
 
   test(
+    'failed end does not flash success or hide a Firestore rejection',
+    () async {
+      final flaky = _RollbackChallengeRepository(now);
+      final tested = ChallengeCubit(repository: flaky, clock: () => now);
+      await pumpEventQueue();
+      final states = <ChallengeState>[];
+      final subscription = tested.stream.listen(states.add);
+
+      final ending = tested.endActiveChallenge();
+      await pumpEventQueue();
+      expect(tested.state, isA<ChallengeInProgress>());
+      expect(states.whereType<ChallengeNotStarted>(), isEmpty);
+
+      flaky.reject.completeError(
+        FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'),
+      );
+      await ending;
+      await pumpEventQueue();
+      expect(
+        (tested.state as ChallengeError).message,
+        contains('صلاحية الحفظ'),
+      );
+
+      flaky.controller.add(flaky.challenge);
+      await pumpEventQueue();
+      expect(tested.state, isA<ChallengeError>());
+      await tested.retry();
+      await pumpEventQueue();
+      expect(tested.state, isA<ChallengeInProgress>());
+      await subscription.cancel();
+      await tested.close();
+      await flaky.controller.close();
+    },
+  );
+
+  test(
     'unauthenticated cubit emits a calm error instead of throwing',
     () async {
       final anonymous = ChallengeCubit.unauthenticated(clock: () => now);
@@ -278,6 +315,40 @@ void main() {
       await anonymous.close();
     },
   );
+}
+
+class _RollbackChallengeRepository implements ChallengeRepository {
+  _RollbackChallengeRepository(DateTime now)
+    : challenge = Challenge(
+        id: 'test',
+        status: ChallengeStatus.active,
+        startedAt: now,
+        startDate: DateTime(now.year, now.month, now.day),
+      );
+  final Challenge challenge;
+  final controller = StreamController<Challenge?>.broadcast();
+  final reject = Completer<void>();
+
+  @override
+  Stream<Challenge?> watchActiveChallenge() async* {
+    yield challenge;
+    yield* controller.stream;
+  }
+
+  @override
+  Future<void> endActiveChallenge() async {
+    controller.add(null);
+    await reject.future;
+  }
+
+  @override
+  Stream<List<TaskRecord>> watchTaskRecords(String challengeId) =>
+      Stream.value(const []);
+  @override
+  Future<Challenge> startChallenge() => throw UnimplementedError();
+  @override
+  Future<void> setTask(int dayIndex, ChallengeTask task, bool done) =>
+      throw UnimplementedError();
 }
 
 class _PendingChallengeRepository implements ChallengeRepository {

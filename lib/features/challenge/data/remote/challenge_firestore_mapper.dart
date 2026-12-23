@@ -101,6 +101,9 @@ abstract final class ChallengeFirestoreFields {
 abstract final class ChallengeFirestoreStatus {
   static const String active = 'active';
   static const String completed = 'completed';
+  static const String cancelled = 'cancelled';
+
+  /// Retained for challenges written by older app versions.
   static const String abandoned = 'abandoned';
 }
 
@@ -242,7 +245,7 @@ String challengeStatusValue(ChallengeStatus status) {
   return switch (status) {
     ChallengeStatus.active => ChallengeFirestoreStatus.active,
     ChallengeStatus.completed => ChallengeFirestoreStatus.completed,
-    ChallengeStatus.abandoned => ChallengeFirestoreStatus.abandoned,
+    ChallengeStatus.abandoned => ChallengeFirestoreStatus.cancelled,
   };
 }
 
@@ -251,6 +254,7 @@ ChallengeStatus? challengeStatusFromValue(Object? value) {
   return switch (value) {
     ChallengeFirestoreStatus.active => ChallengeStatus.active,
     ChallengeFirestoreStatus.completed => ChallengeStatus.completed,
+    ChallengeFirestoreStatus.cancelled => ChallengeStatus.abandoned,
     ChallengeFirestoreStatus.abandoned => ChallengeStatus.abandoned,
     _ => null,
   };

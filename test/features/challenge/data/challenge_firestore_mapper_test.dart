@@ -73,11 +73,16 @@ void main() {
         ChallengeFirestoreFields.status,
         ChallengeFirestoreFields.updatedAt,
       });
-      expect(data[ChallengeFirestoreFields.status], 'abandoned');
+      expect(data[ChallengeFirestoreFields.status], 'cancelled');
       expect(
         data[ChallengeFirestoreFields.updatedAt],
         Timestamp.fromDate(updatedAt),
       );
+    });
+
+    test('accepts both current and legacy ended statuses', () {
+      expect(challengeStatusFromValue('cancelled'), ChallengeStatus.abandoned);
+      expect(challengeStatusFromValue('abandoned'), ChallengeStatus.abandoned);
     });
 
     test('rejects malformed challenge documents instead of throwing', () {
