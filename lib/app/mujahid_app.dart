@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../features/adhkar/presentation/state/adhkar_completion_store.dart';
 import '../features/challenge/data/music_detection_platform.dart';
 import 'router/app_routes.dart';
+import 'router/app_back_dispatcher.dart';
 import 'router/app_router.dart';
 import 'theme/dark_theme.dart';
 import 'theme/light_theme.dart';
@@ -21,6 +22,12 @@ class MujahidApp extends StatefulWidget {
 }
 
 class _MujahidAppState extends State<MujahidApp> with WidgetsBindingObserver {
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  late final _backDispatcher = AppBackDispatcher(
+    router: appRouter,
+    messengerKey: _messengerKey,
+  );
+
   static const _adhkarChannel = MethodChannel(
     'com.example.mujahid/adhkar_reminders',
   );
@@ -114,7 +121,11 @@ class _MujahidAppState extends State<MujahidApp> with WidgetsBindingObserver {
       theme: LightTheme.data,
       darkTheme: DarkTheme.data,
       themeMode: AppThemeController.mode.value,
-      routerConfig: appRouter,
+      scaffoldMessengerKey: _messengerKey,
+      routeInformationProvider: appRouter.routeInformationProvider,
+      routeInformationParser: appRouter.routeInformationParser,
+      routerDelegate: appRouter.routerDelegate,
+      backButtonDispatcher: _backDispatcher,
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
         child: child ?? const SizedBox.shrink(),

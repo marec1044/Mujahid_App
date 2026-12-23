@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -175,7 +174,7 @@ class _PrayerAdherencePageState extends State<PrayerAdherencePage> {
             MujahidDestination.ai => AppRoutes.aiAssistant,
             MujahidDestination.quran => AppRoutes.quran,
           };
-          context.go(route);
+          appNavigate(context, route);
         },
       ),
       body: SafeArea(
@@ -268,9 +267,9 @@ class _PrayerAdherencePageState extends State<PrayerAdherencePage> {
         ),
         Positioned(
           top: 5,
-          left: 8,
+          right: 8,
           child: Directionality(
-            textDirection: TextDirection.ltr,
+            textDirection: TextDirection.rtl,
             child: IconButton(
               tooltip: 'العودة إلى مواقيت الصلاة',
               onPressed: () =>
@@ -895,6 +894,5 @@ class _PrayerAdherencePageState extends State<PrayerAdherencePage> {
       ? AppColors.cardTeal
       : AppColors.white;
 
-  Color _pageBackground(ThemeData theme) =>
-      theme.brightness == Brightness.dark ? AppColors.primary : AppColors.white;
+  Color _pageBackground(ThemeData theme) => theme.scaffoldBackgroundColor;
 }

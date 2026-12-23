@@ -1,3 +1,4 @@
+import 'package:mujahid/shared/navigation/app_back_navigation.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -143,7 +144,7 @@ class _HadithCollectionPageState extends State<HadithCollectionPage> {
             MujahidDestination.ai => AppRoutes.aiAssistant,
             MujahidDestination.quran => AppRoutes.quran,
           };
-          context.go(location);
+          appNavigate(context, location);
         },
       ),
       child: SingleChildScrollView(

@@ -7,25 +7,30 @@ import 'package:mujahid/shared/navigation/app_back_navigation.dart';
 import 'package:mujahid/features/auth/data/datasources/firebase_auth_datasource.dart';
 import 'package:mujahid/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:mujahid/features/auth/domain/exceptions/auth_exception.dart';
+import 'package:mujahid/features/auth/domain/repositories/auth_repository.dart';
 import 'package:mujahid/features/auth/domain/validators/auth_validator.dart';
 import 'package:mujahid/features/auth/presentation/widgets/auth_responsive_scroll.dart';
 import 'package:mujahid/features/onboarding/presentation/widgets/splash_decoration.dart';
 import 'package:mujahid/shared/widgets/mujahid_app_logo.dart';
 
 class ResetPasswordPage extends StatefulWidget {
-  const ResetPasswordPage({super.key});
+  const ResetPasswordPage({super.key, this.repository});
+
+  final AuthRepository? repository;
 
   @override
   State<ResetPasswordPage> createState() => _ResetPasswordPageState();
 }
 
 class _ResetPasswordPageState extends State<ResetPasswordPage> {
-  final AuthRepositoryImpl _authRepository = AuthRepositoryImpl(
-    dataSource: FirebaseAuthDataSource(
-      firebaseAuth: FirebaseAuth.instance,
-      googleSignIn: GoogleSignIn.instance,
-    ),
-  );
+  late final AuthRepository _authRepository =
+      widget.repository ??
+      AuthRepositoryImpl(
+        dataSource: FirebaseAuthDataSource(
+          firebaseAuth: FirebaseAuth.instance,
+          googleSignIn: GoogleSignIn.instance,
+        ),
+      );
 
   final _emailController = TextEditingController();
 
@@ -68,7 +73,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       if (!mounted) return;
       setState(() {
         _successMessage =
-            'تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني';
+            'إذا كان البريد مسجلًا، ستصلك رسالة لاستعادة كلمة المرور';
       });
     } catch (e) {
       debugPrint('Password reset error: $e');
@@ -87,7 +92,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
         MediaQuery.sizeOf(context).height < 900 ||
         MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
-      backgroundColor: AppColors.lightBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SplashDecoration(
         child: SafeArea(
           child: AuthResponsiveScroll(
@@ -102,14 +107,15 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   ),
                   child: Row(
                     children: [
-                      GestureDetector(
-                        onTap: () =>
+                      IconButton(
+                        tooltip: 'رجوع',
+                        onPressed: () =>
                             appBack(context, fallbackLocation: AppRoutes.login),
-                        child: const Directionality(
-                          textDirection: TextDirection.ltr,
+                        icon: Directionality(
+                          textDirection: TextDirection.rtl,
                           child: Icon(
                             Icons.arrow_back_rounded,
-                            color: AppColors.primary,
+                            color: Theme.of(context).colorScheme.primary,
                             size: 22,
                           ),
                         ),
@@ -119,14 +125,14 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 ),
                 const SizedBox(height: 10),
                 // Logo
-                MujahidAppLogo(size: compact ? 76 : 108),
+                MujahidAppLogo(size: compact ? 84 : 120),
                 SizedBox(height: compact ? 10 : 20),
                 // Title
-                const Text(
+                Text(
                   'استعادة كلمة المرور',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: AppColors.darkText,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 28,
                     fontFamily: 'IBMPlexSansArabic',
                     fontWeight: FontWeight.w700,
@@ -138,7 +144,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 40),
                   child: Text(
-                    'أدخل بريدك الإلكتروني أو رقم هاتفك أو أي بيانات أخرى لاستعادة كلمة المرور',
+                    'أدخل بريدك الإلكتروني لاستعادة كلمة المرور',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: AppColors.secondaryText,
@@ -159,14 +165,14 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _handleSendResetLink(),
-                    style: const TextStyle(
-                      color: AppColors.darkText,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontFamily: 'IBMPlexSansArabic',
                       fontWeight: FontWeight.w600,
                     ),
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
-                      hintText: 'البريد الإلكتروني أو رقم الهاتف',
+                      hintText: 'البريد الإلكتروني',
                       hintStyle: TextStyle(
                         color: AppColors.secondaryText,
                         fontFamily: 'IBMPlexSansArabic',
@@ -178,7 +184,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                         size: 22,
                       ),
                       filled: true,
-                      fillColor: AppColors.lightBackground,
+                      fillColor: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 20,
                         vertical: 18,
@@ -302,7 +310,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                               _successMessage ?? _globalError!,
                               style: TextStyle(
                                 color: _successMessage != null
-                                    ? AppColors.darkText
+                                    ? Theme.of(context).colorScheme.onSurface
                                     : AppColors.error,
                                 fontSize: 14,
                                 fontFamily: 'IBMPlexSansArabic',
@@ -314,14 +322,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                       ),
                     ),
                   ),
-                // Bottom illustration ثابتة في الأسفل تماماً كما في التصميم الأصلي
-                SizedBox(height: compact ? 8 : 20),
-                Image.asset(
-                  'assets/images/features/auth/illustration_7.png',
-                  width: double.infinity,
-                  height: compact ? 110 : 220,
-                  fit: BoxFit.contain,
-                ),
               ],
             ),
           ),

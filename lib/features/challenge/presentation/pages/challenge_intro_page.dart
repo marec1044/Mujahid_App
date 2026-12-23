@@ -86,9 +86,9 @@ class _ChallengeIntroPageState extends State<ChallengeIntroPage> {
         title: 'نحضّر تحديك',
         message: 'لحظات ونعرض لك حالة تحديك.',
       ),
-      ChallengeError(:final message) => ChallengeStatusView(
+      ChallengeError(:final message, :final title) => ChallengeStatusView(
         icon: Icons.cloud_off_rounded,
-        title: 'تعذّر تحميل تحديك',
+        title: title,
         message: message,
         actionLabel: 'حاول مرة أخرى',
         onAction: () => context.read<ChallengeCubit>().retry(),

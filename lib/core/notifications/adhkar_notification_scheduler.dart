@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../features/adhkar/presentation/state/adhkar_schedule_store.dart';
 import 'routine_notification_scheduler.dart';
@@ -8,13 +7,17 @@ import 'routine_notification_scheduler.dart';
 /// Android owns durable alarms and selects content at delivery time, so reminders
 /// continue while Flutter is closed without queueing hundreds of notifications.
 class AdhkarNotificationScheduler {
-  AdhkarNotificationScheduler({MethodChannel? channel})
-    : _channel =
-          channel ??
-          const MethodChannel('com.example.mujahid/adhkar_reminders');
+  AdhkarNotificationScheduler({
+    MethodChannel? channel,
+    RoutineNotificationGateway? permissions,
+  }) : _channel =
+           channel ??
+           const MethodChannel('com.example.mujahid/adhkar_reminders'),
+       _permissions = permissions ?? RoutineNotificationScheduler.instance;
 
   static final instance = AdhkarNotificationScheduler();
   final MethodChannel _channel;
+  final RoutineNotificationGateway _permissions;
 
   Future<void> apply(
     AdhkarScheduleStore store, {
@@ -28,16 +31,12 @@ class AdhkarNotificationScheduler {
       }
       return;
     }
-    var allowed = await RoutineNotificationScheduler.instance
-        .areNotificationsEnabled();
+    var allowed = await _permissions.areNotificationsEnabled();
+    store.setNotificationsAllowed(allowed);
     if (active && !allowed && requestPermission) {
-      allowed =
-          await FlutterLocalNotificationsPlugin()
-              .resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin
-              >()
-              ?.requestNotificationsPermission() ??
-          false;
+      allowed = await _permissions.requestPermission();
+      if (allowed) allowed = await _permissions.areNotificationsEnabled();
+      store.setNotificationsAllowed(allowed);
       if (!allowed) {
         throw StateError('اسمح بالإشعارات من إعدادات الجهاز لتفعيل التذكيرات.');
       }

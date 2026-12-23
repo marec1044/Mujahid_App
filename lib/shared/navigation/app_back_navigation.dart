@@ -12,3 +12,14 @@ void appBack(BuildContext context, {String fallbackLocation = AppRoutes.home}) {
     context.go(fallbackLocation);
   }
 }
+
+/// Keep the current page in history when switching destinations, while home
+/// starts a clean navigation stack.
+void appNavigate(BuildContext context, String location) {
+  if (GoRouterState.of(context).uri.path == location) return;
+  if (location == AppRoutes.home) {
+    context.go(location);
+  } else {
+    context.push(location);
+  }
+}

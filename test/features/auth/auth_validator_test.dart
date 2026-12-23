@@ -43,6 +43,11 @@ void main() {
     });
   });
 
+  test('login accepts older short passwords but requires a value', () {
+    expect(AuthValidator.validateLoginPassword('123456'), isNull);
+    expect(AuthValidator.validateLoginPassword(''), isNotNull);
+  });
+
   group('AuthValidator.validateConfirmPassword', () {
     test('rejects empty confirmation', () {
       expect(

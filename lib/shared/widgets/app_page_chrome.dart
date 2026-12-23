@@ -104,12 +104,12 @@ class AppTopBar extends StatelessWidget {
         children: [
           if (onBack != null)
             Positioned(
-              left: 4,
+              right: 4,
               child: IconButton(
                 onPressed: onBack,
                 tooltip: 'رجوع',
                 icon: Directionality(
-                  textDirection: TextDirection.ltr,
+                  textDirection: TextDirection.rtl,
                   child: Icon(
                     Icons.arrow_back_rounded,
                     size: 24,
@@ -119,10 +119,10 @@ class AppTopBar extends StatelessWidget {
               ),
             ),
           if (trailing != null)
-            Positioned(right: 6, child: trailing!)
+            Positioned(left: 6, child: trailing!)
           else if (onClose != null)
             Positioned(
-              right: 4,
+              left: 4,
               child: IconButton(
                 onPressed: onClose,
                 tooltip: 'إغلاق',

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -50,6 +51,8 @@ class ChallengeCubit extends Cubit<ChallengeState> with WidgetsBindingObserver {
 
   Challenge? _activeChallenge;
   List<TaskRecord> _records = const [];
+  bool _ending = false;
+  bool _endFailed = false;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -109,6 +112,7 @@ class ChallengeCubit extends Cubit<ChallengeState> with WidgetsBindingObserver {
   }
 
   Future<void> endActiveChallenge() async {
+    if (_ending) return;
     final repository = _repository;
     if (repository == null) {
       _emitUnauthenticated();
@@ -118,12 +122,29 @@ class ChallengeCubit extends Cubit<ChallengeState> with WidgetsBindingObserver {
       emit(const ChallengeNotStarted());
       return;
     }
+    _ending = true;
+    _endFailed = false;
     try {
       await repository.endActiveChallenge();
-    } on StateError {
-      emit(const ChallengeNotStarted());
-    } catch (_) {
-      _emitLoadError();
+      _ending = false;
+      if (isClosed) return;
+      _emitReady();
+    } catch (error) {
+      _ending = false;
+      if (isClosed) return;
+      if (error is StateError && _activeChallenge == null) {
+        emit(const ChallengeNotStarted());
+        return;
+      }
+      _endFailed = true;
+      final message = switch (error) {
+        FirebaseException(code: 'permission-denied') =>
+          'تعذّر إنهاء التحدي لأن صلاحية الحفظ مرفوضة. حاول تسجيل الدخول مجددًا أو تواصل مع الدعم.',
+        FirebaseException(code: 'unavailable') =>
+          'تعذّر إنهاء التحدي بسبب الاتصال. تأكد من الإنترنت وحاول مرة أخرى.',
+        _ => 'تعذّر إنهاء التحدي وحفظ التغيير. حاول مرة أخرى.',
+      };
+      emit(ChallengeError(message, title: 'تعذّر إنهاء التحدي'));
     }
   }
 
@@ -134,6 +155,7 @@ class ChallengeCubit extends Cubit<ChallengeState> with WidgetsBindingObserver {
       return;
     }
     await _cancelSubscriptions();
+    _endFailed = false;
     _activeChallenge = null;
     _records = const [];
     emit(const ChallengeLoading());
@@ -157,7 +179,7 @@ class ChallengeCubit extends Cubit<ChallengeState> with WidgetsBindingObserver {
     _records = const [];
 
     if (challenge == null) {
-      emit(const ChallengeNotStarted());
+      if (!_ending && !_endFailed) emit(const ChallengeNotStarted());
       return;
     }
 
@@ -171,7 +193,7 @@ class ChallengeCubit extends Cubit<ChallengeState> with WidgetsBindingObserver {
   }
 
   void _emitReady() {
-    if (isClosed) return;
+    if (isClosed || _ending || _endFailed) return;
     final challenge = _activeChallenge;
     if (challenge == null) {
       emit(const ChallengeNotStarted());

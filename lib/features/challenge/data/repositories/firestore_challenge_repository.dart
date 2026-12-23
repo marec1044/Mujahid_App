@@ -86,15 +86,30 @@ class FirestoreChallengeRepository implements ChallengeRepository {
   @override
   Future<void> endActiveChallenge() async {
     final firestore = await _firestore();
-    final active = await _activeChallenge(firestore);
-    if (active == null) {
+    final challenges = ChallengeFirestorePaths.challengesOf(firestore, uid);
+    final active = await challenges
+        .where(
+          ChallengeFirestoreFields.status,
+          isEqualTo: ChallengeFirestoreStatus.active,
+        )
+        .get();
+    if (active.docs.isEmpty) {
       throw StateError('Cannot end a challenge when none is active.');
     }
 
-    // Only lifecycle fields change; the document is not rewritten.
-    await ChallengeFirestorePaths.challengesOf(firestore, uid)
-        .doc(active.id)
-        .update(challengeStatusData(ChallengeStatus.abandoned, _clock()));
+    // Older versions or concurrent devices can leave multiple active runs.
+    // Close all of them so an older run cannot reappear after ending the latest.
+    // Keep each batch within Firestore's 500-write limit.
+    for (var offset = 0; offset < active.docs.length; offset += 500) {
+      final batch = firestore.batch();
+      for (final doc in active.docs.skip(offset).take(500)) {
+        batch.update(
+          doc.reference,
+          challengeStatusData(ChallengeStatus.abandoned, _clock()),
+        );
+      }
+      await batch.commit();
+    }
   }
 
   @override

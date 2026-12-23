@@ -120,27 +120,13 @@ class _AssistantChatViewState extends State<_AssistantChatView> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final cubit = context.read<AssistantCubit>();
 
     return Scaffold(
-      backgroundColor: isDark ? scheme.surface : Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: isDark
-                ? [
-                    Color.alphaBlend(
-                      scheme.primary.withValues(alpha: .055),
-                      scheme.surface,
-                    ),
-                    scheme.surface,
-                  ]
-                : [Colors.white, Colors.white],
-          ),
+          color: Theme.of(context).scaffoldBackgroundColor,
         ),
         child: BlocBuilder<AssistantCubit, AssistantState>(
           buildWhen: (previous, current) =>
@@ -287,18 +273,18 @@ class _AssistantHeader extends StatelessWidget {
               ),
             ),
             Positioned(
-              left: 0,
+              right: 0,
               child: IconButton(
                 tooltip: 'العودة إلى الرئيسية',
                 onPressed: () => appBack(context),
                 icon: const Icon(
                   Icons.arrow_back_rounded,
-                  textDirection: TextDirection.ltr,
+                  textDirection: TextDirection.rtl,
                 ),
               ),
             ),
             Positioned(
-              right: 48,
+              left: 48,
               child: IconButton(
                 tooltip: 'محادثة جديدة',
                 onPressed: onNewConversation,
@@ -306,7 +292,7 @@ class _AssistantHeader extends StatelessWidget {
               ),
             ),
             Positioned(
-              right: 0,
+              left: 0,
               child: IconButton(
                 tooltip: 'سجل المحادثات',
                 onPressed: onHistory,

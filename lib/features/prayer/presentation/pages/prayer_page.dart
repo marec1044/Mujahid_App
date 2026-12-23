@@ -1,3 +1,4 @@
+import 'package:mujahid/shared/navigation/app_back_navigation.dart';
 import 'dart:async';
 
 import 'package:adhan_dart/adhan_dart.dart';
@@ -1191,7 +1192,7 @@ class _PrayerPageState extends State<PrayerPage> {
     if (nextIndex == 1) nextIndex++;
     if (nextIndex < 0) nextIndex = 0;
     return Scaffold(
-      backgroundColor: dark ? AppColors.primary : AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       bottomNavigationBar: MujahidBottomNavigationBar(
         currentDestination: null,
         onDestinationSelected: (destination) {
@@ -1203,7 +1204,7 @@ class _PrayerPageState extends State<PrayerPage> {
             MujahidDestination.ai => AppRoutes.aiAssistant,
             MujahidDestination.quran => AppRoutes.quran,
           };
-          context.go(route);
+          appNavigate(context, route);
         },
       ),
       body: SafeArea(

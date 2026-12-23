@@ -1,3 +1,4 @@
+import 'package:mujahid/shared/navigation/app_back_navigation.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -1034,7 +1035,7 @@ class _QuranPageState extends State<QuranPage> {
         ? const Color(0xFF172D2C)
         : const Color(0xFFFFFEFA);
     return PopScope<Object?>(
-      canPop: false,
+      canPop: GoRouter.maybeOf(context)?.canPop() ?? Navigator.canPop(context),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) context.go(AppRoutes.home);
       },
@@ -1046,8 +1047,7 @@ class _QuranPageState extends State<QuranPage> {
                 currentDestination: MujahidDestination.quran,
                 onDestinationSelected: (destination) {
                   if (destination == MujahidDestination.quran) return;
-                  final router = GoRouter.of(context);
-                  router.go(switch (destination) {
+                  appNavigate(context, switch (destination) {
                     MujahidDestination.home => AppRoutes.home,
                     MujahidDestination.settings => '/settings',
                     MujahidDestination.prayer => AppRoutes.prayer,

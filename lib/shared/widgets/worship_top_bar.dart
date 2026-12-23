@@ -29,12 +29,12 @@ class WorshipTopBar extends StatelessWidget {
         children: [
           if (onBack != null)
             Positioned(
-              left: 6,
+              right: 6,
               child: IconButton(
                 onPressed: onBack,
                 tooltip: 'رجوع',
                 icon: Directionality(
-                  textDirection: TextDirection.ltr,
+                  textDirection: TextDirection.rtl,
                   child: Icon(
                     Icons.arrow_back_rounded,
                     size: 24,
@@ -44,10 +44,10 @@ class WorshipTopBar extends StatelessWidget {
               ),
             ),
           if (trailing != null)
-            Positioned(right: 6, child: trailing!)
+            Positioned(left: 6, child: trailing!)
           else if (onClose != null)
             Positioned(
-              right: 6,
+              left: 6,
               child: IconButton(
                 onPressed: onClose,
                 tooltip: 'إغلاق',

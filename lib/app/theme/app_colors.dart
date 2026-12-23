@@ -19,7 +19,7 @@ abstract final class AppColors {
   // ── Light mode ─────────────────────────────────────────
   static const pearlWhite = Color(0xFFF8F9F8); // الأبيض اللؤلؤي (بدل الكريمي)
   static const coolLightGray = Color(0xFFE9EEED); // الحدود والفواصل
-  static const lightBackground = pearlWhite;
+  static const lightBackground = Color(0xFFFAFBF9);
   static const border = coolLightGray;
   static const darkText = Color(0xFF173D3C);
   static const mutedText = Color(0xFF5E7774); // نص ثانوي في الوضع الفاتح

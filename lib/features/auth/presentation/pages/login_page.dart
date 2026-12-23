@@ -7,6 +7,7 @@ import 'package:mujahid/app/theme/app_colors.dart';
 import 'package:mujahid/features/auth/data/datasources/firebase_auth_datasource.dart';
 import 'package:mujahid/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:mujahid/features/auth/domain/exceptions/auth_exception.dart';
+import 'package:mujahid/features/auth/domain/repositories/auth_repository.dart';
 import 'package:mujahid/features/auth/domain/validators/auth_validator.dart';
 import 'package:mujahid/features/auth/presentation/widgets/auth_text_field.dart';
 import 'package:mujahid/features/auth/presentation/widgets/auth_responsive_scroll.dart';
@@ -15,19 +16,23 @@ import 'package:mujahid/features/onboarding/presentation/widgets/splash_decorati
 import 'package:mujahid/shared/widgets/mujahid_app_logo.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.repository});
+
+  final AuthRepository? repository;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final AuthRepositoryImpl _authRepository = AuthRepositoryImpl(
-    dataSource: FirebaseAuthDataSource(
-      firebaseAuth: FirebaseAuth.instance,
-      googleSignIn: GoogleSignIn.instance,
-    ),
-  );
+  late final AuthRepository _authRepository =
+      widget.repository ??
+      AuthRepositoryImpl(
+        dataSource: FirebaseAuthDataSource(
+          firebaseAuth: FirebaseAuth.instance,
+          googleSignIn: GoogleSignIn.instance,
+        ),
+      );
 
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -42,7 +47,7 @@ class _LoginPageState extends State<LoginPage> {
 
   bool get _isFormValid =>
       AuthValidator.validateEmail(_emailController.text) == null &&
-      AuthValidator.validatePassword(_passwordController.text) == null;
+      AuthValidator.validateLoginPassword(_passwordController.text) == null;
 
   /// Empty-field ("required") errors only appear after a submit attempt;
   /// once the user types, the field revalidates live on every change.
@@ -79,7 +84,7 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _handleLogin() async {
     setState(() => _submitted = true);
-    if (!_isFormValid || _isLoading) return;
+    if (!_isFormValid || _isLoading || _isGoogleLoading) return;
 
     setState(() {
       _isLoading = true;
@@ -101,7 +106,7 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _handleGoogleSignIn() async {
     // Independent loading state: blocks duplicate Google taps only.
-    if (_isGoogleLoading) return;
+    if (_isGoogleLoading || _isLoading) return;
 
     setState(() {
       _isGoogleLoading = true;
@@ -147,12 +152,12 @@ class _LoginPageState extends State<LoginPage> {
       _emailController,
     );
     final passwordError = _fieldError(
-      AuthValidator.validatePassword(_passwordController.text),
+      AuthValidator.validateLoginPassword(_passwordController.text),
       _passwordController,
     );
 
     return Scaffold(
-      backgroundColor: AppColors.lightBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SplashDecoration(
         child: SafeArea(
           child: AuthResponsiveScroll(
@@ -160,13 +165,13 @@ class _LoginPageState extends State<LoginPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 SizedBox(height: compact ? 4 : 20),
-                MujahidAppLogo(size: compact ? 76 : 112),
+                MujahidAppLogo(size: compact ? 84 : 120),
                 SizedBox(height: compact ? 10 : 28),
-                const Text(
+                Text(
                   'مرحبًا بك مجددًا',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: AppColors.darkText,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 30,
                     fontFamily: 'IBMPlexSansArabic',
                     fontWeight: FontWeight.w700,
@@ -227,7 +232,7 @@ class _LoginPageState extends State<LoginPage> {
                   width: double.infinity,
                   height: compact ? 48 : 56,
                   child: ElevatedButton(
-                    onPressed: _isLoading || !_isFormValid
+                    onPressed: _isLoading || _isGoogleLoading || !_isFormValid
                         ? null
                         : _handleLogin,
                     style: ElevatedButton.styleFrom(
@@ -336,30 +341,32 @@ class _LoginPageState extends State<LoginPage> {
                   width: double.infinity,
                   height: compact ? 48 : 56,
                   child: OutlinedButton.icon(
-                    onPressed: _isGoogleLoading ? null : _handleGoogleSignIn,
+                    onPressed: _isGoogleLoading || _isLoading
+                        ? null
+                        : _handleGoogleSignIn,
                     icon: _isGoogleLoading
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: AppColors.primary,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                           )
                         : const GoogleGIcon(size: 20),
-                    label: const Text(
+                    label: Text(
                       'تسجيل الدخول عبر جوجل',
                       style: TextStyle(
-                        color: AppColors.primary,
+                        color: Theme.of(context).colorScheme.primary,
                         fontSize: 16,
                         fontFamily: 'IBMPlexSansArabic',
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primary,
-                      side: const BorderSide(
-                        color: AppColors.primary,
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                      side: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
                         width: 1.5,
                       ),
                       shape: RoundedRectangleBorder(
@@ -373,25 +380,25 @@ class _LoginPageState extends State<LoginPage> {
                   width: double.infinity,
                   height: compact ? 48 : 56,
                   child: OutlinedButton.icon(
-                    onPressed: () => context.go(AppRoutes.register),
-                    icon: const Icon(
+                    onPressed: () => context.push(AppRoutes.register),
+                    icon: Icon(
                       Icons.person_add_outlined,
-                      color: AppColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                       size: 20,
                     ),
-                    label: const Text(
+                    label: Text(
                       'إنشاء حساب جديد',
                       style: TextStyle(
-                        color: AppColors.primary,
+                        color: Theme.of(context).colorScheme.primary,
                         fontSize: 16,
                         fontFamily: 'IBMPlexSansArabic',
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primary,
-                      side: const BorderSide(
-                        color: AppColors.primary,
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                      side: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
                         width: 1.5,
                       ),
                       shape: RoundedRectangleBorder(
@@ -403,10 +410,10 @@ class _LoginPageState extends State<LoginPage> {
                 SizedBox(height: compact ? 16 : 30),
                 GestureDetector(
                   onTap: () => context.push(AppRoutes.resetPassword),
-                  child: const Text(
+                  child: Text(
                     'نسيت كلمة المرور؟',
                     style: TextStyle(
-                      color: AppColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                       fontSize: 14,
                       fontFamily: 'IBMPlexSansArabic',
                       fontWeight: FontWeight.w600,

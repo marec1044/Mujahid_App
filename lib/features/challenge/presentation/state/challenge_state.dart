@@ -144,9 +144,10 @@ final class ChallengeNotStarted extends ChallengeState {
 }
 
 final class ChallengeError extends ChallengeState {
-  const ChallengeError(this.message);
+  const ChallengeError(this.message, {this.title = 'تعذّر تحميل تحديك'});
 
   final String message;
+  final String title;
 }
 
 final class ChallengeInProgress extends ChallengeState {

@@ -85,20 +85,14 @@ class _SplashPageState extends State<SplashPage>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final markSize = (MediaQuery.sizeOf(context).shortestSide * 0.85)
         .clamp(280.0, 340.0)
         .toDouble();
     return Scaffold(
-      backgroundColor: const Color(0xFF04110C),
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF071A13), Color(0xFF04110C), Color(0xFF020805)],
-            stops: [0, 0.57, 1],
-          ),
-        ),
+        color: theme.scaffoldBackgroundColor,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -168,12 +162,12 @@ class _SplashPageState extends State<SplashPage>
                           Text(
                             'مُجاهد',
                             textDirection: TextDirection.rtl,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'IBMPlexSansArabic',
                               fontSize: 38,
                               fontWeight: FontWeight.w700,
                               height: 1.35,
-                              color: Color(0xFFF3F7F4),
+                              color: theme.colorScheme.onSurface,
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -202,14 +196,14 @@ class _SplashPageState extends State<SplashPage>
                   padding: const EdgeInsets.only(bottom: 18, top: 8),
                   child: FadeTransition(
                     opacity: _taglineOpacity,
-                    child: const Text(
+                    child: Text(
                       'جاهِد نفسك، وارتقِ بها',
                       textAlign: TextAlign.center,
                       textDirection: TextDirection.rtl,
                       style: TextStyle(
                         fontFamily: 'IBMPlexSansArabic',
                         fontSize: 13,
-                        color: Color(0xFF9CB7AA),
+                        color: theme.colorScheme.onSurfaceVariant,
                         letterSpacing: 0.2,
                       ),
                     ),

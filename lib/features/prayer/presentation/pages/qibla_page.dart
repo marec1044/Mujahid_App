@@ -1,3 +1,4 @@
+import 'package:mujahid/shared/navigation/app_back_navigation.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -309,7 +310,7 @@ class _QiblaPageState extends State<QiblaPage> {
     final width = MediaQuery.sizeOf(context).width;
     final compassSize = math.min(width - 44, 330.0);
     return Scaffold(
-      backgroundColor: isDark ? AppColors.primary : AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       bottomNavigationBar: MujahidBottomNavigationBar(
         currentDestination: null,
         onDestinationSelected: (destination) {
@@ -321,7 +322,7 @@ class _QiblaPageState extends State<QiblaPage> {
             MujahidDestination.ai => AppRoutes.aiAssistant,
             MujahidDestination.quran => AppRoutes.quran,
           };
-          context.go(location);
+          appNavigate(context, location);
         },
       ),
       body: SafeArea(
@@ -426,7 +427,7 @@ class _QiblaPageState extends State<QiblaPage> {
         ),
         Positioned(
           top: 5,
-          left: 8,
+          right: 8,
           child: IconButton(
             tooltip: 'رجوع',
             onPressed: () {
@@ -437,7 +438,7 @@ class _QiblaPageState extends State<QiblaPage> {
               }
             },
             icon: const Directionality(
-              textDirection: TextDirection.ltr,
+              textDirection: TextDirection.rtl,
               child: Icon(Icons.arrow_back_rounded, color: AppColors.white),
             ),
           ),

@@ -3,7 +3,26 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mujahid/core/notifications/adhkar_notification_scheduler.dart';
+import 'package:mujahid/core/notifications/routine_notification_scheduler.dart';
 import 'package:mujahid/features/adhkar/presentation/state/adhkar_schedule_store.dart';
+
+class _Permissions implements RoutineNotificationGateway {
+  bool allowed = false;
+  bool grantOnRequest = false;
+  int requests = 0;
+
+  @override
+  Future<bool> areNotificationsEnabled() async => allowed;
+  @override
+  Future<bool> requestPermission() async {
+    requests++;
+    allowed = grantOnRequest;
+    return allowed;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -51,6 +70,41 @@ void main() {
       ).apply(AdhkarScheduleStore.instance);
       expect(calls.single.arguments, containsPair('enabled', false));
       expect(calls.single.arguments, containsPair('generalEnabled', false));
+    },
+  );
+  test(
+    'enabling requests permission and schedules after it is granted',
+    () async {
+      final permission = _Permissions()..grantOnRequest = true;
+      final store = AdhkarScheduleStore.test();
+      await store.load();
+      await AdhkarNotificationScheduler(
+        channel: channel,
+        permissions: permission,
+      ).apply(store, requestPermission: true);
+      expect(permission.requests, 1);
+      expect(store.notificationsAllowed, isTrue);
+      expect(calls.single.arguments, containsPair('enabled', true));
+    },
+  );
+
+  test(
+    'denied permission leaves reminders unavailable and reports an error',
+    () async {
+      final permission = _Permissions();
+      final store = AdhkarScheduleStore.test();
+      await store.load();
+      final scheduler = AdhkarNotificationScheduler(
+        channel: channel,
+        permissions: permission,
+      );
+      store.onScheduleChanged = (request) =>
+          scheduler.apply(store, requestPermission: request);
+      await store.setEnabled(true);
+      expect(permission.requests, 1);
+      expect(store.notificationsAllowed, isFalse);
+      expect(store.error, contains('اسمح بالإشعارات'));
+      expect(calls.last.arguments, containsPair('enabled', false));
     },
   );
 }
